@@ -16,8 +16,22 @@ describe("filling a phrase", () => {
     expect(fillPhrase("{count} activities to do", { count: 1 }, true)).toBe("1 activity to do");
   });
 
+  it("makes a verb straight after a count of one agree, and knows more nouns (Roland, 1 December 2026)", () => {
+    expect(fillPhrase("{count} have no induction date", { count: 1 }, true)).toBe("1 has no induction date");
+    expect(fillPhrase("{count} have no induction date", { count: 4 }, true)).toBe("4 have no induction date");
+    expect(fillPhrase("{count} need attention.", { count: 1 }, true)).toBe("1 needs attention.");
+    expect(fillPhrase("{records} are waiting for your signature.", { records: 1 }, true)).toBe("1 is waiting for your signature.");
+    expect(fillPhrase("{held} were already held.", { held: 1 }, true)).toBe("1 was already held.");
+    expect(fillPhrase("{count} learners need a cohort", { count: 1 }, true)).toBe("1 learner needs a cohort");
+    expect(fillPhrase("{count} pages, {papers} papers", { count: 1, papers: 1 }, true)).toBe("1 page, 1 paper");
+    expect(fillPhrase("{count} classes", { count: 1 }, true)).toBe("1 class");
+    expect(fillPhrase("{count} haven't started", { count: 1 }, true)).toBe("1 hasn't started");
+    // A verb that is part of a longer word is left alone.
+    expect(fillPhrase("{count} doors", { count: 1 }, true)).toBe("1 doors");
+  });
+
   it("leaves words it does not know, and other languages, as written", () => {
-    expect(fillPhrase("{count} classes", { count: 1 }, true)).toBe("1 classes");
+    expect(fillPhrase("{count} widgets", { count: 1 }, true)).toBe("1 widgets");
     expect(fillPhrase("{count} leerders", { count: 1 }, false)).toBe("1 leerders");
     expect(fillPhrase("{held} of {countable} sessions held", { held: 1, countable: 1 }, true)).toBe("1 of 1 session held");
   });
@@ -26,5 +40,6 @@ describe("filling a phrase", () => {
     const t = translator("en");
     expect(t("dash.learners", { count: 1 })).toBe("1 learner");
     expect(t("dash.learners", { count: 2 })).toBe("2 learners");
+    expect(t("enrolNotify.noInduction" as never, { count: 1 })).toBe("1 has no induction date");
   });
 });

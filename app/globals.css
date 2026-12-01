@@ -177,3 +177,30 @@ main[data-view-only] form:not([method="get" i]):not([data-own-sitting]) input[ty
   pointer-events: none;
   cursor: not-allowed;
 }
+
+/*
+ * Plain buttons that look like buttons (job sheet D69, Roland, 1 December
+ * 2026: "the buttons don't stand out enough. They are not visibly
+ * selectable"). A white button with the light grey outline all but vanished
+ * on a tinted page such as the Curiosa Foundation's Blush. Every plain
+ * button, button-style link and clickable label now has an outline in the
+ * provider's main colour, that colour for its label, a slight shadow, and a
+ * tint on hover. Typing boxes keep the grey outline: they are not buttons.
+ *
+ * Outside any layer, so it takes precedence over each button's own
+ * utilities without changing every screen.
+ */
+:is(button, a, summary, label.cursor-pointer)[class~="rounded-md"][class~="border"][class~="border-[var(--border)]"]:not(:disabled) {
+  border-color: color-mix(in srgb, var(--brand-primary) 45%, white);
+  color: var(--brand-primary);
+  background-color: var(--surface);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms;
+}
+
+:is(button, a, summary, label.cursor-pointer)[class~="rounded-md"][class~="border"][class~="border-[var(--border)]"]:not(:disabled):hover {
+  border-color: var(--brand-primary);
+  background-color: color-mix(in srgb, var(--brand-primary) 7%, white);
+}
