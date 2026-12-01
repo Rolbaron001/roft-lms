@@ -20,6 +20,7 @@ import { DocumentUploader } from "./documents/document-uploader";
 import { FolderPicker } from "@/components/folder-picker";
 import { DrivePicker } from "@/components/drive-picker";
 import { PointHere, ProgressMap } from "@/components/progress-map";
+import { buildProgrammeSteps } from "@/lib/programme-steps";
 import { QualificationNav } from "@/components/qualification-nav";
 import { setOpenToGuestsAction } from "./guest-actions";
 import { sharedLinksOf, verificationOf } from "@/lib/qualification-build";
@@ -254,164 +255,22 @@ export default async function QualificationPage({
    * one did nothing whatever. A link within a page stops working the moment
    * the page becomes two.
    */
-  const steps = [
+  // The steps, shared with the guide on every other programme page (D66).
+  const steps = buildProgrammeSteps(
     {
-      title: t("qualPage.step.curriculum"),
-      done: modules.length > 0,
-      state:
-        modules.length > 0
-          ? t("qualPage.step.curriculumDone", { modules: modules.length, criteria: totalCriteria })
-          : t("qualPage.step.curriculumTodo"),
-      href: "#curriculum",
-      action: t("qualPage.step.curriculumAction"),
+      id,
+      modules: modules.length,
+      criteria: totalCriteria,
+      studyUnits: studyUnits.length,
+      unplacedModules: unplacedModules.length,
+      teachingMaterial: teachingMaterial.length,
+      capture,
+      verification,
+      delivery,
     },
-    {
-      title: t("qualPage.step.units"),
-      done: studyUnitsPlaced,
-      state: studyUnitsPlaced
-        ? t("qualPage.step.unitsDone", { count: studyUnits.length })
-        : studyUnits.length === 0
-          ? t("qualPage.step.unitsNone")
-          : unplacedModules.length === 1
-            ? t("qualPage.step.unitsSomeOne")
-            : t("qualPage.step.unitsSome", { count: unplacedModules.length }),
-      href: `/qualifications/${id}?view=build#add-document`,
-      action: t("qualPage.step.unitsAction"),
-    },
-    {
-      title: t("qualPage.step.material"),
-      /*
-       * Teaching material, not the qualification's own source documents.
-       *
-       * This counted every filed document, so creating a qualification ticked
-       * it immediately: the curriculum, qualification and assessment
-       * specification are filed by that step and are three documents. A
-       * qualification with its source documents and nothing to teach from is
-       * not ready, and a map that says otherwise is worse than no map.
-       */
-      done: teachingMaterial.length > 0,
-      state:
-        teachingMaterial.length > 0
-          ? t("qualPage.step.materialDone", { count: teachingMaterial.length })
-          : t("qualPage.step.materialTodo"),
-      href: `/qualifications/${id}?view=build#material`,
-      action: t("qualPage.step.materialAction"),
-    },
-    /*
-     * The step that was missing entirely.
-     *
-     * Roland, 21 September: "once a qualification has been uploaded from a
-     * folder, there is nothing that tells a user that he still needs to
-     * capture workbooks and assessments."
-     *
-     * Nothing did. The map ended at "the material", which is filing - the
-     * files are held and downloadable, and no learner can answer any of them.
-     * Turning a workbook into questions somebody types into is a separate job,
-     * and the only sign of it was a Capture entry in the menu that never
-     * mentioned this qualification.
-     */
-    /*
-     * Built, then checked and live (Roland, 2 October 2026).
-     *
-     * Capturing used to be a step of its own, paper by paper, and building
-     * each study unit another nobody was told about. The platform now does
-     * both from what the folder holds, so the map says whether it has, and
-     * ends at the one thing a person still does: check it and make it live.
-     */
-    ...(verification
-      ? [
-          {
-            title: t("qualPage.step.built"),
-            // Done once built and every paper captured, and in any case once it
-            // is live: a live qualification was built (Roland, 19 November 2026).
-            done: verification.live || (verification.built && (!capture || capture.captured === capture.total)),
-            state:
-              verification.live || (verification.built && (!capture || capture.captured === capture.total))
-                ? t("qualPage.step.builtDone", { units: verification.units.length, papers: capture?.captured ?? 0 })
-                : t("qualPage.step.builtTodo"),
-            href: `/qualifications/${id}/verify`,
-            action: t("qualPage.step.builtAction"),
-          },
-          {
-            title: t("qualPage.step.live"),
-            done: verification.live,
-            state: verification.live
-              ? t("qualPage.step.liveDone")
-              : verification.ready
-                ? t("qualPage.step.liveReady")
-                : t("qualPage.step.liveTodo", {
-                    count: verification.programme.blocking.length + verification.units.reduce((sum, unit) => sum + unit.blocking.length, 0),
-                  }),
-            href: `/qualifications/${id}/verify`,
-            action: t("qualPage.step.liveAction"),
-          },
-        ]
-      : capture && capture.total > 0
-        ? [
-            {
-              title: t("qualPage.step.capture"),
-              done: capture.captured === capture.total,
-              state:
-                capture.captured === capture.total
-                  ? t("qualPage.step.captureDone", { count: capture.total })
-                  : t("qualPage.step.captureTodo", { captured: capture.captured, total: capture.total }),
-              href: `/qualifications/${id}?view=build#capture`,
-              action: t("qualPage.step.captureAction"),
-            },
-          ]
-        : []),
-    /*
-     * After it is live: its people, a cohort, and learners in the cohort
-     * (Roland, 17 November 2026: uploading starts "a whole process", through
-     * to material reaching learners on their cohort's schedule). Shown once
-     * the study units exist, since a cohort walks study units.
-     */
-    ...(delivery && studyUnits.length > 0
-      ? (() => {
-          const missing = [
-            delivery.staff.facilitator ? null : t("qualPage.step.facilitator"),
-            delivery.staff.assessor ? null : t("qualPage.step.assessor"),
-            delivery.staff.moderator ? null : t("qualPage.step.moderator"),
-          ].filter(Boolean);
-          const first = delivery.cohorts[0];
-          return [
-            {
-              title: t("qualPage.step.people"),
-              done: missing.length === 0,
-              state:
-                missing.length === 0
-                  ? t("qualPage.step.peopleDone", {
-                      facilitators: delivery.staff.facilitator,
-                      assessors: delivery.staff.assessor,
-                      moderators: delivery.staff.moderator,
-                    })
-                  : t("qualPage.step.peopleTodo", { missing: missing.join(", ") }),
-              href: "#people",
-              action: t("qualPage.step.peopleAction"),
-            },
-            {
-              title: t("qualPage.step.cohort"),
-              done: delivery.cohorts.length > 0,
-              state: first
-                ? t("qualPage.step.cohortDone", { count: delivery.cohorts.length, date: day(first.startDate) })
-                : delivery.rolloutScheduleFiled
-                  ? t("qualPage.step.cohortSchedule")
-                  : t("qualPage.step.cohortTodo"),
-              href: first ? `/cohorts/${first.id}` : `/cohorts?for=qualification:${id}`,
-              action: t("qualPage.step.cohortAction"),
-            },
-            {
-              title: t("qualPage.step.learners"),
-              done: delivery.learners > 0,
-              state: delivery.learners > 0 ? t("qualPage.step.learnersDone", { count: delivery.learners }) : t("qualPage.step.learnersTodo"),
-              href: first ? `/cohorts/${first.id}` : `/cohorts?for=qualification:${id}`,
-              action: t("qualPage.step.learnersAction"),
-            },
-          ];
-        })()
-      : []),
-  ];
-
+    t,
+    day,
+  );
   const folderExtension = mayUseExtension
     ? {
         on: extension.on,

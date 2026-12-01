@@ -300,6 +300,13 @@ person going through it question by question.
   learning material or resource matrix, for example). The first holds the
   programme back until removed or accepted; the second belongs in the
   Library under Accreditation.
+- **Finding your way round a programme** (1 December 2026): every programme
+  page has the programme menu at the top and, under it, the next step with
+  what it means and its button (the Overview has the whole step map
+  instead). Hover over a menu item or a step, or reach it with the keyboard,
+  for a line saying where it goes and what happens there. On "Check and make
+  live", what holds the programme back is listed first and numbered, each
+  with where it is and how to fix it.
 - **What holds a programme back, and accepting it** (25 November 2026):
   each finding on "Check and make live" says what is wrong, **Where** it is
   (the file, the study unit or the paper) and **To fix** (what to do). One

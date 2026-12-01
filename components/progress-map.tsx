@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AttentionMascot } from "./tenant-illustration";
+import { HintText, hintId } from "./hint";
 import { pageT } from "@/lib/request";
 
 /**
@@ -32,6 +33,8 @@ export type Step = {
   href: string;
   /** What pressing it does, as an instruction. */
   action: string;
+  /** Where it goes and what happens there, shown on hover and focus (D70). */
+  hint?: string;
 };
 
 /**
@@ -63,10 +66,13 @@ export async function ProgressMap({ steps }: { steps: Step[] }) {
 
           return (
             <li key={step.title} className="flex flex-1 items-center gap-2">
-              {/* Each box opens its own area (Roland, 19 November 2026), done or not. */}
+              {/* Each box opens its own area (Roland, 19 November 2026), done or
+                  not, and says where on hover and focus (D70). */}
+              <div className="group relative flex flex-1 self-stretch">
               <Link
                 href={step.href}
                 aria-current={current ? "step" : undefined}
+                aria-describedby={step.hint ? hintId("step", index) : undefined}
                 className={`flex-1 self-stretch rounded-md border px-3 py-2 transition hover:border-[var(--brand-primary)] hover:shadow-sm ${
                   current
                     ? "border-[var(--brand-accent)] bg-[var(--brand-accent)]/10"
@@ -94,6 +100,8 @@ export async function ProgressMap({ steps }: { steps: Step[] }) {
                   {step.done ? step.state : current ? t("progress.here") : t("progress.after")}
                 </p>
               </Link>
+              {step.hint ? <HintText id={hintId("step", index)} text={step.hint} align={index % 4 === 3 ? "right" : "left"} /> : null}
+              </div>
 
               {/* The way the eye travels, on a wide screen only: stacked on a
                   phone the arrows would point sideways at nothing. */}
@@ -110,9 +118,11 @@ export async function ProgressMap({ steps }: { steps: Step[] }) {
       {next ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-3">
           <AttentionMascot height={56} />
-          <p className="text-sm">
+          <p className="min-w-0 flex-1 text-sm">
             <span className="font-medium">{t("progress.next", { title: next.title.toLowerCase() })}</span>{" "}
             <span className="text-[var(--muted)]">{next.state}</span>
+            {/* In words as well, for phones and tablets, which have no hover (D70). */}
+            {next.hint ? <span className="mt-0.5 block text-xs text-[var(--muted)]">{next.hint}</span> : null}
           </p>
           {/*
             A button rather than a sentence with an underline in it. This is
@@ -129,6 +139,40 @@ export async function ProgressMap({ steps }: { steps: Step[] }) {
         </div>
       ) : null}
     </nav>
+  );
+}
+
+/**
+ * The guide on every programme page other than its Overview (job sheet D66,
+ * 1 December 2026): how far along it is, the one next thing to do with what
+ * it means, and the button for it. Heidi and Roland found the mascot's
+ * guidance stopped at the Overview, so on any other page there was nothing
+ * saying what to do next. One quiet line, so it guides without crowding.
+ */
+export async function NextStepGuide({ steps, overviewHref, herePath }: { steps: Step[]; overviewHref: string; herePath?: string }) {
+  const t = await pageT();
+  const next = steps.find((step) => !step.done) ?? null;
+  if (!next) return null;
+  // No button to the page already open: the page itself is the next step.
+  const isHere = Boolean(herePath) && next.href.split(/[?#]/)[0] === herePath;
+  const done = steps.filter((step) => step.done).length;
+  return (
+    <aside aria-label={t("progress.label")} className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
+      <AttentionMascot height={44} />
+      <p className="min-w-0 flex-1 text-sm">
+        <span className="font-medium">{t("progress.next", { title: next.title.toLowerCase() })}</span>{" "}
+        <span className="text-[var(--muted)]">{next.state}</span>
+        {next.hint ? <span className="mt-0.5 block text-xs text-[var(--muted)]">{next.hint}</span> : null}
+      </p>
+      <Link href={overviewHref} className="text-xs text-[var(--muted)] underline-offset-2 hover:underline">
+        {t("progress.guide", { done, total: steps.length })}
+      </Link>
+      {isHere ? null : (
+        <Link href={next.href} className="rounded-md px-3 py-1.5 text-sm font-medium text-white" style={{ background: "var(--brand-primary)" }}>
+          {next.action} →
+        </Link>
+      )}
+    </aside>
   );
 }
 

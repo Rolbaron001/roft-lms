@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { pageT, requireSession } from "@/lib/request";
+import { pageDates, pageT, requireSession } from "@/lib/request";
 import { qualificationNavigation } from "@/lib/qualification-build";
+import { loadProgrammeSteps } from "@/lib/programme-steps";
+import { HintText, hintId } from "./hint";
+import { NextStepGuide } from "./progress-map";
 
 /**
  * A way round a qualification once it is loaded. Roland, 2 October 2026:
@@ -26,29 +29,36 @@ export async function QualificationNav({
   const { units } = await qualificationNavigation(session, qualificationId);
   const base = `/qualifications/${qualificationId}`;
 
-  const link = (href: string, label: string, active: boolean) => (
-    <Link
-      key={href}
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`whitespace-nowrap rounded px-2 py-1 ${
-        active ? "bg-[var(--brand-primary)] text-white" : "text-[var(--foreground)] hover:bg-[var(--border)]/40"
-      }`}
-    >
-      {label}
-    </Link>
+  // Each item says where it goes on hover and focus (D70, Roland, 1 December 2026).
+  const link = (href: string, label: string, active: boolean, hint?: string) => (
+    <span key={href} className="group relative">
+      <Link
+        href={href}
+        aria-current={active ? "page" : undefined}
+        aria-describedby={hint ? hintId("nav", href) : undefined}
+        className={`inline-block whitespace-nowrap rounded px-2 py-1 ${
+          active ? "bg-[var(--brand-primary)] text-white" : "text-[var(--foreground)] hover:bg-[var(--border)]/40"
+        }`}
+      >
+        {label}
+      </Link>
+      {hint ? <HintText id={hintId("nav", href)} text={hint} /> : null}
+    </span>
   );
 
+  const steps = current === "overview" ? null : await loadProgrammeSteps(session, qualificationId, t, (await pageDates()).day).catch(() => null);
+
   return (
+    <>
     <nav
       aria-label={t("qualNav.label")}
       className="sticky top-0 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-1 border-b border-[var(--border)] bg-[var(--background)]/95 px-4 py-2 text-sm backdrop-blur"
     >
-      {link(base, t("qualNav.overview"), current === "overview")}
+      {link(base, t("qualNav.overview"), current === "overview", t("qualNav.hint.overview"))}
       <span className="ml-2 text-xs uppercase tracking-wide text-[var(--muted)]">{t("qualNav.units")}</span>
       {units.map((unit) =>
         unit.courseId
-          ? link(`/courses/${unit.courseId}`, unit.code, current === unit.courseId)
+          ? link(`/courses/${unit.courseId}`, unit.code, current === unit.courseId, t("qualNav.hint.unit", { unit: `${unit.code} ${unit.title}` }))
           : (
               <span key={unit.code} className="px-2 py-1 text-[var(--muted)]" title={t("qualNav.notBuilt")}>
                 {unit.code}
@@ -56,12 +66,22 @@ export async function QualificationNav({
             ),
       )}
       <span aria-hidden className="mx-1 text-[var(--muted)]">·</span>
-      {link(`${base}#documents`, t("qualNav.documents"), false)}
+      {link(`${base}#documents`, t("qualNav.documents"), false, t("qualNav.hint.documents"))}
       {/* Which unit each document is in and which guide each paper has (D60). */}
-      {link(`${base}/map`, t("qualNav.map"), current === "map")}
-      {link(`${base}/verify#assessments`, t("qualNav.assessments"), false)}
-      {link(`${base}/learner`, t("qualNav.learner"), current === "preview")}
-      {link(`${base}/verify`, t("qualNav.verify"), current === "verify")}
+      {link(`${base}/map`, t("qualNav.map"), current === "map", t("qualNav.hint.map"))}
+      {link(`${base}/verify#assessments`, t("qualNav.assessments"), false, t("qualNav.hint.assessments"))}
+      {link(`${base}/learner`, t("qualNav.learner"), current === "preview", t("qualNav.hint.learner"))}
+      {link(`${base}/verify`, t("qualNav.verify"), current === "verify", t("qualNav.hint.verify"))}
     </nav>
+    {/* The next thing to do, on every programme page but the Overview, which
+        has the whole step map (D66, 1 December 2026). */}
+    {steps ? (
+      <NextStepGuide
+        steps={steps}
+        overviewHref={base}
+        herePath={current === "verify" ? `${base}/verify` : current === "map" ? `${base}/map` : current === "preview" ? `${base}/learner` : undefined}
+      />
+    ) : null}
+    </>
   );
 }

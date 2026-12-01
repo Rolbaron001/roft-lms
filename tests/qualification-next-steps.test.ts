@@ -29,6 +29,9 @@ const page = readFileSync(
   "utf8",
 );
 const map = withPhrases(readFileSync(join(root, "components/progress-map.tsx"), "utf8"));
+// The steps themselves, worked out in one place for the Overview and the guide
+// on every other programme page since 1 December 2026 (D66).
+const stepsSource = readFileSync(join(root, "lib/programme-steps.ts"), "utf8");
 
 /**
  * The page with its comments removed.
@@ -47,7 +50,8 @@ describe("the progress map", () => {
     // The first version appeared only with ?just=created, so it vanished on
     // the first reload - which is when somebody comes back to finish.
     expect(page).not.toMatch(/justCreated/);
-    expect(page).toMatch(/const steps = \[/);
+    expect(page).toMatch(/const steps = buildProgrammeSteps\(/);
+    expect(stepsSource).toMatch(/const steps: Step\[\] = \[/);
   });
 
   it("shows every step, including the ones behind you", () => {
@@ -62,9 +66,11 @@ describe("the progress map", () => {
   });
 
   it("decides each step from data rather than a flag", () => {
-    expect(page).toMatch(/done: modules\.length > 0/);
-    expect(page).toMatch(/done: studyUnitsPlaced/);
-    expect(page).toMatch(/done: teachingMaterial\.length > 0/);
+    expect(stepsSource).toMatch(/done: input\.modules > 0/);
+    expect(stepsSource).toMatch(/done: studyUnitsPlaced/);
+    expect(stepsSource).toMatch(/done: input\.teachingMaterial > 0/);
+    // The page hands over the counts the steps are decided from.
+    expect(page).toMatch(/teachingMaterial: teachingMaterial\.length/);
   });
 
   /**
@@ -131,13 +137,13 @@ describe("what the page no longer says", () => {
    * page becomes two.
    */
   it("sends every step to a destination that exists, on the right tab", () => {
-    // The curriculum is on the default tab, so a bare anchor is correct.
-    expect(page).toContain('href: "#curriculum"');
+    // The curriculum is on the default tab, so the Overview itself with its anchor.
+    expect(stepsSource).toContain("/qualifications/${id}#curriculum");
     expect(page).toContain('id="curriculum"');
 
     // The two upload controls live on the build tab, so these must cross.
-    expect(page).toContain('?view=build#add-document');
-    expect(page).toContain('?view=build#material');
+    expect(stepsSource).toContain('?view=build#add-document');
+    expect(stepsSource).toContain('?view=build#material');
     expect(page).toContain('id="add-document"');
     expect(page).toContain('id="material"');
   });

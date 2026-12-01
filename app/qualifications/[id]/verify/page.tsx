@@ -43,8 +43,12 @@ export default async function VerifyPage({ params }: { params: Promise<{ id: str
    * Roland, 25 November 2026). One that holds the programme back and can be
    * gone live with is passed only by accepting it with a reason, logged.
    */
-  const finding = (item: Finding, index: number, tone: "danger" | "muted") => (
+  // Every finding that holds it back, the whole programme's first, numbered once (D66).
+  const allBlocking: Finding[] = [...verification.programme.blocking, ...verification.units.flatMap((unit) => unit.blocking)];
+
+  const finding = (item: Finding, index: number, tone: "danger" | "muted", withUnit = false) => (
     <li key={item.key ?? index} className={tone === "danger" ? "text-[var(--danger)]" : "text-[var(--muted)]"}>
+      {withUnit && item.studyUnit ? <span className="font-semibold">{item.studyUnit}: </span> : null}
       {item.href ? (
         <Link href={item.href} className="underline-offset-2 hover:underline">
           {item.what}
@@ -109,19 +113,30 @@ export default async function VerifyPage({ params }: { params: Promise<{ id: str
         </div>
       </Card>
 
-      {/* What concerns the programme as a whole: a document for another programme above all (D62). */}
-      {verification.programme.blocking.length > 0 || verification.programme.toCheck.length > 0 ? (
+      {/*
+        Everything that holds it back, first and numbered, across the whole
+        programme (D66, 1 December 2026: "check and make live" did not say what
+        to do). Each says where it is and how to fix it, and can be accepted
+        where going live with it is possible (D62). Listed here only, not
+        again under each unit.
+      */}
+      {!verification.live && allBlocking.length > 0 ? (
+        <section className="mt-6 rounded-lg border-2 border-[var(--danger)]/40 bg-[var(--surface)] p-5">
+          <h2 className="font-semibold">{t("verify.holdsTitle", { count: allBlocking.length })}</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">{t("verify.holdsIntro")}</p>
+          <ol className="mt-3 list-decimal space-y-3 pl-6 text-sm marker:font-semibold marker:text-[var(--danger)]">
+            {allBlocking.map((item, index) => finding(item, index, "danger", true))}
+          </ol>
+        </section>
+      ) : null}
+
+      {/* What concerns the programme as a whole and is worth a look (D62). */}
+      {verification.programme.toCheck.length > 0 ? (
         <>
           <h2 className="mb-3 mt-8 font-semibold">{t("verify.programme")}</h2>
           <Card>
-            {verification.programme.blocking.length > 0 ? (
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-[var(--danger)]">{t("verify.blocking")}</p>
-                {findingList(verification.programme.blocking, "danger")}
-              </div>
-            ) : null}
             {verification.programme.toCheck.length > 0 ? (
-              <div className={verification.programme.blocking.length > 0 ? "mt-3" : ""}>
+              <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">{t("verify.check")}</p>
                 {findingList(verification.programme.toCheck, "muted")}
               </div>
@@ -216,11 +231,14 @@ export default async function VerifyPage({ params }: { params: Promise<{ id: str
               </ul>
             ) : null}
 
+            {/* Listed and numbered at the top (D66); here only a pointer to them. */}
             {unit.blocking.length > 0 ? (
-              <div className="mt-3">
-                <p className="text-xs font-medium uppercase tracking-wide text-[var(--danger)]">{t("verify.blocking")}</p>
-                {findingList(unit.blocking, "danger")}
-              </div>
+              <p className="mt-3 text-sm text-[var(--danger)]">
+                {t("verify.unitHolds", {
+                  count: unit.blocking.length,
+                  items: unit.blocking.map((item) => allBlocking.indexOf(item) + 1).join(", "),
+                })}
+              </p>
             ) : null}
             {unit.toCheck.length > 0 ? (
               <div className="mt-3">
