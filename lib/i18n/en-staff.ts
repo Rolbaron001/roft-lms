@@ -3198,6 +3198,10 @@ export const staff = {
   "brand.accentNote": "Highlights, progress bars and certificate borders.",
   "brand.background": "Page background",
   "brand.backgroundNote": "The tint behind the white panels, such as your brand's lightest colour. Leave it empty for the platform's light grey.",
+  "brand.typeface": "Typeface",
+  "brand.typefacePlatform": "The platform's own",
+  "brand.typefaceMontserrat": "Montserrat headings in your main colour, Open Sans text",
+  "brand.typefaceNote": "Used on every screen your people and learners see.",
   "brand.logo": "Logo",
   "brand.logoNote":
     "Shown in the header, on the sign-in page and on every certificate. Use a PNG with a transparent background, under 2 MB.",

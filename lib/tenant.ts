@@ -35,6 +35,8 @@ export type TenantIdentity = {
   accentColour: string;
   /** The page behind the cards, or null for the platform's own (D42). */
   backgroundColour: string | null;
+  /** The provider's typeface (lib/typefaces.ts), or null for the platform's own. */
+  typeface: string | null;
   /** The provider's own clock, as an IANA zone name. */
   timezone: string;
   /** How dates are written (lib/date-format.ts). */
@@ -216,6 +218,7 @@ export async function resolveTenant(
           primaryColour: organisations.primaryColour,
           accentColour: organisations.accentColour,
           backgroundColour: organisations.backgroundColour,
+          typeface: organisations.typeface,
           timezone: organisations.timezone,
           dateStyle: organisations.dateStyle,
           leisaTargetHours: organisations.leisaTargetHours,

@@ -3,6 +3,7 @@ import { verifyStatement } from "@/lib/statement-of-results";
 import { verifyBadge } from "@/lib/badges";
 import { currentTenant, pageLocale } from "@/lib/request";
 import { referencePrefix } from "@/lib/platform";
+import { typefaceStyle } from "@/lib/typefaces";
 
 /**
  * Public certificate verification.
@@ -47,6 +48,8 @@ export default async function VerifyPage({
           ? ({
               "--brand-primary": tenant.primaryColour,
               "--brand-accent": tenant.accentColour,
+              ...(tenant.backgroundColour ? { "--background": tenant.backgroundColour, background: tenant.backgroundColour } : {}),
+              ...typefaceStyle(tenant.typeface),
             } as React.CSSProperties)
           : undefined
       }

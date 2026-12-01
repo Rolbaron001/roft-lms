@@ -16,6 +16,7 @@ export function BrandingForm({
     primaryColour: string;
     accentColour: string;
     backgroundColour: string | null;
+    typeface: string | null;
     logoUrl: string | null;
     signInGraphicUrl: string | null;
     illustrationUrl: string | null;
@@ -168,6 +169,16 @@ export function BrandingForm({
             />
           </div>
           <span className="block text-xs text-[var(--muted)]">{t("brand.backgroundNote")}</span>
+        </label>
+
+        {/* The provider's own typeface (1 December 2026), or the platform's. */}
+        <label className="block space-y-1.5">
+          <span className="block text-sm font-medium">{t("brand.typeface")}</span>
+          <select name="typeface" defaultValue={defaults.typeface ?? ""} className={`${inputClass} sm:max-w-xs`}>
+            <option value="">{t("brand.typefacePlatform")}</option>
+            <option value="montserrat-open-sans">{t("brand.typefaceMontserrat")}</option>
+          </select>
+          <span className="block text-xs text-[var(--muted)]">{t("brand.typefaceNote")}</span>
         </label>
 
         <div className="space-y-2 rounded-md border border-[var(--border)] p-4">

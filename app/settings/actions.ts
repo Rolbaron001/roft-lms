@@ -31,6 +31,7 @@ export async function updateBrandingAction(
         String(formData.get("illustrationUrl") ?? "") || undefined,
       strapline: String(formData.get("strapline") ?? "") || undefined,
       backgroundColour: String(formData.get("backgroundColour") ?? "").trim() || undefined,
+      typeface: (String(formData.get("typeface") ?? "") || undefined) as never,
     });
   } catch (error) {
     if (error instanceof PermissionDeniedError) {

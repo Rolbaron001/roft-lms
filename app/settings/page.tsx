@@ -203,6 +203,7 @@ export default async function SettingsPage({
           primaryColour: tenant.primaryColour,
           accentColour: tenant.accentColour,
           backgroundColour: tenant.backgroundColour,
+          typeface: tenant.typeface,
           logoUrl: tenant.logoUrl,
           signInGraphicUrl: tenant.signInGraphicUrl,
           illustrationUrl: tenant.illustrationUrl,

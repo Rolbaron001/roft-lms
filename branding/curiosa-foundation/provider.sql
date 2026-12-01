@@ -1,15 +1,23 @@
--- The Curiosa provider as Curiosa Foundation (job sheet D42), as run on live
--- and development on 28 October 2026 and reversed on 29 October 2026, when
--- the Foundation's registration as a provider was delayed. Run it again, on
--- each server, once the Foundation is registered. See README.md.
+-- The Curiosa provider's look as Curiosa Foundation (Roland, 1 December 2026).
+-- Colours from the Curiosa Foundation Logo Guide (2026): Navy #0A2B65,
+-- Copper #CB876E, Blush #FBF3F2. The tree in the Foundation's colours on the
+-- sign-in page (not the seal, as on 28 October), and Montserrat with Open Sans.
+--
+-- The legal name is NOT changed: certificates, Statements of Results, EISA
+-- registrations and the enrolment form carry it, and the Foundation is not
+-- yet registered as a learning provider. Once Roland confirms registration,
+-- run the line at the end, on each server.
 update organisations set
   display_name = 'Curiosa Foundation',
-  legal_name = 'Curiosa Foundation NPC',
   primary_colour = '#0A2B65',
   accent_colour = '#CB876E',
   background_colour = '#FBF3F2',
   logo_url = '/curiosa-mark.png',
-  sign_in_graphic_url = '/curiosa-logo.png',
+  sign_in_graphic_url = '/curiosa-tree.png',
+  typeface = 'montserrat-open-sans',
   strapline = 'Recognition · Support · Growth'
 where slug = 'curiosa';
-select display_name, legal_name, primary_colour, accent_colour, background_colour, logo_url, sign_in_graphic_url, strapline from organisations where slug = 'curiosa';
+select display_name, legal_name, primary_colour, accent_colour, background_colour, logo_url, sign_in_graphic_url, typeface, strapline from organisations where slug = 'curiosa';
+
+-- Only once the Foundation is registered as a learning provider:
+-- update organisations set legal_name = 'Curiosa Foundation NPC' where slug = 'curiosa';

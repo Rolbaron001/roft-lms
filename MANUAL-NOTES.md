@@ -754,14 +754,24 @@ Three roles a provider gives on the person's page, like any other.
   main buttons); the accent colour (highlights, progress bars); the page
   background (the tint behind the white panels, or empty for the platform's
   light grey); the logo (also the browser-tab icon); a picture and a line for
-  the sign-in page; a character for empty screens and the next button.
+  the sign-in page; a character for empty screens and the next button; the
+  **typeface** (1 December 2026): the platform's own, or Montserrat headings
+  in the main colour with Open Sans text.
+- **The name on screens and the legal name are separate.** Branding changes
+  the name people see. Certificates, Statements of Results, EISA
+  registrations and the enrolment form carry the provider's registered legal
+  name, which is changed only by the platform operator, once the provider is
+  registered under it.
 - **What the provider must have:** its colours as six-character codes (for
   example #0A2B65) and its logo as a PNG or SVG with a transparent background.
   A square logo or icon works best in the header and the browser tab; the full
   emblem suits the sign-in page.
-- **Curiosa Foundation:** main colour Navy #0A2B65, accent Copper #CB876E,
-  page background Blush #FBF3F2, the book icon as the logo, the full seal on
-  the sign-in page, as set out in its Logo Guide and Branding Guidelines.
+- **Curiosa Foundation (1 December 2026):** main colour Navy #0A2B65, accent
+  Copper #CB876E, page background Blush #FBF3F2 (checked against the Logo
+  Guide), the official book icon as the logo, the tree of lifelong curiosity
+  in the Foundation's colours on the sign-in page, the recoloured mascot, and
+  Montserrat with Open Sans. The legal name stays Curiosa Academy until the
+  Foundation is registered as a learning provider.
 
 ## 6v. Live classes in the LMS classroom (23 October 2026)
 

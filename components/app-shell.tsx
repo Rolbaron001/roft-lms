@@ -23,6 +23,7 @@ import { SuggestionTab } from "./suggestion-tab";
 import { catalogueFor, maybe, translator } from "@/lib/i18n";
 import { localeFor, pageDates } from "@/lib/request";
 import { dateLocale } from "@/lib/i18n/locales";
+import { typefaceStyle } from "@/lib/typefaces";
 
 /**
  * The menu this person sees. Also read by Home's shortcuts, so a shortcut is
@@ -135,6 +136,8 @@ export async function AppShell({
           "--brand-accent": tenant.accentColour,
           // A provider's own page tint (D42), behind the white cards.
           ...(tenant.backgroundColour ? { "--background": tenant.backgroundColour, background: tenant.backgroundColour } : {}),
+          // The provider's typeface, where it has chosen one (lib/typefaces.ts).
+          ...typefaceStyle(tenant.typeface),
         } as React.CSSProperties
       }
     >

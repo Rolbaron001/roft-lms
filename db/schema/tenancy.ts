@@ -151,6 +151,8 @@ export const organisations = pgTable(
     accentColour: text("accent_colour").notNull().default("#B9975B"),
     /** The page behind the cards, or null for the platform's light grey (D42). */
     backgroundColour: text("background_colour"),
+    /** The provider's typeface (lib/typefaces.ts), or null for the platform's own. */
+    typeface: text("typeface"),
     customDomain: text("custom_domain"),
 
     /**

@@ -10,6 +10,7 @@ import { assertSessionCan, type AuthenticatedSession } from "./session";
 import { clearTenantCache } from "./tenant";
 import { DEFAULT_TIME_ZONE, isSupportedTimeZone } from "./timezone";
 import { isDateStyle } from "./date-format";
+import { TYPEFACES } from "./typefaces";
 import { isLiveClassMethod, type LiveClassMethod } from "./classroom-rules";
 
 /**
@@ -558,6 +559,8 @@ export const brandingInput = z.object({
     .regex(/^#[0-9a-fA-F]{6}$/, "Use a colour like #FBF3F2, or leave it empty.")
     .optional()
     .or(z.literal("")),
+  /** The provider's typeface (lib/typefaces.ts), or empty for the platform's own. */
+  typeface: z.enum(TYPEFACES).optional().or(z.literal("")),
 });
 
 export async function updateOwnBranding(
@@ -584,6 +587,7 @@ export async function updateOwnBranding(
         illustrationUrl: parsed.illustrationUrl || null,
         strapline: parsed.strapline || null,
         backgroundColour: parsed.backgroundColour || null,
+        typeface: parsed.typeface || null,
         updatedAt: new Date(),
       })
       .where(eq(organisations.id, session.organisationId))

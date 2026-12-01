@@ -92,6 +92,24 @@ body {
  * its own padding keeps it.
  */
 @layer base {
+  /*
+   * A provider's heading typeface, where it has chosen one (lib/typefaces.ts,
+   * 1 December 2026): Montserrat for Curiosa Foundation. Otherwise headings
+   * use the text's own typeface, as before.
+   */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading, inherit);
+  }
+
+  /* Not on a dark panel, where the heading stays the panel's white. */
+  h1:not(.text-white, .text-white *),
+  h2:not(.text-white, .text-white *),
+  h3:not(.text-white, .text-white *) {
+    color: var(--heading-colour, inherit);
+  }
+
   th,
   td {
     padding-inline-end: 0.75rem;

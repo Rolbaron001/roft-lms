@@ -6,6 +6,7 @@ import { catalogueFor, translator } from "@/lib/i18n";
 import { localeOf } from "@/lib/i18n/locales";
 import { PasswordForm } from "./password-form";
 import { LanguageForm } from "./language-form";
+import { typefaceStyle } from "@/lib/typefaces";
 
 /**
  * Changing your own password.
@@ -33,6 +34,8 @@ export default async function ChangePasswordPage() {
         {
           "--brand-primary": tenant.primaryColour,
           "--brand-accent": tenant.accentColour,
+          ...(tenant.backgroundColour ? { "--background": tenant.backgroundColour, background: tenant.backgroundColour } : {}),
+          ...typefaceStyle(tenant.typeface),
         } as React.CSSProperties
       }
     >

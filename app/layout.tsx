@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Montserrat, Open_Sans } from "next/font/google";
 import { currentLocale, currentTenant } from "@/lib/request";
 import "./globals.css";
 import { platformName } from "@/lib/platform";
@@ -11,6 +11,22 @@ const geistSans = Geist({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+/*
+ * A provider's own typeface (lib/typefaces.ts): Montserrat headings and Open
+ * Sans text, from the Curiosa Foundation guidelines. Served from this site
+ * like Geist, and not preloaded, so a browser downloads them only on a
+ * provider's screens that use them.
+ */
+const montserrat = Montserrat({
+  variable: "--font-montserrat",
+  subsets: ["latin"],
+});
+
+const openSans = Open_Sans({
+  variable: "--font-open-sans",
   subsets: ["latin"],
 });
 
@@ -52,7 +68,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       // The person's language, so a screen reader pronounces the page in it
       // and the browser does not offer to translate it (job sheet D9).
       lang={await currentLocale()}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${montserrat.variable} ${openSans.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

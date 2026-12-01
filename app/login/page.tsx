@@ -9,6 +9,7 @@ import { signInOptions, SSO_LABEL } from "@/lib/single-sign-on";
 import { catalogueFor, translator, type MessageKey } from "@/lib/i18n";
 import { I18nProvider } from "@/components/i18n";
 import { localeFor } from "@/lib/request";
+import { typefaceStyle } from "@/lib/typefaces";
 
 /** Why a Google or Microsoft sign-in came back without signing anybody in. */
 const SSO_MESSAGES: Record<string, MessageKey> = {
@@ -61,6 +62,7 @@ export default async function LoginPage({
               "--brand-primary": tenant.primaryColour,
               "--brand-accent": tenant.accentColour,
               ...(tenant.backgroundColour ? { "--background": tenant.backgroundColour, background: tenant.backgroundColour } : {}),
+              ...typefaceStyle(tenant.typeface),
             } as React.CSSProperties)
           : undefined
       }

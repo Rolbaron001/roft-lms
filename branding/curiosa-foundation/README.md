@@ -1,5 +1,17 @@
 # Curiosa Foundation: kept for when it is registered
 
+> **1 December 2026: the look is Curiosa Foundation again, the legal name is
+> not.** Roland asked for the Foundation's look and feel throughout, with the
+> tree (in the Foundation's colours) kept on the sign-in page. Screens, colours,
+> pictures, the mascot, the browser-tab icon and the typeface (Montserrat and
+> Open Sans, a new provider setting) are the Foundation's. The legal name on
+> certificates, Statements of Results, EISA registrations and the enrolment
+> form stays Curiosa Academy until the Foundation is registered as a learning
+> provider; `provider.sql` holds the one line to run then. The book icon and
+> seal in the application are the official files from the Logo Guide
+> (`PNG-Small/*_Full-Colour_500px.png`); the tree and mascot are the recoloured
+> ones kept here. Steps 1 to 5 below were followed, with the changes noted.
+
 On 28 October 2026 the LMS became Curiosa Foundation in full (job sheet D42).
 On 29 October 2026 Roland asked for it to go back to Curiosa Academy: the
 Foundation's registration as a learning provider is delayed, and new Curiosa
