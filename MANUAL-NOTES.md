@@ -285,6 +285,14 @@ person going through it question by question.
   looks at anything listed to check, and presses **Verified, make it live**
   once. That is refused while any regulatory check fails, and the page says
   what is missing and links to it.
+- **A corrected document** (1 December 2026): open the document and select
+  **Upload a corrected version**. The new file is filed in its place, in the
+  same study unit and as the same kind, whatever it is called; the earlier
+  version stays in the record. Then select **Build again**: a workbook or
+  assessment nobody has answered is read again from the corrected file,
+  keeping its place, and a paper whose assessor guide was corrected is read
+  again with the new guide. A paper learners have already answered stays as
+  it was, and the build says so. No need to delete and reload the programme.
 - **Removing one document from a programme** (25 November 2026): open the
   document from the programme's Documents, or from its finding on "Check and
   make live", and select **Remove from this programme**. Give the reason; it

@@ -7,6 +7,7 @@ import { AppShell } from "@/components/app-shell";
 import { PageReader } from "@/components/page-reader";
 import { BackLink } from "./back-link";
 import { RemoveDocumentForm } from "./remove-form";
+import { CorrectDocumentForm } from "./correct-form";
 import { LIBRARY_CATEGORIES } from "@/lib/records";
 
 /**
@@ -57,6 +58,7 @@ export default async function DocumentReadPage({ params }: { params: Promise<{ i
           {document.title}
         </a>
       )}
+      {mayRemove ? <CorrectDocumentForm documentId={id} /> : null}
       {mayRemove ? <RemoveDocumentForm documentId={id} categories={LIBRARY_CATEGORIES} /> : null}
     </AppShell>
   );

@@ -410,10 +410,30 @@ async function rereadable(
       .where(and(eq(programmeDocuments.id, documentId), eq(assessments.courseId, courseId), isNotNull(captureJobs.committedAt)))
       .orderBy(desc(captureJobs.committedAt))
       .limit(1);
-    if (!job || job.status === "published") return null;
+    if (!job) return null;
+
+    /*
+     * The guide it was read with has since been corrected (D67, 1 December
+     * 2026): read again with the corrected one, even once the paper is open to
+     * learners, as long as nobody has answered it.
+     */
+    const [guideRead] = job.readWithGuide
+      ? await tx
+          .select({ id: programmeDocuments.id })
+          .from(programmeDocuments)
+          .where(and(eq(programmeDocuments.sha256, job.readWithGuide), eq(programmeDocuments.organisationId, session.organisationId)))
+          .limit(1)
+      : [];
+    const [corrected] = guideRead
+      ? await tx.select({ id: programmeDocuments.id }).from(programmeDocuments).where(eq(programmeDocuments.supersedesId, guideRead.id)).limit(1)
+      : [];
+    const guideReplaced = Boolean(corrected);
+    if (job.status === "published" && !guideReplaced) return null;
 
     const [sat] = await tx.select({ id: assessmentSubmissions.id }).from(assessmentSubmissions).where(eq(assessmentSubmissions.paperId, job.paperId)).limit(1);
     if (sat) return null;
+    // A paper read with a guide since corrected is read again outright.
+    if (guideReplaced) return { job, unlinked: false, guideChanged: true };
 
     const sections = await tx
       .select({ id: assessmentSections.id })
@@ -451,6 +471,38 @@ async function rereadable(
   const failing = found.guideChanged || (await paperProblems(session, found.job.paperId)).length > 0;
   if (!failing && !found.unlinked) return null;
   return { paperId: found.job.paperId, assessmentId: found.job.assessmentId, code: found.job.code };
+}
+
+/**
+ * The paper read from an earlier version of a document, for its corrected
+ * version to be read in place of it (D67, 1 December 2026). "answered" where
+ * a learner has already handed in an answer to it: the paper stays as it was,
+ * since a mark may already rest on it. Null where nothing was read from it.
+ */
+async function replaceablePaper(
+  session: AuthenticatedSession,
+  earlierDocumentId: string,
+  qualificationId: string,
+): Promise<{ paperId: string; assessmentId: string; code: string } | "answered" | null> {
+  return withTenant(session.organisationId, async (tx) => {
+    const [job] = await tx
+      .select({ paperId: assessmentPapers.id, assessmentId: assessmentPapers.assessmentId, code: assessmentPapers.code })
+      .from(captureJobs)
+      .innerJoin(programmeDocuments, eq(programmeDocuments.sha256, captureJobs.paperSha256))
+      .innerJoin(assessmentPapers, eq(assessmentPapers.id, captureJobs.paperId))
+      .where(
+        and(
+          eq(programmeDocuments.id, earlierDocumentId),
+          eq(captureJobs.qualificationId, qualificationId),
+          isNotNull(captureJobs.committedAt),
+        ),
+      )
+      .orderBy(desc(captureJobs.committedAt))
+      .limit(1);
+    if (!job) return null;
+    const [answered] = await tx.select({ id: assessmentSubmissions.id }).from(assessmentSubmissions).where(eq(assessmentSubmissions.paperId, job.paperId)).limit(1);
+    return answered ? "answered" : job;
+  });
 }
 
 /** The assessor guide a captured paper was read with, as a filed document. */
@@ -825,6 +877,28 @@ export async function buildQualification(
 
     const ofUnit = documents.filter((one) => one.studyUnitId === unit.id);
     for (const document of ofUnit.filter((one) => !one.captured)) {
+      /*
+       * A corrected version of a paper already read is read in place of it,
+       * keeping its place and code, unless a learner has answered it (D67).
+       */
+      if (document.replaces) {
+        const earlier = await replaceablePaper(session, document.replaces, qualificationId);
+        if (earlier === "answered") {
+          report.toCheck.push({
+            studyUnit: unit.code,
+            what: `${document.filename} is a corrected version, but learners have already answered the paper read from the earlier one, so that paper stays as it is.`,
+            href: null,
+          });
+          continue;
+        }
+        if (earlier) {
+          if (await capture(document, earlier)) {
+            captured += 1;
+            report.toCheck.push({ studyUnit: unit.code, what: `${document.filename} was read in place of its earlier version.`, href: null });
+          }
+          continue;
+        }
+      }
       if (await capture(document)) captured += 1;
     }
 

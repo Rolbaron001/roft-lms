@@ -64,6 +64,12 @@ export type Capturable = {
    * is the same paper, and a corrected V2 under the same name is not.
    */
   captured: boolean;
+  /**
+   * The document this one is a corrected version of, where it is one (D67,
+   * 1 December 2026), so the build reads it in place of the paper read from
+   * the earlier version rather than beside it.
+   */
+  replaces: string | null;
 };
 
 /** The kinds worth capturing: a paper a learner answers. */
@@ -186,7 +192,7 @@ export async function capturableDocuments(
   const convention = await namingConventionFor(session);
 
   return withTenant(session.organisationId, async (tx) => {
-    const rows = await tx
+    const allRows = await tx
       .select({
         id: programmeDocuments.id,
         filename: programmeDocuments.filename,
@@ -196,10 +202,21 @@ export async function capturableDocuments(
         studyUnitId: programmeDocuments.studyUnitId,
         studyUnitCode: studyUnits.code,
         guideDocumentId: programmeDocuments.guideDocumentId,
+        supersedesId: programmeDocuments.supersedesId,
       })
       .from(programmeDocuments)
       .leftJoin(studyUnits, eq(studyUnits.id, programmeDocuments.studyUnitId))
       .where(eq(programmeDocuments.qualificationId, qualificationId));
+
+    /*
+     * Only the current version of each document (D67, 1 December 2026). A
+     * corrected workbook or guide replaces the earlier one in the records, and
+     * the build read both: the corrected paper beside the old one, and either
+     * guide. Heidi corrected 121151 SU5 Workbook 1's marks and the platform
+     * went on reading the version it had been given.
+     */
+    const replaced = new Set(allRows.map((row) => row.supersedesId).filter(Boolean));
+    const rows = allRows.filter((row) => !replaced.has(row.id));
 
     // Not a FISA instrument: the external integrated assessment is set and run
     // under the QCTO, not captured into a study unit (SP-260508, 19 November
@@ -270,6 +287,7 @@ export async function capturableDocuments(
             ? ({ documentId: guide.id, filename: guide.filename } as Capturable["guide"])
             : null,
           captured: captured.has(paper.sha256),
+          replaces: paper.supersedesId ?? null,
         };
       })
       .sort(
