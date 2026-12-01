@@ -311,7 +311,10 @@ person going through it question by question.
   right. What can be accepted: a document for another programme filed with
   this one, and a study unit with no workbooks or assessments. What cannot:
   a unit not yet built, a paper with no marking guidance or no guide, a
-  paper waiting in Capture. Only someone who may make the programme live may
+  paper waiting in Capture. A study unit whose workbooks and assessments the
+  alignment document places with a later unit (begun here, handed in there)
+  is not held back for having none of its own (1 December 2026); the page
+  says what it is assessed with. Only someone who may make the programme live may
   accept. "The whole programme" lists findings that belong to no one study
   unit, such as another programme's matrix, and files filed for no unit that
   nothing uses.

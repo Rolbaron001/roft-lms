@@ -1240,6 +1240,20 @@ export async function verificationOf(
     }
   }
 
+  /*
+   * A unit the alignment assesses with a later unit's papers has them (D65,
+   * 1 December 2026). The RPL Advisor's SU3 begins Workbook 2, which is filed
+   * with SU4 and handed in there (D57), and learners open it from SU3; the
+   * check still said "SU3 has no workbooks or assessments" and held the whole
+   * programme back, so it could not go live. The page says what it is
+   * assessed with instead.
+   */
+  for (const unit of result) {
+    if (unit.assessedWith.length === 0) continue;
+    unit.blocking = unit.blocking.filter((finding) => finding.key !== `no-papers:${unit.id}`);
+    unit.toCheck = unit.toCheck.filter((finding) => finding.key !== `assessed-elsewhere:${unit.id}`);
+  }
+
   const programme = await programmeFindings(session, qualificationId);
 
   // Accepted with a reason: passed, and shown as accepted (D62). An
