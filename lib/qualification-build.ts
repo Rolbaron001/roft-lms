@@ -22,6 +22,7 @@ import {
   users,
 } from "@/db/schema";
 import { foreignCurriculum } from "./programme-documents";
+import { markMismatches, type MarkMismatch } from "./mark-correction";
 import { recordAudit } from "./audit";
 import { createAssessment, publishAssessment } from "./assessment";
 import { STEP_ORDER } from "./assessment-order";
@@ -103,6 +104,11 @@ export type Finding = {
   acceptable?: boolean;
   /** Accepted as it is: by whom, when and why. */
   accepted?: { reason: string; by: string | null; at: Date };
+  /**
+   * Sections whose marks do not add up, for correcting them in the document
+   * from the check page (D68, 1 December 2026).
+   */
+  marks?: { paperId: string; sections: MarkMismatch[] };
 };
 
 export type BuildReport = {
@@ -1226,6 +1232,10 @@ export async function verificationOf(
             const reasons = await paperProblems(session, paperId);
             if (reasons.length === 0) continue;
             const guideId = await guideDocumentOf(session, paperId, qualificationId);
+            // Marks that do not add up can be corrected in the document from here (D68).
+            const mismatched = reasons.some((reason) => /but its questions add up to/.test(reason))
+              ? await markMismatches(session, paperId).catch(() => null)
+              : null;
             blocking.push({
               studyUnit: unit.code,
               what: `"${assessment.title}" cannot be answered yet: ${reasons.slice(0, 3).join(" ")}${reasons.length > 3 ? ` There are ${reasons.length - 3} more like these.` : ""}`,
@@ -1237,6 +1247,7 @@ export async function verificationOf(
                 ? "Add what is missing to the assessor guide, upload the corrected guide on the Programme map or the documents page, and select Build again. A single answer can also be entered on the paper (the link)."
                 : "This paper has no assessor guide. Add its guide to the programme's documents, or choose it on the Programme map, and select Build again.",
               acceptable: false,
+              marks: mismatched && mismatched.sections.length > 0 && mismatched.documentId ? { paperId, sections: mismatched.sections } : undefined,
             });
           }
         }

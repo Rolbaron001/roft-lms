@@ -285,6 +285,18 @@ person going through it question by question.
   looks at anything listed to check, and presses **Verified, make it live**
   once. That is refused while any regulatory check fails, and the page says
   what is missing and links to it.
+- **Marks that do not add up** (1 December 2026): on "Check and make live",
+  a paper whose section states one total while its questions add up to
+  another has **Correct the marks**. Say which is right: the questions (the
+  stated total is changed to theirs) or the total (correct the questions'
+  marks, shown with their sum). The platform writes the change into the
+  document that prints the figures, the paper or its assessor guide, files
+  it as the corrected version, reads the paper again, and records who, what
+  and why. Your own copy is not changed: download the corrected file to keep
+  it. The platform corrects only where it can find the figures without
+  doubt: the section's heading by its title, and each question's mark on the
+  line that starts with its number; otherwise it says to correct the
+  document by hand. Word documents only.
 - **A corrected document** (1 December 2026): open the document and select
   **Upload a corrected version**. The new file is filed in its place, in the
   same study unit and as the same kind, whatever it is called; the earlier

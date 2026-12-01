@@ -7,7 +7,7 @@ import { pageDates, pageT, requirePermission, requireTenant, said } from "@/lib/
 import { verificationOf, type Finding } from "@/lib/qualification-build";
 import { AppShell, Card } from "@/components/app-shell";
 import { QualificationNav } from "@/components/qualification-nav";
-import { AcceptForm, BuildForm, VerifyForm, WithdrawForm } from "./verify-forms";
+import { AcceptForm, BuildForm, MarksForm, VerifyForm, WithdrawForm } from "./verify-forms";
 
 /**
  * Checking a built qualification and making it live. Roland, 2 October 2026:
@@ -36,6 +36,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ id: str
   const blocking = verification.programme.blocking.length + verification.units.reduce((sum, unit) => sum + unit.blocking.length, 0);
   const toCheck = verification.programme.toCheck.length + verification.units.reduce((sum, unit) => sum + unit.toCheck.length, 0);
   const mayPublish = session.permissions.includes("course:publish");
+  const mayManage = session.permissions.includes("qualification:manage");
   const { day } = await pageDates();
 
   /*
@@ -72,6 +73,12 @@ export default async function VerifyPage({ params }: { params: Promise<{ id: str
         </span>
       ) : null}
       {tone === "danger" && item.acceptable && item.key && mayPublish && !verification.live ? <AcceptForm qualificationId={id} findingKey={item.key} /> : null}
+      {/* Marks that do not add up, corrected in the document itself (D68). */}
+      {item.marks && mayManage
+        ? item.marks.sections.map((section) => (
+            <MarksForm key={`${item.marks!.paperId}-${section.sectionIndex}`} qualificationId={id} paperId={item.marks!.paperId} section={section} />
+          ))
+        : null}
     </li>
   );
   const findingList = (items: Finding[], tone: "danger" | "muted") => (

@@ -1,8 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useT } from "@/components/i18n";
-import { acceptFindingAction, buildQualificationAction, verifyQualificationAction, withdrawAcceptanceAction, type VerifyState } from "./actions";
+import {
+  acceptFindingAction,
+  buildQualificationAction,
+  correctMarksAction,
+  verifyQualificationAction,
+  withdrawAcceptanceAction,
+  type MarksState,
+  type VerifyState,
+} from "./actions";
 
 /** Builds what the documents settle and is not built yet. Fills gaps only. */
 export function BuildForm({ qualificationId, again }: { qualificationId: string; again: boolean }) {
@@ -55,6 +63,97 @@ export function AcceptForm({ qualificationId, findingKey }: { qualificationId: s
           {t("verify.acceptButton")}
         </button>
         {state.error ? <p role="alert" className="text-xs text-[var(--danger)]">{state.error}</p> : null}
+      </form>
+    </details>
+  );
+}
+
+/**
+ * Correcting marks that do not add up, in the paper's own document (D68,
+ * Roland, 1 December 2026). The person says which figure is right: the
+ * questions (so the total changes) or the total (so the question marks are
+ * corrected, shown here to edit, with their sum kept in view).
+ */
+export function MarksForm({
+  qualificationId,
+  paperId,
+  section,
+}: {
+  qualificationId: string;
+  paperId: string;
+  section: { sectionIndex: number; title: string; stated: number; total: number; items: { number: string; points: number }[] };
+}) {
+  const t = useT();
+  const [state, action, pending] = useActionState<MarksState, FormData>(correctMarksAction, {});
+  const [which, setWhich] = useState<"total" | "items">("total");
+  const [marks, setMarks] = useState(section.items.map((item) => String(item.points)));
+  const sum = Math.round(marks.reduce((total, value) => total + (Number(value.replace(",", ".")) || 0), 0) * 100) / 100;
+
+  return (
+    <details className="mt-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--foreground)]" open={Boolean(state.done || state.error)}>
+      <summary className="cursor-pointer text-sm font-medium text-[var(--brand-primary)]">
+        {t("marks.open", { title: section.title, stated: section.stated, total: section.total })}
+      </summary>
+      <form action={action} className="mt-3 space-y-3 text-sm">
+        <input type="hidden" name="qualificationId" value={qualificationId} />
+        <input type="hidden" name="paperId" value={paperId} />
+        <input type="hidden" name="sectionIndex" value={section.sectionIndex} />
+        <input type="hidden" name="total" value={section.total} />
+        <p className="text-[var(--muted)]">{t("marks.intro")}</p>
+        <label className="flex items-start gap-2">
+          <input type="radio" name="which" value="total" checked={which === "total"} onChange={() => setWhich("total")} className="mt-1" />
+          <span>{t("marks.useQuestions", { total: section.total, stated: section.stated })}</span>
+        </label>
+        <label className="flex items-start gap-2">
+          <input type="radio" name="which" value="items" checked={which === "items"} onChange={() => setWhich("items")} className="mt-1" />
+          <span>{t("marks.keepTotal", { stated: section.stated })}</span>
+        </label>
+        {which === "items" ? (
+          <div className="ml-6 space-y-2">
+            <div className="flex flex-wrap gap-3">
+              {section.items.map((item, index) => (
+                <label key={index} className="flex items-center gap-1.5">
+                  <span className="text-[var(--muted)]">{t("marks.question", { number: item.number })}</span>
+                  <input
+                    name="item"
+                    inputMode="decimal"
+                    value={marks[index]}
+                    onChange={(event) => setMarks(marks.map((value, i) => (i === index ? event.target.value : value)))}
+                    className="w-16 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-right"
+                  />
+                </label>
+              ))}
+            </div>
+            <p className={sum === section.stated ? "text-[var(--success)]" : "text-[var(--danger)]"}>{t("marks.sum", { sum, stated: section.stated })}</p>
+          </div>
+        ) : null}
+        <label className="block">
+          <span className="mb-1 block font-medium">{t("marks.reason")}</span>
+          <input name="reason" className="w-full max-w-xl rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2" />
+        </label>
+        <p className="text-xs text-[var(--muted)]">{t("marks.where")}</p>
+        <button
+          type="submit"
+          disabled={pending || (which === "items" && sum !== section.stated)}
+          className="rounded-md bg-[var(--brand-primary)] px-4 py-2 font-medium text-white disabled:opacity-50"
+        >
+          {pending ? t("marks.working") : t("marks.button")}
+        </button>
+        {state.error ? (
+          <p role="alert" className="text-[var(--danger)]">
+            {state.error}
+          </p>
+        ) : null}
+        {state.done ? (
+          <p className="text-[var(--success)]">
+            {state.done}{" "}
+            {state.downloadHref ? (
+              <a href={state.downloadHref} className="font-medium underline underline-offset-2">
+                {t("marks.download")}
+              </a>
+            ) : null}
+          </p>
+        ) : null}
       </form>
     </details>
   );

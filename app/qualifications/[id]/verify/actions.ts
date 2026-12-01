@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requirePermission, said } from "@/lib/request";
 import { PermissionDeniedError } from "@/lib/rbac";
 import { acceptFinding, buildQualification, buildSummary, verifyAndPublish, withdrawAcceptance } from "@/lib/qualification-build";
+import { correctPaperMarks, MarkCorrectionError } from "@/lib/mark-correction";
+import { DocumentCorrectionError } from "@/lib/document-correction";
 
 export type VerifyState = { error?: string; notice?: string; problems?: string[] };
 
@@ -25,6 +27,40 @@ export async function buildQualificationAction(_previous: VerifyState, formData:
     if (error instanceof PermissionDeniedError) return said({ error: "Your role does not allow that." });
     console.error("qualification build failed", error);
     return said({ error: "The build stopped part-way. The work done is kept; select Build again to continue." });
+  }
+}
+
+export type MarksState = { error?: string; done?: string; downloadHref?: string };
+
+/**
+ * Corrects a section's marks in the paper's own document, as the person says,
+ * then builds again so the paper is read from the corrected file (D68).
+ */
+export async function correctMarksAction(_previous: MarksState, formData: FormData): Promise<MarksState> {
+  const session = await requirePermission("qualification:manage");
+  const qualificationId = String(formData.get("qualificationId") ?? "");
+  const paperId = String(formData.get("paperId") ?? "");
+  const sectionIndex = Number(formData.get("sectionIndex") ?? -1);
+  const which = String(formData.get("which") ?? "");
+  const total = Number(formData.get("total") ?? NaN);
+  const items = formData.getAll("item").map((value) => Number(String(value).replace(",", ".")));
+  try {
+    const result = await correctPaperMarks(session, paperId, {
+      sectionIndex,
+      ...(which === "total" ? { total } : { items }),
+      reason: String(formData.get("reason") ?? ""),
+    });
+    await buildQualification(session, qualificationId);
+    revalidatePath(`/qualifications/${qualificationId}`);
+    revalidatePath(`/qualifications/${qualificationId}/verify`);
+    return said({
+      done: `Corrected in ${result.filename} and read again. Your own copy is unchanged: download the corrected file to keep it.`,
+      downloadHref: `/api/programme-documents/${result.documentId}`,
+    });
+  } catch (error) {
+    if (error instanceof MarkCorrectionError || error instanceof DocumentCorrectionError) return said({ error: error.message });
+    if (error instanceof PermissionDeniedError) return said({ error: "Your role does not allow that." });
+    throw error;
   }
 }
 
