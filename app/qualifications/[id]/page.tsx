@@ -25,7 +25,7 @@ import { QualificationNav } from "@/components/qualification-nav";
 import { setOpenToGuestsAction } from "./guest-actions";
 import { sharedLinksOf, verificationOf } from "@/lib/qualification-build";
 import { convertWaitingDecks } from "@/lib/slides-to-pdf";
-import { BuildForm } from "./verify/verify-forms";
+import { BuildButton } from "./verify/build-button";
 import { ViewTabs } from "@/components/view-tabs";
 import { PageNav } from "@/components/page-nav";
 import { qualificationUsage } from "@/lib/qualification-removal";
@@ -376,7 +376,7 @@ export default async function QualificationPage({
             rather than only on the check page (Roland, 2 October 2026). */}
         {verification && !verification.live ? (
           <div className="mt-3">
-            <BuildForm qualificationId={id} again={verification.built} />
+            <BuildButton session={session} qualificationId={id} again={verification.built} />
           </div>
         ) : null}
 
@@ -406,6 +406,7 @@ export default async function QualificationPage({
               holds={removal.holds}
               removes={removal.removes}
               programme={qualification.kind === "skills_programme"}
+              retired={removal.retired}
             />
           </div>
         ) : null}

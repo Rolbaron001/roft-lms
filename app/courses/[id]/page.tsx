@@ -17,7 +17,7 @@ import { AppShell, Card, StatusBadge } from "@/components/app-shell";
 import { PointHere } from "@/components/progress-map";
 import { QualificationNav } from "@/components/qualification-nav";
 import { qualificationOfCourse, verificationOf } from "@/lib/qualification-build";
-import { BuildForm } from "@/app/qualifications/[id]/verify/verify-forms";
+import { BuildButton } from "@/app/qualifications/[id]/verify/build-button";
 import { AddVideoLink, UploadMaterial } from "@/app/material/material-forms";
 import { youtubeWatchUrl } from "@/lib/youtube";
 import { linkableUnits, listLibrary } from "@/lib/library";
@@ -196,7 +196,7 @@ export default async function CoursePage({
             {/* Here as well as on the check page, where it was too easily missed
                 (Roland, 2 October: "there's no button to select Build again"). */}
             <div className="mb-3">
-              <BuildForm qualificationId={qualificationId} again={unit.steps > 0} />
+              <BuildButton session={session} qualificationId={qualificationId} again={unit.steps > 0} />
             </div>
             <p className="text-xs text-[var(--muted)]">{t("unitGuide.change")}</p>
           </Card>

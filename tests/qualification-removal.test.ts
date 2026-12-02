@@ -36,18 +36,36 @@ const action = source("app/qualifications/[id]/remove-actions.ts");
 
 describe("what stops a qualification being removed", () => {
   it("counts every record of something a learner did", () => {
+    // Roland, 2 December 2026 (D79): delete only where no learner has handed
+    // anything in. Logbooks, credit transfers and exemptions cascade from the
+    // modules, so without a hold a removal would take them silently.
     for (const record of [
-      "learners enrolled",
       "Statements of Results issued",
       "EISA sittings registered",
       "certificates awarded",
-      "cohorts running its courses",
       "assessment submissions",
       "workplace agreements",
+      "workplace logbooks",
+      "credit transfers",
+      "module exemptions",
+      "moderation reports",
+      "appeals",
       "recognition of prior learning applications",
     ]) {
       expect(library, `${record} is not checked`).toContain(`"${record}"`);
     }
+  });
+
+  it("lets enrolments and cohorts with nothing handed in go with it, counted first", () => {
+    expect(library).toContain(`"learners enrolled, with nothing handed in"`);
+    expect(library).toContain(`"cohorts, with their classes and registers"`);
+  });
+
+  it("asks for a reason and keeps it in the audit trail", () => {
+    const remove = library.slice(library.indexOf("export async function deleteQualification"));
+    expect(remove).toMatch(/const why = checkedReason\(reason\)/);
+    expect(remove).toMatch(/after: \{ reason: why \}/);
+    expect(screen).toMatch(/name="reason"/);
   });
 
   it("names each reason rather than saying it is in use", () => {
@@ -63,8 +81,26 @@ describe("what stops a qualification being removed", () => {
     // somebody enrols between the two, and the enrolment would be taken with
     // the qualification it points at.
     const remove = library.slice(library.indexOf("export async function deleteQualification"));
-    expect(remove).toMatch(/const usage = await qualificationUsage/);
-    expect(remove).toMatch(/if \(usage\.holds\.length > 0\)/);
+    const transaction = remove.slice(remove.indexOf("withTenant("));
+    expect(transaction).toMatch(/const usage = await usageWithin\(tx/);
+    expect(transaction).toMatch(/if \(usage\.holds\.length > 0\)/);
+  });
+});
+
+describe("retiring, where it may not be removed (D79)", () => {
+  it("hides it from the lists and keeps every record", () => {
+    expect(library).toMatch(/set\(\{ status: "archived" \}\)/);
+    expect(library).toMatch(/action: "qualification\.retired"/);
+    expect(source("lib/authoring.ts")).toMatch(/ne\(qualifications\.status, "archived"\)/);
+  });
+
+  it("is offered where removal is not", () => {
+    const blocked = screen.slice(screen.indexOf("if (holds.length > 0) {"));
+    expect(blocked.slice(0, 1200)).toMatch(/<RetireForm/);
+  });
+
+  it("can be undone", () => {
+    expect(library).toMatch(/export async function restoreQualification/);
   });
 });
 

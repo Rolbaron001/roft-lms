@@ -8,7 +8,7 @@ import { filedMap } from "@/lib/filed-map";
 import { AppShell, Card } from "@/components/app-shell";
 import { QualificationNav } from "@/components/qualification-nav";
 import { CheckTheMap } from "@/app/imports/[id]/check-the-map";
-import { BuildForm } from "../verify/verify-forms";
+import { BuildButton } from "../verify/build-button";
 import { filedAnswerAction } from "./actions";
 
 /**
@@ -49,7 +49,7 @@ export default async function ProgrammeMapPage({ params }: { params: Promise<{ i
         {mayBuild ? (
           <div className="mt-4 border-t border-[var(--border)] pt-4">
             <p className="mb-2 text-sm">{t("filedMap.buildNote")}</p>
-            <BuildForm qualificationId={id} again />
+            <BuildButton session={session} qualificationId={id} again />
           </div>
         ) : null}
       </Card>

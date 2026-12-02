@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withTenant, type TenantDatabase } from "@/db/client";
 import {
@@ -192,7 +192,7 @@ export async function createQualification(
   });
 }
 
-export async function listQualifications(session: AuthenticatedSession) {
+export async function listQualifications(session: AuthenticatedSession, options: { withRetired?: boolean } = {}) {
   assertSessionCan(session, "course:read");
 
   return withTenant(session.organisationId, async (tx) => {
@@ -234,7 +234,13 @@ export async function listQualifications(session: AuthenticatedSession) {
         )`,
       })
       .from(qualifications)
-      .where(qualificationsWithin(reach, qualifications.id))
+      .where(
+        and(
+          qualificationsWithin(reach, qualifications.id),
+          // Retired ones are hidden from the lists, records kept (D79).
+          options.withRetired ? undefined : ne(qualifications.status, "archived"),
+        ),
+      )
       .orderBy(asc(qualifications.title));
   });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { useT } from "@/components/i18n";
 import {
@@ -13,9 +14,89 @@ import {
 } from "./actions";
 
 /** Builds what the documents settle and is not built yet. Fills gaps only. */
-export function BuildForm({ qualificationId, again }: { qualificationId: string; again: boolean }) {
+export function BuildForm({
+  qualificationId,
+  again,
+  files = [],
+}: {
+  qualificationId: string;
+  again: boolean;
+  files?: { id: string; filename: string; unit: string | null; filed: string }[];
+}) {
   const t = useT();
   const [state, action, pending] = useActionState<VerifyState, FormData>(buildQualificationAction, {});
+  const [asking, setAsking] = useState(false);
+
+  /*
+   * Building again first shows what it reads (D78, 2 December 2026). Roland:
+   * "Build again" should ask for the folder or file to build from instead of
+   * just building. The build reads the files already filed here; if one has
+   * changed on the person's PC, they upload the folder again first.
+   */
+  if (again && !asking && !pending) {
+    return (
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={() => setAsking(true)}
+          className="rounded-md border border-[var(--border)] px-4 py-2 text-sm font-medium"
+        >
+          {t("verify.buildAgain")}
+        </button>
+        {state.notice ? <p className="text-sm text-[var(--success)]">{state.notice}</p> : null}
+        {state.error ? <p role="alert" className="text-sm text-[var(--danger)]">{state.error}</p> : null}
+      </div>
+    );
+  }
+  if (again && asking && !pending) {
+    return (
+      <form
+        action={action}
+        onSubmit={() => setAsking(false)}
+        className="w-full max-w-3xl space-y-3 rounded-md border border-[var(--border)] p-4"
+      >
+        <input type="hidden" name="qualificationId" value={qualificationId} />
+        <p className="text-sm font-medium">{t("verify.sourcesHeading", { count: files.length })}</p>
+        <p className="text-sm text-[var(--muted)]">{t("verify.sourcesNote")}</p>
+        {files.length > 0 ? (
+          <div className="max-h-72 overflow-auto rounded-md border border-[var(--border)]">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 bg-[var(--surface,white)] text-xs text-[var(--muted)]">
+                <tr>
+                  <th className="px-3 py-2 font-medium">{t("verify.sourceUnit")}</th>
+                  <th className="px-3 py-2 font-medium">{t("verify.sourceFile")}</th>
+                  <th className="px-3 py-2 font-medium">{t("verify.sourceFiled")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {files.map((file) => (
+                  <tr key={file.id} className="border-t border-[var(--border)]">
+                    <td className="px-3 py-1.5 whitespace-nowrap">{file.unit ?? t("verify.sourceWhole")}</td>
+                    <td className="px-3 py-1.5 break-all">{file.filename}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap">{file.filed}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" className="rounded-md bg-[var(--brand-primary)] px-4 py-2 text-sm font-medium text-white">
+            {t("verify.buildFromThese")}
+          </button>
+          <Link
+            href={`/qualifications/${qualificationId}?view=build`}
+            className="rounded-md border border-[var(--border)] px-4 py-2 text-sm font-medium"
+          >
+            {t("verify.uploadAgain")}
+          </Link>
+          <button type="button" onClick={() => setAsking(false)} className="text-sm underline underline-offset-2">
+            {t("verify.sourcesCancel")}
+          </button>
+        </div>
+      </form>
+    );
+  }
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="qualificationId" value={qualificationId} />

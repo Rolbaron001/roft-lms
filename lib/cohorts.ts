@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { withTenant, type TenantDatabase } from "@/db/client";
 import {
   cohortMembers,
@@ -484,7 +484,8 @@ export async function qualificationsForCohorts(session: AuthenticatedSession) {
       .selectDistinct({ id: qualifications.id, title: qualifications.title, credits: qualifications.totalCredits })
       .from(qualifications)
       .innerJoin(studyUnits, eq(studyUnits.qualificationId, qualifications.id))
-      .where(qualificationsWithin(reach, qualifications.id))
+      // A retired programme takes no new cohorts (D79).
+      .where(and(qualificationsWithin(reach, qualifications.id), ne(qualifications.status, "archived")))
       .orderBy(asc(qualifications.title));
   });
 }

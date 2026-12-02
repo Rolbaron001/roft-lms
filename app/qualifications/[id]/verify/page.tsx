@@ -5,9 +5,10 @@ import { withTenant } from "@/db/client";
 import { qualifications } from "@/db/schema";
 import { pageDates, pageT, requirePermission, requireTenant, said } from "@/lib/request";
 import { verificationOf, type Finding } from "@/lib/qualification-build";
+import { BuildButton } from "./build-button";
 import { AppShell, Card } from "@/components/app-shell";
 import { QualificationNav } from "@/components/qualification-nav";
-import { AcceptForm, BuildForm, MarksForm, VerifyForm, WithdrawForm } from "./verify-forms";
+import { AcceptForm, MarksForm, VerifyForm, WithdrawForm } from "./verify-forms";
 
 /**
  * Checking a built qualification and making it live. Roland, 2 October 2026:
@@ -38,7 +39,6 @@ export default async function VerifyPage({ params }: { params: Promise<{ id: str
   const mayPublish = session.permissions.includes("course:publish");
   const mayManage = session.permissions.includes("qualification:manage");
   const { day } = await pageDates();
-
   /*
    * Each finding says what is wrong, where, and how to put it right (D62,
    * Roland, 25 November 2026). One that holds the programme back and can be
@@ -110,7 +110,9 @@ export default async function VerifyPage({ params }: { params: Promise<{ id: str
         <p className="mt-1 max-w-3xl text-sm text-[var(--muted)]">{t("verify.intro")}</p>
         {toCheck > 0 ? <p className="mt-2 text-sm text-[var(--muted)]">{t("verify.toCheck", { count: toCheck })}</p> : null}
         <div className="mt-4 flex flex-wrap items-start gap-6">
-          {!verification.live ? <BuildForm qualificationId={id} again={verification.built} /> : null}
+          {!verification.live ? (
+            <BuildButton session={session} qualificationId={id} again={verification.built} />
+          ) : null}
           {verification.built && !verification.live && mayPublish ? (
             <VerifyForm qualificationId={id} ready={verification.ready} />
           ) : null}

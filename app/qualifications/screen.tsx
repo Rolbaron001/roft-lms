@@ -63,7 +63,9 @@ export async function QualificationsScreen({
   const extension = await said(await extensionState(session));
   const mayUseExtension = extensionOffered() && session.permissions.includes("extension:use");
 
-  const all = await listQualifications(session);
+  const everything = await listQualifications(session, { withRetired: canManage });
+  const retired = everything.filter((one) => one.status === "archived" && (one.kind === "skills_programme") === programme);
+  const all = everything.filter((one) => one.status !== "archived");
   const qualifications = all.filter((one) => (one.kind === "skills_programme") === programme);
   const others = all.length - qualifications.length;
   const withModules = await Promise.all(
@@ -185,6 +187,23 @@ export async function QualificationsScreen({
                 {programme ? t("sp.seeQualifications", { count: others }) : t("sp.seeProgrammes", { count: others })}
               </Link>
             </p>
+          ) : null}
+
+          {/* Retired: out of the lists, still reachable to restore (D79). */}
+          {retired.length > 0 ? (
+            <details className="mt-6 text-sm">
+              <summary className="cursor-pointer text-[var(--muted)]">{t("quals.retiredHeading", { count: retired.length })}</summary>
+              <p className="mt-2 text-[var(--muted)]">{t("quals.retiredNote")}</p>
+              <ul className="mt-2 space-y-1">
+                {retired.map((one) => (
+                  <li key={one.id}>
+                    <Link href={`/qualifications/${one.id}`} className="underline underline-offset-2">
+                      {one.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
           ) : null}
         </>
       )}

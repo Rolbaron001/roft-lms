@@ -350,6 +350,12 @@ person going through it question by question.
   paper that is still a draft, has not been worked on by hand, has not been
   sat by anybody, and fails a check or has a question linked to no
   criterion. A paper somebody has sat or edited is never replaced.
+  Selecting **Build again** first lists the files the build reads, by study
+  unit, with the date each was filed; only the current version of a corrected
+  file is listed (2 December 2026). Choose **Build again from these**, or
+  **Upload the folder again from my PC** if a file has changed since it was
+  filed. The build reads what is filed on the platform, never the copy on
+  your PC.
 - **Answer guides:** each written question or task should be headed in the
   guide as it is on the paper, `Question 1.3.1: … (10 Marks) [IAC0101]` or
   `Task A: … [IAC0304]`, with its model answer underneath. The model answer
@@ -1025,7 +1031,19 @@ Three roles a provider gives on the person's page, like any other.
   its guide are paired by name, ignoring the words that only say which half
   is which ("Summative_Assessment_1_X" with "Summative_Assessor_Guide_1_X").
 - **Removing a qualification:** the red "Remove this qualification…" button
-  at the top of its page. Only possible while nothing is recorded against it.
+  at the top of its page. Changed 2 December 2026:
+  - **Remove** is possible while no learner has handed anything in under it:
+    no assessment submission, Statement of Results, certificate, EISA
+    sitting, recognition of prior learning, workplace agreement or logbook,
+    credit transfer, module exemption, moderation report or appeal.
+    Enrolments and cohorts with none of these are removed with it, counted
+    on screen first. You type the title and give a reason; the reason is kept
+    in the audit trail. Removing cannot be undone.
+  - **Retire** is offered always, and is the only choice once learners have
+    work. A retired qualification is hidden from the lists and takes no new
+    cohorts; every record is kept. It is listed under **Retired** at the foot
+    of Qualifications (or Skills programmes), and **Restore to the lists** on
+    its page puts it back as it was. The reason is kept in the audit trail.
 
 ## 6ag. The workplace coach's page for a learner (18 November 2026)
 
