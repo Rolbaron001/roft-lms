@@ -26,6 +26,7 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 import { cohortCourseIds } from "@/lib/schedule";
 import { heldInClassroom } from "@/lib/classroom";
 import { meetingCreatedIn } from "@/lib/meetings";
+import { RoundStrip } from "@/components/daily-round";
 
 /**
  * One session's register.
@@ -170,6 +171,11 @@ export default async function SessionRegisterPage({
       <Link href={`/cohorts/${id}`} className="text-sm text-[var(--muted)] hover:underline">
         {t("register.back")}
       </Link>
+
+      {/* The facilitator's round (D77): what is next once this register is marked. */}
+      <div className="mt-3">
+        <RoundStrip role="instructor" here={`/cohorts/${id}/sessions/${sessionId}`} />
+      </div>
 
       <h1 className="mt-2 text-xl font-semibold">
         {register.session.title ?? kind ?? t("register.session")}

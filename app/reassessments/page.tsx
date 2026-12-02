@@ -3,6 +3,7 @@ import { listHeldAndAuthorised } from "@/lib/reassessment";
 import { AppShell, Card } from "@/components/app-shell";
 import { EmptyState } from "@/components/empty-state";
 import { ReviewForm, StartOral } from "./review-form";
+import { RoundStrip } from "@/components/daily-round";
 
 /**
  * Learners whose progress is held after a second not-yet-competent result.
@@ -27,6 +28,7 @@ export default async function ReassessmentsPage() {
 
   return (
     <AppShell tenant={tenant} session={session}>
+      <RoundStrip role="assessor" here="/reassessments" />
       <div className="mb-6">
         <h1 className="text-xl font-semibold">{t("held.title")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">{t("held.intro")}</p>

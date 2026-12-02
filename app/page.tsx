@@ -22,6 +22,8 @@ import { accessEndsFor, isGuest, qualificationsOpenToGuests } from "@/lib/guest"
 import { introsFor } from "@/lib/role-intros";
 import { displayRoles, roleLabelKey } from "@/lib/roles";
 import { combineDashboards, type RoleDashboard } from "@/lib/dashboard-kit";
+import { adminRound, roundFromDashboard, type DailyRound } from "@/lib/daily-round";
+import { DailyRoundGuide } from "@/components/daily-round";
 import {
   assessorDashboard,
   coachDashboard,
@@ -197,6 +199,13 @@ export default async function HomePage() {
       : null;
   const anyDashboard = Boolean(dashboard || staffDashboard || learnerView);
 
+  // Each role's daily round (D77), worked out from the dashboards just built.
+  const roleName = (role: string) => maybe(t, `role.${role}`) ?? role;
+  const rounds = [
+    ...(dashboard ? [adminRound(dashboard, t, roleName("tenant_admin"))] : []),
+    ...[...parts, ...(learnerView ? [learnerView] : [])].map((part) => roundFromDashboard(part, t, roleName(part.role), session.permissions)),
+  ].filter((round): round is DailyRound => round !== null);
+
   return (
     <AppShell tenant={tenant} session={session}>
       <div className="mb-6">
@@ -258,6 +267,9 @@ export default async function HomePage() {
 
       {/* Who you are here and what you can do (Heidi, 13 November 2026). */}
       <RoleIntro intros={introsFor(displayRoles(session.roles, combined), combined)} permissions={session.permissions} t={t} />
+
+      {/* What the day's routine is, what is done, and the one next thing (D77). */}
+      <DailyRoundGuide rounds={rounds} />
 
       {anyDashboard ? <PageNav /> : null}
 

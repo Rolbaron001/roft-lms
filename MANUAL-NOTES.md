@@ -1382,6 +1382,29 @@ Three roles a provider gives on the person's page, like any other.
 - **With it off:** the step bars and progress maps stay, as the record of what
   is done and the way between pages; the mascot, the pointers and the hover
   explanations go.
+- **Your day, step by step** (D77, Home): each role's daily routine in its
+  usual order, with a tick where nothing is waiting, a count where something
+  is, and the one next thing with its button. **Show every step** opens the
+  whole round, role by role. The rounds:
+  - **Administrator:** acknowledge new appeals; notify learners on the LEISA;
+    finish setting up cohorts; see that every class has a register; follow up
+    work waiting for assessors, moderators and workplace coaches.
+  - **Facilitator:** take today's classes; mark the registers; check workbooks
+    handed in (left to the assessor's round where the facilitator also
+    assesses); follow up learners held up or absent.
+  - **Assessor:** act on work moderation referred back; assess summatives;
+    mark workbooks; arrange oral reassessments.
+  - **Moderator:** moderate the sampled decisions; moderate assessment papers;
+    consider appeals against results.
+  - **Learner:** attend today's class; supply missing documents; do what is
+    due this week; read feedback; fill in feedback forms.
+- **On the work pages** (marking, held learners, moderation, FISA, a class
+  register): one line with that role's round, the next step and its button,
+  or "Now" where the next step is the page already open.
+- A step is done when nothing is waiting at it, worked out from the records;
+  nobody ticks it. The other roles (workplace coach, line manager, skills
+  development facilitator, external verifier) keep their dashboard alone.
+  Hidden with the other guides when **Guide me** is off.
 
 ## 7. Adding people from a spreadsheet
 

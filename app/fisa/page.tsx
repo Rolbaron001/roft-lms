@@ -10,6 +10,7 @@ import { maybe } from "@/lib/i18n/maybe";
 import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui";
 import { CreateForm } from "./fisa-forms";
+import { RoundStrip } from "@/components/daily-round";
 
 /**
  * Every FISA this provider sets, and their state.
@@ -57,6 +58,7 @@ export default async function FisaPage() {
 
   return (
     <AppShell tenant={tenant} session={session}>
+      <RoundStrip role="moderator" here="/fisa" />
       <div className="mb-6">
         <h1 className="text-xl font-semibold">{t("fisa.title")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">{t("fisa.intro")}</p>

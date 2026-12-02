@@ -50,7 +50,8 @@ import { myClassNotes } from "./classroom-record";
  */
 
 export type Day = (date: string | Date, options?: { short?: boolean }) => string;
-type Kit = { t: Translate; day: Day; now: Date };
+/** `light`: only what the tiles count, for a page that shows the daily round alone (D77). */
+type Kit = { t: Translate; day: Day; now: Date; light?: boolean };
 
 const DAY = 24 * 60 * 60 * 1000;
 const iso = (at: Date) => at.toISOString().slice(0, 10);
@@ -157,7 +158,7 @@ async function learnersAtRisk(
 // Facilitator
 // ---------------------------------------------------------------------------
 
-export async function facilitatorDashboard(session: AuthenticatedSession, { t, day, now }: Kit): Promise<RoleDashboard> {
+export async function facilitatorDashboard(session: AuthenticatedSession, { t, day, now, light = false }: Kit): Promise<RoleDashboard> {
   const today = iso(now);
   const week = addDays(today, 7);
   const fortnight = addDays(today, 14);
@@ -232,7 +233,8 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
   const risk = await learnersAtRisk(session, scope.filter((row) => running.includes(row)), today);
 
   const cohortRows: DashRow[] = [];
-  for (const row of scope) {
+  // Attendance for every cohort is the slow part, and no tile counts it.
+  for (const row of light ? [] : scope) {
     const attendance = await cohortAttendance(session, row.id, now);
     const counted = attendance.learners.filter((line) => line.toDatePercent !== null);
     const average = attendance.countable > 0 && counted.length ? Math.round(counted.reduce((sum, line) => sum + (line.toDatePercent ?? 0), 0) / counted.length) : null;
