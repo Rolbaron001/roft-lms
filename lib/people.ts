@@ -6,7 +6,7 @@ import {
   withTenant,
   type TenantDatabase,
 } from "@/db/client";
-import { certificates, enrolments, organisations, userRoles, users } from "@/db/schema";
+import { certificates, enrolments, organisations, sessions, userRoles, users } from "@/db/schema";
 import { recordAudit } from "./audit";
 import { withCombined } from "./roles";
 import { DEFAULT_TIME_ZONE, zonedTimeToUtc } from "./timezone";
@@ -543,6 +543,19 @@ export async function setRoles(
 
     // Roles are read from the database on every request, so a change takes
     // effect on the person's next page load without ending their session.
+    //
+    // Except where the person had chosen to work in one role (setActingRole):
+    // that choice narrows every page to the chosen role, so a role given
+    // afterwards stayed out of sight until they signed out, which reset it.
+    // Heidi needed several sign-outs on 1 December (job sheet D81). A role
+    // gained clears the choice on their open sittings, and they see all their
+    // roles on their next page.
+    if (storedRoles.some((role) => !had.includes(role))) {
+      await tx
+        .update(sessions)
+        .set({ actingRole: null })
+        .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt), isNotNull(sessions.actingRole)));
+    }
     return roles;
   });
 }

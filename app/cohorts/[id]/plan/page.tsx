@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requirePermission } from "@/lib/request";
+import { pageLocale, requirePermission } from "@/lib/request";
 import { cohortPlan } from "@/lib/cohort-plan";
 import { CohortError } from "@/lib/cohorts";
 import { CohortView } from "../cohort-view";
@@ -15,6 +15,7 @@ import { Planner } from "./planner";
 export default async function CohortPlanPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await requirePermission("enrolment:read_all");
+  const { locale } = await pageLocale();
 
   let plan;
   try {
@@ -26,7 +27,12 @@ export default async function CohortPlanPage({ params }: { params: Promise<{ id:
 
   return (
     <CohortView id={id} part="plan">
-      <Planner plan={plan} canManage={session.permissions.includes("enrolment:manage")} />
+      <Planner
+        plan={plan}
+        canManage={session.permissions.includes("enrolment:manage")}
+        canSchedule={session.permissions.includes("session:manage")}
+        locale={locale}
+      />
     </CohortView>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import { assignStaffAction, removeStaffAction, type StaffState } from "@/app/staff-actions";
 import { useDay, useT } from "@/components/i18n";
 import { DateField } from "@/components/date-field";
@@ -104,7 +105,18 @@ export function StaffForm({
           <button type="submit" disabled={assigning} className="rounded-md px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60" style={{ background: "var(--brand-primary)" }}>
             {t("staff.add")}
           </button>
-          {eligible[capacity].length === 0 ? <p className="basis-full text-xs text-[var(--muted)]">{t("staff.nobodyEligible")}</p> : null}
+          {/*
+            Why a name is missing (job sheet D82, Heidi, 1 December 2026): she
+            could not find herself in the assessor list because she did not hold
+            the role. The list stays limited to those who do; this says so, and
+            where the role is given.
+          */}
+          <p className="basis-full text-xs text-[var(--muted)]">
+            {eligible[capacity].length === 0 ? t("staff.nobodyEligible") : t("staff.whoIsListed", { role: t(`staff.one.${capacity}`) })}{" "}
+            <Link href="/people" className="underline underline-offset-2">
+              {t("staff.giveRole")}
+            </Link>
+          </p>
         </form>
       ) : null}
       {state.error || removed.error ? <p role="alert" className="text-[var(--danger)]">{state.error ?? removed.error}</p> : null}

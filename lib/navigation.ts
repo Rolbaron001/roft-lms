@@ -64,6 +64,11 @@ export type NavSection = { label: string | null; items: NavItem[] };
 export const NAV: NavSection[] = [
   { label: null, items: [{ href: "/", label: "Home", permission: "report:own" }] },
 
+  // Everyone on the platform, staff included: its own link since 2 December
+  // (job sheet D80). Under "Learners & cohorts" it read as learners only, and
+  // Heidi looked for staff elsewhere.
+  { label: null, items: [{ href: "/people", label: "People", permission: "user:invite" }] },
+
   {
     label: "Learning",
     items: [
@@ -137,7 +142,6 @@ export const NAV: NavSection[] = [
     // Was "People", which put People under People (Roland, 23 October 2026).
     label: "Learners & cohorts",
     items: [
-      { href: "/people", label: "People", permission: "user:invite" },
       { href: "/cohorts", label: "Cohorts", term: "cohort", permission: "enrolment:read_all" },
       { href: "/tracker", label: "Tracker", permission: "enrolment:read_all" },
       // Reached by learners, coaches and staff alike, so it is gated on any
@@ -305,6 +309,16 @@ export const NAV: NavSection[] = [
   {
     label: "Management",
     items: [
+      // First, since 2 December (job sheet D80): last of six, it was the page
+      // nobody could find.
+      {
+        href: "/settings",
+        // Reachable by anybody with something on it. An administrator sees the
+        // tenant's branding, clock and filenames; everybody else sees their
+        // own AI extension and nothing they cannot change.
+        label: "Settings",
+        anyPermission: ["tenant:manage_branding", "extension:use"],
+      },
       {
         href: "/templates",
         label: "Templates",
@@ -355,14 +369,6 @@ export const NAV: NavSection[] = [
         href: "/learning-records",
         label: "Learning records",
         permission: "records:manage",
-      },
-      {
-        href: "/settings",
-        // Reachable by anybody with something on it. An administrator sees the
-        // tenant's branding, clock and filenames; everybody else sees their
-        // own AI extension and nothing they cannot change.
-        label: "Settings",
-        anyPermission: ["tenant:manage_branding", "extension:use"],
       },
       // ROFT's own console, for managing every other client.
       {

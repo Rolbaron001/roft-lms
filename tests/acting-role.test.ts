@@ -9,6 +9,7 @@ import { and, eq } from "drizzle-orm";
 import { withPlatformScope } from "@/db/client";
 import { organisations, userRoles, users } from "@/db/schema";
 import { hashPassword } from "@/lib/password";
+import { setRoles } from "@/lib/people";
 import { resolveSession, setActingRole, signIn, signOut } from "@/lib/session";
 
 const PASSWORD = "correct-horse-battery";
@@ -102,5 +103,28 @@ describe("working in one role", () => {
     const after = (await resolveSession(organisationId, token))!;
     expect(after.actingRole).toBeNull();
     expect(after.roles).toEqual(["learner"]);
+  });
+
+  // Job sheet D81: Heidi, working in one role, was given another and needed
+  // several sign-outs before it showed.
+  it("shows a role given while the person works in one role, without signing out", async () => {
+    await withPlatformScope("acting role test: a second person", async (tx) => {
+      const [person] = await tx
+        .insert(users)
+        .values({ organisationId, email: "grow@acting.test", passwordHash: await hashPassword(PASSWORD), firstName: "Grow", lastName: "Roles", status: "active" })
+        .returning({ id: users.id });
+      for (const role of ["instructor", "moderator"] as const) await tx.insert(userRoles).values({ organisationId, userId: person.id, role });
+    });
+    const grow = await signedIn("grow@acting.test");
+    await setActingRole(grow.session, "moderator");
+    expect((await resolveSession(organisationId, grow.token))!.roles).toEqual(["moderator"]);
+
+    const admin = await signedIn("many@acting.test");
+    await setRoles(admin.session, grow.session.userId, ["instructor", "moderator", "tenant_admin"]);
+
+    const after = (await resolveSession(organisationId, grow.token))!;
+    expect(after.actingRole).toBeNull();
+    expect(after.roles).toContain("tenant_admin");
+    expect(after.permissions).toContain("tenant:manage_settings");
   });
 });

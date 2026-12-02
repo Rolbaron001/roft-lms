@@ -35,7 +35,7 @@ export type CohortPlan = {
   cohort: { id: string; name: string; startDate: string; releaseMode: string; qualificationId: string | null; courseId: string | null };
   units: { code: string; title: string }[];
   steps: PlanStep[];
-  sessions: { date: string; title: string | null; startTime: string | null; kind: string }[];
+  sessions: { id: string; date: string; title: string | null; startTime: string | null; kind: string; status: string }[];
 };
 
 const iso = (date: Date) => date.toISOString().slice(0, 10);
@@ -66,10 +66,10 @@ export async function cohortPlan(session: AuthenticatedSession, cohortId: string
     const documentKinds = new Map((documentIds.length ? await tx.select({ id: programmeDocuments.id, kind: programmeDocuments.kind }).from(programmeDocuments).where(inArray(programmeDocuments.id, documentIds)) : []).map((row) => [row.id, row.kind]));
     const releases = new Map((await tx.select().from(stepReleases).where(eq(stepReleases.cohortId, cohortId))).map((row) => [row.stepId, row]));
     const sessions = await tx
-      .select({ date: cohortSessions.scheduledDate, title: cohortSessions.title, startTime: cohortSessions.startTime, kind: cohortSessions.kind })
+      .select({ id: cohortSessions.id, date: cohortSessions.scheduledDate, title: cohortSessions.title, startTime: cohortSessions.startTime, kind: cohortSessions.kind, status: cohortSessions.status })
       .from(cohortSessions)
       .where(eq(cohortSessions.cohortId, cohortId))
-      .orderBy(asc(cohortSessions.scheduledDate));
+      .orderBy(asc(cohortSessions.scheduledDate), asc(cohortSessions.startTime));
 
     const planSteps: PlanStep[] = steps.map((step) => {
       const unit = unitOf.get(step.courseId) ?? { code: "", title: "" };
@@ -129,7 +129,7 @@ export async function cohortPlan(session: AuthenticatedSession, cohortId: string
       cohort: { id: cohort.id, name: cohort.name, startDate: cohort.startDate, releaseMode: cohort.releaseMode, qualificationId: cohort.qualificationId, courseId: cohort.courseId },
       units,
       steps: planSteps,
-      sessions: sessions.map((row) => ({ date: row.date, title: row.title, startTime: row.startTime, kind: row.kind })),
+      sessions: sessions.map((row) => ({ id: row.id, date: row.date, title: row.title, startTime: row.startTime, kind: row.kind, status: row.status })),
     };
   });
 }

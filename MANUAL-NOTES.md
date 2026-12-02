@@ -473,8 +473,9 @@ person going through it question by question.
 
 ## 6b. Planning a cohort on the platform (7 October 2026)
 
-- **Where:** a cohort's page, Plan the cohort. The plan shows week by week
-  under each study unit; beside it, what learners see on any chosen day.
+- **Where:** a cohort's **Calendar** step. The plan shows as a month calendar
+  or week by week under each study unit; beside it, what learners see on any
+  chosen day.
 - **Plan it for me** drafts a plan from the qualification itself. Each study
   unit starts on a lecture day; its theory guide, material and workplace
   module open then; one workbook a week is handed out and handed in the
@@ -490,6 +491,18 @@ person going through it question by question.
 - **Changing one thing:** click any item to change its dates or release it
   now. The change shows in its new week at once. Clearing both dates puts
   it back to waiting for a hand release.
+- **The calendar** (D75, 2 December 2026): the cohort's **Calendar** step
+  opens on the month the cohort starts. Each day shows its classes, the items
+  opening, the items due and the summative sittings and closing days. Select a
+  day to see everything on it, and to add to it:
+  - **A class:** its kind (lecture, induction, revision, summative, mock
+    EISA, workplace induction) and its times. It is a real class session,
+    with its register and its notices; the facilitator, delivery and meeting
+    link are set on the class itself.
+  - **An item of the programme:** choose it, and whether it opens or is due
+    (a summative: is sat or closes) on that day. Its other date stays.
+  - Selecting a day also shows what learners see on it.
+  - **Week by week** shows the same plan as a list under each study unit.
 
 ## 6d. How dates are written (8 October 2026)
 
@@ -774,6 +787,12 @@ Three roles a provider gives on the person's page, like any other.
 - **All assigned roles:** the button beside the badges, or in the line at the
   top of any page, returns to every role.
 - **Signing out** ends the choice. The next sign-in starts with all roles.
+- **A role given while working in one role** (D81, 2 December 2026): the choice
+  is cleared, and the person sees all their roles on their next page, with no
+  need to sign out.
+- **The shorter menu is the choice, not a fault** (D83): while working in one
+  role, the other roles' pages are hidden from the menu. The line at the top
+  of every page says so.
 - **Read-only stays read-only:** a person with the Administrator View role
   cannot change anything whichever role they choose.
 
@@ -1138,6 +1157,9 @@ Three roles a provider gives on the person's page, like any other.
 - **On a laptop:** one row across the top: the provider's name (links to
   Home), the menu headings, then Find a page, notifications, the AI switch
   where set up, and the person's initials (their account and Sign out).
+- **People and Settings** (D80, 2 December 2026): **People** is its own link
+  beside Home, for staff and learners alike; **Settings** is the first item
+  under Management.
 - **Find a page:** press Ctrl+K or "/" (or select the magnifier) and type a
   few letters of the page; the letters need only appear in order, so "eisr"
   finds EISA readiness. Arrow keys choose; Enter opens.

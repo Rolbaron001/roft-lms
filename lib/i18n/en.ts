@@ -21,7 +21,7 @@ export const en = {
   "shell.subtitle": "Learning Management System",
   "shell.notifications": "Notifications",
   "shell.notificationsUnread": "Notifications, {count} unread",
-  "shell.account": "Your account: password and language",
+  "shell.account": "Your account: password, language and guidance",
   "shell.signOut": "Sign out",
   "shell.menu": "Menu",
   "shell.closeMenu": "Close",
@@ -160,7 +160,9 @@ export const en = {
   "rolesSettings.combinedHint": "Shown and given as one role, Facilitator / Assessor. Switching this on gives everyone who holds one of the two the other as well. Switching it off takes nothing away.",
   "person.roleNote.facilitatorAssessor": "Facilitates and assesses. Needs an assessor registration number",
   "settings.section.roles": "Roles",
-  "acting.banner": "You are working as {role}. You see and do only what this role allows.",
+  // Job sheet D83: Heidi chose Administrator on 1 December and took the
+  // shorter menu for missing items. The banner says what is hidden.
+  "acting.banner": "You are working as {role}. The menu shows only this role's pages; your other roles' pages are hidden.",
   "acting.all": "All assigned roles",
   "acting.hint": "Select a role to work in it alone. Signing out returns you to all your roles.",
   "acting.choose": "Work as {role}",

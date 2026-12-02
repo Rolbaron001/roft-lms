@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useDay, useT } from "@/components/i18n";
 import { Guide } from "@/components/ui";
 import type { CohortPlan, PlanStep } from "@/lib/cohort-plan";
-import { autoPlanAction, setStepDatesAction, setStepReleasedAction, type CohortActionState } from "../../actions";
+import { autoPlanAction, type CohortActionState } from "../../actions";
+import { PlanCalendar } from "./calendar";
+import { StepEditor } from "./step-editor";
 
 const day = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -15,12 +17,18 @@ const day = (date: string, days: number) => new Date(Date.parse(date) + days * 8
  * week under each study unit, every item clickable to change its dates or
  * release it, and beside it what learners see on any chosen day. A change
  * shows in the week it lands in as soon as it is saved.
+ *
+ * Since D75 (2 December 2026) the calendar is the first view: the month, a
+ * day selected to see or add what happens on it. The week list stays as the
+ * second view, for reading a whole study unit at once.
  */
-export function Planner({ plan, canManage }: { plan: CohortPlan; canManage: boolean }) {
+export function Planner({ plan, canManage, canSchedule, locale }: { plan: CohortPlan; canManage: boolean; canSchedule: boolean; locale: string }) {
   const t = useT();
   const [selected, setSelected] = useState<string | null>(null);
   const today = new Date().toISOString().slice(0, 10);
   const [viewDate, setViewDate] = useState(today < plan.cohort.startDate ? plan.cohort.startDate : today);
+  const [view, setView] = useState<"calendar" | "weeks">("calendar");
+  const [calendarDay, setCalendarDay] = useState<string | null>(null);
   const [planState, planAct, planning] = useActionState<CohortActionState, FormData>(autoPlanAction, {});
 
   const { day: writeDay } = useDay();
@@ -89,7 +97,35 @@ export function Planner({ plan, canManage }: { plan: CohortPlan; canManage: bool
         </div>
       ) : null}
 
+      <div role="tablist" aria-label={t("planner.viewLabel")} className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 text-sm">
+        {(["calendar", "weeks"] as const).map((one) => (
+          <button
+            key={one}
+            type="button"
+            role="tab"
+            aria-selected={view === one}
+            onClick={() => setView(one)}
+            className={`min-h-10 rounded-md px-4 ${view === one ? "bg-[var(--brand-primary)] text-white" : "hover:bg-[var(--border)]/40"}`}
+          >
+            {t(`planner.view.${one}`)}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap items-start gap-5">
+        {view === "calendar" ? (
+          <PlanCalendar
+            plan={plan}
+            canManage={canManage}
+            canSchedule={canSchedule}
+            locale={locale}
+            selected={calendarDay}
+            onSelect={(date) => {
+              setCalendarDay(date);
+              setViewDate(date);
+            }}
+          />
+        ) : (
         <section className="min-w-0 flex-[999_1_640px] space-y-5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="text-lg font-semibold">{t("planner.byWeek")}</h2>
@@ -169,6 +205,7 @@ export function Planner({ plan, canManage }: { plan: CohortPlan; canManage: bool
             </div>
           ))}
         </section>
+        )}
 
         <aside className="min-w-0 flex-[1_1_340px] space-y-4">
           <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
@@ -236,48 +273,6 @@ export function Planner({ plan, canManage }: { plan: CohortPlan; canManage: bool
           ) : null}
         </aside>
       </div>
-    </div>
-  );
-}
-
-/** One item's dates, and its hand release, edited where it sits in the plan. */
-function StepEditor({ cohortId, step, onDone }: { cohortId: string; step: PlanStep; onDone: () => void }) {
-  const t = useT();
-  const [state, act, pending] = useActionState<CohortActionState, FormData>(setStepDatesAction, {});
-  const [, release, releasing] = useActionState<CohortActionState, FormData>(setStepReleasedAction, {});
-  return (
-    <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
-      <p className="text-sm font-medium">{step.title}</p>
-      <form action={act} className="flex flex-wrap items-end gap-2">
-        <input type="hidden" name="cohortId" value={cohortId} />
-        <input type="hidden" name="stepId" value={step.id} />
-        <label className="flex flex-col gap-1 text-xs">
-          {t("planner.opensOn")}
-          <DateField name="opens" defaultValue={step.opens ?? ""} className="h-10 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 text-sm" />
-        </label>
-        {step.category === "workbook" || step.category === "summative" ? (
-          <label className="flex flex-col gap-1 text-xs">
-            {step.category === "summative" ? t("planner.closesOn") : t("planner.dueOn")}
-            <DateField name="due" defaultValue={step.due ?? ""} className="h-10 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 text-sm" />
-          </label>
-        ) : null}
-        <button type="submit" disabled={pending} className="h-10 rounded-md px-3 text-sm font-semibold text-white disabled:opacity-60" style={{ background: "var(--brand-primary)" }}>
-          {t("planner.save")}
-        </button>
-        <button type="button" onClick={onDone} className="h-10 rounded-md border border-[var(--border)] px-3 text-sm">
-          {t("planner.close")}
-        </button>
-      </form>
-      <form action={release}>
-        <input type="hidden" name="cohortId" value={cohortId} />
-        <input type="hidden" name="stepId" value={step.id} />
-        <input type="hidden" name="released" value={step.releasedAt ? "no" : "yes"} />
-        <button type="submit" disabled={releasing} className="text-xs underline underline-offset-2 disabled:opacity-60">
-          {step.releasedAt ? t("cohortCtl.takeBack") : t("cohortCtl.releaseNow")}
-        </button>
-      </form>
-      {state.error ? <p role="alert" className="text-xs text-[var(--danger)]">{state.error}</p> : null}
-      {state.done ? <p className="text-xs text-[var(--success)]">{state.done}</p> : null}
     </div>
   );
 }
