@@ -11,6 +11,8 @@ import { CohortFacilitator } from "./cohort-facilitator";
 import { cohortGrid, cohortTaskList, taskProgress } from "@/lib/tracker";
 import { cohortWem } from "@/lib/wem-tracker";
 import { CohortTasks } from "./tasks";
+import { RemoveCohort } from "./remove-cohort";
+import { cohortUsage } from "@/lib/cohort-removal";
 import { Rollout } from "./rollout";
 import { Feedback } from "./feedback";
 import { PaymentForm } from "./payment-form";
@@ -88,6 +90,8 @@ export async function CohortView({
   const scheduled = detail.cohort.releaseMode !== "open";
   const is = (...parts: CohortPart[]) => parts.includes(part);
 
+  const removal = is("overview") && canManage ? await cohortUsage(session, cohortId).catch(() => null) : null;
+
   // Only what this compartment shows is read.
   const choices = is("overview", "sessions") ? await sessionChoices(session, cohortId) : null;
   const rollout = is("overview", "sessions") ? await cohortSchedule(session, cohortId) : [];
@@ -164,6 +168,12 @@ export async function CohortView({
           </p>
         ) : null}
         {!scheduled ? <p className="mt-1 text-sm text-[var(--muted)]">{t("cohort.openAll")}</p> : null}
+        {/* Delete while nothing has happened on it, or cancel (Roland, 2 December 2026). */}
+        {removal ? (
+          <div className="mt-3">
+            <RemoveCohort cohortId={cohortId} name={detail.cohort.name} holds={removal.holds} removes={removal.removes} cancelled={removal.cancelled} />
+          </div>
+        ) : null}
       </div>
 
       <CohortNav cohortId={cohortId} current={part === "today" ? "run" : part} />

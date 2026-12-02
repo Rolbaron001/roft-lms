@@ -2661,6 +2661,29 @@ export const staff = {
   "removeQual.remove": "Remove it permanently",
   "removeQual.start": "Remove this qualification…",
 
+  // Deleting or cancelling a cohort (Roland, 2 December 2026)
+  "removeCohort.start": "Delete or cancel this cohort…",
+  "removeCohort.cannot": "This cohort cannot be deleted",
+  "removeCohort.cannotWhy":
+    "Something has happened on it: a register, a class, a lesson, work handed in or a record about a learner. These are kept for audit. You can cancel it instead: it stops, and every record is kept.",
+  "removeCohort.title": "Delete this cohort",
+  "removeCohort.canWhy":
+    "Nothing has happened on it yet: no register taken, no class held, no lesson done and no work handed in. You can delete it and start again. Deleting cannot be undone.",
+  "removeCohort.wouldTake": "It would take {items} with it.",
+  "removeCohort.reason": "Why are you deleting it? This is kept in the audit trail.",
+  "removeCohort.typeName": "Type the cohort's name to confirm: {name}",
+  "removeCohort.delete": "Delete it permanently",
+  "removeCohort.deleting": "Deleting…",
+  "removeCohort.cancelTitle": "Cancel it instead",
+  "removeCohort.cancelReason": "Why are you cancelling it? This is kept in the audit trail.",
+  "removeCohort.cancel": "Cancel the cohort",
+  "removeCohort.cancelling": "Cancelling…",
+  "removeCohort.cancelled": "Cancelled: no one can join it, and every record is kept.",
+  "removeCohort.restore": "Restore it",
+  "removeCohort.restoring": "Restoring…",
+  // "Close", not "Cancel": the panel also offers to cancel the cohort.
+  "removeCohort.close": "Close",
+
   // Capturing a qualification's filed papers
   "captureList.intro":
     "These files are already on the platform. Capturing one reads its questions from the Word file and pairs it with its answer guide. You check the proposal before it becomes an assessment.",

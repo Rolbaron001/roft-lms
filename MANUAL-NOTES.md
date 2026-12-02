@@ -1044,6 +1044,23 @@ Three roles a provider gives on the person's page, like any other.
     cohorts; every record is kept. It is listed under **Retired** at the foot
     of Qualifications (or Skills programmes), and **Restore to the lists** on
     its page puts it back as it was. The reason is kept in the audit trail.
+- **Deleting or cancelling a cohort** (2 December 2026): the red "Delete or
+  cancel this cohort…" button at the top of the cohort's overview, for
+  anyone who manages cohorts.
+  - **Delete** is possible while nothing has happened on the cohort: no
+    attendance marked, no class held in the classroom, no lesson done, no
+    work handed in or started, no certificate, appeal or moderation report,
+    no LEISA sent to the QCTO, and not archived. This is the way to start
+    again after a mistake in planning. Everything set up for it goes with
+    it, counted on screen first: the learners' places, the enrolments it
+    made for them (an enrolment another cohort of theirs still needs is
+    kept), class sessions, calendar items, filed documents, feedback forms
+    and LEISA drafts. You type the cohort's name and give a reason; the
+    reason is kept in the audit trail. Deleting cannot be undone.
+  - **Cancel** is offered always, and is the only choice once something has
+    happened. A cancelled cohort takes no one new and leaves the running
+    lists; every record is kept. **Restore it** on its page puts it back as
+    it was.
 
 ## 6ag. The workplace coach's page for a learner (18 November 2026)
 

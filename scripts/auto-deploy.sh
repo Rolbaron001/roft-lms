@@ -295,6 +295,22 @@ $COMPOSE run --rm tools sh -c \
      && npx tsx scripts/apply-policies.ts' \
   || fail "the schema change did not apply. The previous release is still running against the schema it was built for — tell whoever made the change."
 
+# --- keep the outgoing application's log ------------------------------------
+#
+# Replacing the container throws its log away. On 2 December 2026 that lost
+# the only record of a blank screen Heidi met the day before (job sheet D83),
+# so the outgoing log is saved first, compressed, under ~/logs/app, and kept
+# for 60 days. A failure here never stops the release.
+APP_LOGS="${APP_LOGS:-$HOME/logs/app}"
+OLD_APP="$($COMPOSE ps -q app 2>/dev/null || true)"
+if [ -n "$OLD_APP" ]; then
+  mkdir -p "$APP_LOGS" \
+    && docker logs --timestamps "$OLD_APP" 2>&1 | gzip > "$APP_LOGS/app-$(date -u '+%Y%m%d-%H%M%S').log.gz" \
+    && log "Saved the outgoing application's log to $APP_LOGS." \
+    || log "WARNING: could not save the outgoing application's log. Continuing."
+  find "$APP_LOGS" -name 'app-*.log.gz' -mtime +60 -delete 2>/dev/null || true
+fi
+
 log "Starting."
 # --no-build is not belt and braces: without it, a missing image sends compose
 # straight into the local build this whole arrangement exists to avoid.
