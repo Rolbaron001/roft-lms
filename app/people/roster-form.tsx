@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { AiSwitch } from "@/components/ai-switch";
 import { useT } from "@/components/i18n";
 import {
@@ -45,21 +45,29 @@ export function RosterForm({
     RosterActionState,
     FormData
   >(readRosterAction, {});
+  /*
+   * Create works on what was just read. It used to be seeded with the read's
+   * state, but React takes a seed only on the first render, when nothing had
+   * been read, so every Create answered "Read a spreadsheet first." and made
+   * nobody (testing session, 1 December 2026; job sheet D71). The proposal is
+   * now handed over at the moment Create is pressed.
+   */
   const [commitState, commitAction, committing] = useActionState<
     RosterActionState,
     FormData
-  >(commitRosterAction, readState);
+  >((previous, formData) => commitRosterAction({ ...previous, proposal: readState.proposal }, formData), {});
 
-  // The commit action starts from whatever the read produced, so once
-  // something has been committed its report wins.
-  const state = commitState.notice || commitState.error ? commitState : readState;
+  // Whichever was done last is what the person sees: a new file read after a
+  // Create shows the new reading, not the old report.
+  const [last, setLast] = useState<"read" | "commit">("read");
+  const state = last === "commit" && (commitState.notice || commitState.error) ? commitState : readState;
   const proposal = readState.proposal;
   const usable = proposal?.rows.filter((row) => row.problems.length === 0) ?? [];
   const problems = proposal?.rows.filter((row) => row.problems.length > 0) ?? [];
 
   return (
     <div className="space-y-4">
-      <form action={readAction} className="space-y-3">
+      <form action={readAction} onSubmit={() => setLast("read")} className="space-y-3">
         <input type="file" name="file" accept=".csv,.xlsx,.txt" required className="block text-sm" />
 
         <button type="submit" disabled={reading} className={buttonClass}>
@@ -163,7 +171,7 @@ export function RosterForm({
           ) : null}
 
           {usable.length > 0 ? (
-            <form action={commitAction} className="flex flex-wrap items-center gap-2">
+            <form action={commitAction} onSubmit={() => setLast("commit")} className="flex flex-wrap items-center gap-2">
               {learnersOnly ? (
                 <input type="hidden" name="role" value="learner" />
               ) : (

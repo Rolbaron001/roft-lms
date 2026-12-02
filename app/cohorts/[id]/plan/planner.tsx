@@ -77,11 +77,11 @@ export function Planner({ plan, canManage }: { plan: CohortPlan; canManage: bool
             </button>
           </form>
           {plan.cohort.releaseMode !== "open" ? (
-            <Link href={`/cohorts/${plan.cohort.id}#rollout`} className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 text-sm">
+            <Link href="#rollout" className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 text-sm">
               {t("planner.fromSpreadsheet")}
             </Link>
           ) : null}
-          <Link href={`/cohorts/${plan.cohort.id}#move`} className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 text-sm">
+          <Link href="#move" className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 text-sm">
             {t("planner.moveStart")}
           </Link>
           {planState.done ? <p className="w-full text-sm text-[var(--success)]">{planState.done}</p> : null}

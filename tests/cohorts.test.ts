@@ -709,20 +709,23 @@ describe("a study unit released through its cohort (Heidi, 5 October 2026)", () 
     const cohort = await createCohort(admin, { courseId, name: "Guided intake", startDate: "2026-01-05" });
 
     let journey = await cohortJourney(admin, cohort.id);
-    expect(journey.done.setup).toBe(true);
-    expect([journey.done.payment, journey.done.learners, journey.done.plan, journey.done.sessions]).toEqual([false, false, false, false]);
-    expect(journey.next).toBe("payment");
+    expect([journey.done.learners, journey.done.plan, journey.done.sessions, journey.done.payment]).toEqual([false, false, false, false]);
+    expect(journey.next).toBe("learners");
 
-    await withTenant(organisationId, (tx) => tx.update(cohortsTable).set({ paymentReceivedAt: new Date() }).where(eq(cohortsTable.id, cohort.id)));
     await addMember(admin, cohort.id, other.userId);
     journey = await cohortJourney(admin, cohort.id);
-    expect([journey.done.payment, journey.done.learners]).toEqual([true, true]);
+    expect(journey.done.learners).toBe(true);
     expect(journey.next).toBe("plan");
 
     await setSchedule(admin, cohort.id, [{ stepId: stepIds[0], opensAfterDays: 7 }]);
     journey = await cohortJourney(admin, cohort.id);
     expect(journey.done.plan).toBe(true);
     expect(journey.next).toBe("sessions");
+
+    // Payment is recorded last of the setting up (D73, 1 December 2026).
+    await withTenant(organisationId, (tx) => tx.update(cohortsTable).set({ paymentReceivedAt: new Date() }).where(eq(cohortsTable.id, cohort.id)));
+    journey = await cohortJourney(admin, cohort.id);
+    expect(journey.done.payment).toBe(true);
   });
 
   it("dates a workbook from the class session that hands it out (job sheet D17)", async () => {

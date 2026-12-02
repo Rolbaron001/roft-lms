@@ -95,7 +95,8 @@ describe("the progress map", () => {
   it("stops telling you what is next once nothing is", () => {
     // The map stays - it is a map. The instruction goes.
     expect(map).toMatch(/const next = steps\.find\(\(step\) => !step\.done\) \?\? null;/);
-    expect(map).toMatch(/\{next \? \(/);
+    // Also gone when the person has turned guidance off (D77).
+    expect(map).toMatch(/\{next && guide \? \(/);
   });
 });
 

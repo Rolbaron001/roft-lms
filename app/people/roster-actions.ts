@@ -90,7 +90,7 @@ export async function commitRosterAction(
       cohortId,
     });
     revalidatePath("/people");
-    if (cohortId) revalidatePath(`/cohorts/${cohortId}`);
+    if (cohortId) revalidatePath(`/cohorts/${cohortId}`, "layout");
 
     const refused =
       report.refused.length > 0
@@ -99,8 +99,13 @@ export async function commitRosterAction(
 
     const existing = report.existing > 0 ? ` ${report.existing} ${report.existing === 1 ? "was" : "were"} already on the platform and not created again.` : "";
     const enrolled = cohortId ? ` ${report.enrolled} added to the cohort.` : "";
+    const notAdded =
+      report.notAdded.length > 0
+        ? ` Not added to the cohort: ${report.notAdded.slice(0, 6).join(" ")}${report.notAdded.length > 6 ? ` There are ${report.notAdded.length - 6} more.` : ""}`
+        : "";
+    const leisa = report.leisaRecorded > 0 ? ` The LEISA was kept with ${report.leisaRecorded} ${report.leisaRecorded === 1 ? "learner" : "learners"}.` : "";
     return said({
-      notice: `Created ${report.created} ${report.created === 1 ? "person" : "people"}.${existing}${enrolled}${refused}`,
+      notice: `Created ${report.created} ${report.created === 1 ? "person" : "people"}.${existing}${enrolled}${leisa}${notAdded}${refused}`,
       passwords: report.people.map((person) => ({
         email: person.email,
         initialPassword: person.initialPassword,

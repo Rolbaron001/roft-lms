@@ -276,6 +276,14 @@ export const en = {
   "account.languageProvider": "Your provider's choice ({language})",
   "account.languageSave": "Save",
   "account.languageSaved": "Saved.",
+  // Job sheet D77: step-by-step guides, per person, on by default.
+  "account.guidanceHeading": "Guide me",
+  "account.guidanceIntro":
+    "With this on, each page tells you what to do next and where to go, and explains each step when you point at it.",
+  "account.guidanceLabel": "Show step-by-step guidance",
+  "account.guidanceSave": "Save",
+  "account.guidanceOn": "Guidance is on.",
+  "account.guidanceOff": "Guidance is off. You can turn it on again here at any time.",
   // Roland, 2 October 2026: the translations are machine-made and will not be
   // checked by translators, so whoever chooses a language is told so.
   "language.disclaimer":

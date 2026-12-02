@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentLocale, requireSessionForPasswordChange, said } from "@/lib/request";
 import { translator } from "@/lib/i18n";
-import { LanguageError, setOwnLocale } from "@/lib/language";
+import { LanguageError, setOwnGuidance, setOwnLocale } from "@/lib/language";
 import { changeOwnPassword, PeopleError } from "@/lib/people";
 import { WeakPasswordError } from "@/lib/password";
 
@@ -57,4 +57,16 @@ export async function chooseLanguageAction(
   // The whole page, frame and all, now reads in the new language.
   revalidatePath("/", "layout");
   return said({ notice: translator(code ?? (await currentLocale()))("account.languageSaved") });
+}
+
+/** Step-by-step guidance on or off for yourself (job sheet D77). */
+export async function chooseGuidanceAction(
+  _previous: LanguageState,
+  formData: FormData,
+): Promise<LanguageState> {
+  const session = await requireSessionForPasswordChange();
+  const on = formData.get("guidance") === "on";
+  await setOwnGuidance(session, on);
+  revalidatePath("/", "layout");
+  return said({ notice: translator(session.locale ?? (await currentLocale()))(on ? "account.guidanceOn" : "account.guidanceOff") });
 }

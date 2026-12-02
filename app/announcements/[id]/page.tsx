@@ -20,7 +20,7 @@ export default async function AnnouncementPage({ params }: { params: Promise<{ i
   return (
     <AppShell tenant={tenant} session={session}>
       <p className="mb-4 text-sm">
-        <Link href={staff ? `/cohorts/${announcement.cohortId}#announcements` : "/"} className="text-[var(--muted)] hover:underline">
+        <Link href={staff ? `/cohorts/${announcement.cohortId}/today#announcements` : "/"} className="text-[var(--muted)] hover:underline">
           ← {staff ? announcement.cohortName : t("announce.home")}
         </Link>
       </p>

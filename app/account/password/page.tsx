@@ -6,6 +6,7 @@ import { catalogueFor, translator } from "@/lib/i18n";
 import { localeOf } from "@/lib/i18n/locales";
 import { PasswordForm } from "./password-form";
 import { LanguageForm } from "./language-form";
+import { GuidanceForm } from "./guidance-form";
 import { typefaceStyle } from "@/lib/typefaces";
 
 /**
@@ -78,6 +79,13 @@ export default async function ChangePasswordPage() {
               current={session.locale ?? null}
               providerLanguage={localeOf(tenant.defaultLocale).native}
             />
+          </div>
+        ) : null}
+
+        {!forced ? (
+          <div className="mt-6 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+            <h2 className="mb-3 text-sm font-semibold">{t("account.guidanceHeading")}</h2>
+            <GuidanceForm current={session.guidance !== false} />
           </div>
         ) : null}
 

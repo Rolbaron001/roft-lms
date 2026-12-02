@@ -25,6 +25,17 @@ export async function setOwnLocale(session: AuthenticatedSession, code: string |
   }, { ownSitting: true });
 }
 
+/**
+ * Step-by-step guidance on or off for yourself (job sheet D77). Roland, 2
+ * December 2026: guides belong in each user's settings, on by default. Anybody
+ * may set their own; nobody sets anyone else's.
+ */
+export async function setOwnGuidance(session: AuthenticatedSession, on: boolean) {
+  await withTenant(session.organisationId, async (tx) => {
+    await tx.update(users).set({ guidance: on }).where(eq(users.id, session.userId));
+  }, { ownSitting: true });
+}
+
 /** The provider's default, for everybody who has not chosen their own. */
 export async function setProviderLocale(session: AuthenticatedSession, code: string) {
   assertSessionCan(session, "tenant:manage_settings");

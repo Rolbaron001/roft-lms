@@ -10,7 +10,7 @@ const WARNING = "text-amber-700 dark:text-amber-400";
 const TONE = { danger: "text-[var(--danger)]", warning: WARNING, plain: "text-[var(--foreground)]" } as const;
 
 const STEP_HREF = (id: string, step: string) =>
-  ({ payment: `/cohorts/${id}#payment`, learners: `/cohorts/${id}#learners`, plan: `/cohorts/${id}/plan`, sessions: `/cohorts/${id}#sessions` })[step] ?? `/cohorts/${id}`;
+  ({ payment: `/cohorts/${id}/payment`, learners: `/cohorts/${id}/learners`, plan: `/cohorts/${id}/plan`, sessions: `/cohorts/${id}/sessions`, run: `/cohorts/${id}/today` })[step] ?? `/cohorts/${id}`;
 
 /**
  * The administrator's dashboard (job sheet D25), as designed on the canvas and
@@ -214,7 +214,7 @@ export function AdminDashboardView({ data, t, day }: { data: AdminDashboard; t: 
               <ul className="divide-y divide-[var(--border)] text-sm">
                 {data.due.map((row, index) => (
                   <li key={`${row.kind}-${row.cohortId}-${index}`}>
-                    <Link href={row.kind === "summative" ? `/cohorts/${row.cohortId}#sessions` : `/cohorts/${row.cohortId}#leisa`} className="flex gap-3 py-2 hover:underline">
+                    <Link href={row.kind === "summative" ? `/cohorts/${row.cohortId}/sessions` : `/cohorts/${row.cohortId}/learners#leisa`} className="flex gap-3 py-2 hover:underline">
                       <span className={`w-20 shrink-0 text-xs font-semibold ${row.overdue ? "text-[var(--danger)]" : ""}`}>{day(row.date, { short: true })}</span>
                       <span className="min-w-0">
                         <span className="block font-medium">
@@ -277,7 +277,7 @@ export function AdminDashboardView({ data, t, day }: { data: AdminDashboard; t: 
               <p className="text-sm">
                 {data.feedback.responses === 1 ? t("dash.feedbackOne") : t("dash.feedbackMany", { count: data.feedback.responses })}{" "}
                 {data.feedback.cohortId ? (
-                  <Link href={`/cohorts/${data.feedback.cohortId}#feedback`} className={link}>
+                  <Link href={`/cohorts/${data.feedback.cohortId}/results#feedback`} className={link}>
                     {t("dash.feedbackLatest", { cohort: data.feedback.cohortName ?? "" })} →
                   </Link>
                 ) : null}

@@ -135,6 +135,13 @@ export const af: Catalogue = {
   "account.languageProvider": "Jou verskaffer se keuse ({language})",
   "account.languageSave": "Stoor",
   "account.languageSaved": "Gestoor.",
+  "account.guidanceHeading": "Lei my",
+  "account.guidanceIntro":
+    "Met dit aan sê elke bladsy vir jou wat om volgende te doen en waarheen om te gaan, en verduidelik elke stap wanneer jy daarna wys.",
+  "account.guidanceLabel": "Wys stap-vir-stap leiding",
+  "account.guidanceSave": "Stoor",
+  "account.guidanceOn": "Leiding is aan.",
+  "account.guidanceOff": "Leiding is af. Jy kan dit enige tyd hier weer aanskakel.",
   "language.disclaimer":
     "Engels is die hooftaal van hierdie platform. Die ander tale word aangebied om enigiemand te help wat Engels moeilik vind. Hulle vertalings is deur 'n masjien gemaak en nie deur 'n vertaler nagegaan nie, so hulle sal nie altyd vlot lees of dinge presies sê nie. Waar die betekenis saak maak, soos 'n assesseringsinstruksie of 'n besluit oor jou werk, is die Engels wat geld.",
   "language.state.draft": "konsepvertaling",

@@ -38,7 +38,7 @@ export async function recordPaymentAction(
     throw error;
   }
 
-  revalidatePath(`/cohorts/${cohortId}`);
+  revalidatePath(`/cohorts/${cohortId}`, "layout");
 
   return said({
     notice: receivedOn

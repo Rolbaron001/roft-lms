@@ -88,7 +88,7 @@ export default async function CohortFilePage({ params }: { params: Promise<{ id:
         </p>
       </div>
 
-      <CohortNav cohortId={id} current="overview" sections />
+      <CohortNav cohortId={id} current="file" />
 
       <div className="space-y-6">
         {view.folders.map((folder) => (

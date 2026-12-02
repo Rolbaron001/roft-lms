@@ -644,6 +644,12 @@ async function leisaRows(
       const profile = profiles.find((p) => p.userId === person.id);
       const enrolment = enrolled.find((e) => e.userId === person.id);
       const who = `${person.firstName} ${person.lastName}`;
+      // The LEISA as the provider last submitted it for this qualification
+      // (D72), for what the platform's own record does not hold: chiefly the
+      // second submission's columns, which nothing else records.
+      const records = profile?.leisaRecords ?? null;
+      const submitted = records ? (records[enrolment?.saqaId ?? ""] ?? Object.values(records)[0]) : undefined;
+      const asSubmitted = (column: (typeof LEISA_COLUMNS)[number]) => submitted?.columns[column] ?? "";
 
       const need = (value: string | null | undefined, field: string, why: string) => {
         if (!value || !String(value).trim()) problems.push({ learner: who, field, why });
@@ -659,7 +665,7 @@ async function leisaRows(
         LearnerAlternateID: profile?.alternateId ?? "",
         AlternativeIdType: profile?.alternateIdType
           ? labelFor("alternateIdType", profile.alternateIdType)
-          : "",
+          : asSubmitted("AlternativeIdType"),
         EquityCode: need(person.equityCode, "Equity code", "Required on every learner record."),
         NationalityCode: need(person.nationality, "Nationality", "Required on every learner record."),
         HomeLanguageCode: need(profile?.homeLanguageCode, "Home language", "From the learner's enrolment form."),
@@ -712,11 +718,12 @@ async function leisaRows(
         ExpectedTrainingCompletionDate: enrolment?.completionDate
           ? enrolment.completionDate.toISOString().slice(0, 10)
           : "",
-        // Filled at the end of training, not at enrolment. Empty is correct here.
-        StatementofResultsStatus: "",
-        StatementofResultsIssueDate: "",
-        AssessmentCentreCode: "",
-        LearnerReadinessforEISATypeId: "",
+        // Filled at the end of training, not at enrolment: empty until the
+        // provider's second submission says otherwise.
+        StatementofResultsStatus: asSubmitted("StatementofResultsStatus"),
+        StatementofResultsIssueDate: asSubmitted("StatementofResultsIssueDate"),
+        AssessmentCentreCode: asSubmitted("AssessmentCentreCode"),
+        LearnerReadinessforEISATypeId: asSubmitted("LearnerReadinessforEISATypeId"),
         FLC: profile?.flc ?? "",
         FLCStatementofresultnumber: profile?.flcStatementNumber ?? "",
         DateStamp: stamp,

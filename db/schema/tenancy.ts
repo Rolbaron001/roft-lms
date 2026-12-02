@@ -470,6 +470,13 @@ export const users = pgTable(
     consentGivenAt: timestamp("consent_given_at", { withTimezone: true }),
     consentVersion: text("consent_version"),
 
+    /**
+     * Step-by-step guidance shown: the next step with the mascot, and the help
+     * on hover (Roland, 2 December 2026, job sheet D77). On unless the person
+     * turns it off in their own settings.
+     */
+    guidance: boolean("guidance").notNull().default(true),
+
     anonymisedAt: timestamp("anonymised_at", { withTimezone: true }),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -1149,6 +1156,18 @@ export const learnerProfiles = pgTable(
     confirmedById: uuid("confirmed_by_id").references(() => users.id, {
       onDelete: "set null",
     }),
+
+    /**
+     * The learner's LEISA rows as the provider submitted them, all 43 columns,
+     * one per qualification (keyed by its SAQA identifier), with the file and
+     * when it was read (Heidi, 1 December 2026, job sheet D72: the QCTO's
+     * monitors check every column against the learner's record). The fields
+     * above are filled from it where empty; this keeps the row exactly as
+     * received, phase 2 (EISA readiness) included.
+     */
+    leisaRecords: jsonb("leisa_records").$type<
+      Record<string, { columns: Record<string, string>; filename: string; importedAt: string }>
+    >(),
 
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

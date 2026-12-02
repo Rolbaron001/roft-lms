@@ -76,7 +76,8 @@ async function run(
     throw error;
   }
 
-  for (const path of paths) revalidatePath(path);
+  // A cohort is several pages since D74; its own path refreshes all of them.
+  for (const path of paths) revalidatePath(path, /^\/cohorts\/[^/]+$/.test(path) ? "layout" : undefined);
   return { done: typeof done === "function" ? done() : done };
 }
 
@@ -236,7 +237,7 @@ export async function rolloutAction(_previous: RolloutState, formData: FormData)
     const plan = await planRollout(session, cohortId, parsed);
     if (field(formData, "mode") === "apply") {
       const applied = await applyRollout(session, cohortId, plan);
-      revalidatePath(`/cohorts/${cohortId}`);
+      revalidatePath(`/cohorts/${cohortId}`, "layout");
       const moved = applied.withoutRoom
         ? ` The LMS classroom had no room for ${applied.withoutRoom} of them, so ${applied.withoutRoom === 1 ? "it is" : "they are"} set to be held at a meeting link: add the link on each session.`
         : "";

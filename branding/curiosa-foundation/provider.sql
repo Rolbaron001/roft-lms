@@ -1,7 +1,8 @@
 -- The Curiosa provider's look as Curiosa Foundation (Roland, 1 December 2026).
 -- Colours from the Curiosa Foundation Logo Guide (2026): Navy #0A2B65,
--- Copper #CB876E, Blush #FBF3F2. The tree in the Foundation's colours on the
--- sign-in page (not the seal, as on 28 October), and Montserrat with Open Sans.
+-- Copper #CB876E, Blush #FBF3F2, and Montserrat with Open Sans. The sign-in
+-- page shows the Foundation's logo (Heidi, 1 December 2026, in place of the
+-- tree; the recoloured tree stays in public/curiosa-tree.png).
 --
 -- The legal name is NOT changed: certificates, Statements of Results, EISA
 -- registrations and the enrolment form carry it, and the Foundation is not
@@ -13,7 +14,7 @@ update organisations set
   accent_colour = '#CB876E',
   background_colour = '#FBF3F2',
   logo_url = '/curiosa-mark.png',
-  sign_in_graphic_url = '/curiosa-tree.png',
+  sign_in_graphic_url = '/curiosa-logo.png',
   typeface = 'montserrat-open-sans',
   strapline = 'Recognition · Support · Growth'
 where slug = 'curiosa';

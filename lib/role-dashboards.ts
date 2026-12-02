@@ -225,7 +225,7 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
   const markHref = (submissionId: string, userId: string) => {
     if (can(session, "assessment:assess")) return `/assess/${submissionId}/mark`;
     const cohortId = cohortOfLearner(userId);
-    return cohortId ? `/cohorts/${cohortId}#results` : "/tracker";
+    return cohortId ? `/cohorts/${cohortId}/results#results` : "/tracker";
   };
   const sessionHref = (row: { id: string; cohortId: string }) => `/cohorts/${row.cohortId}/sessions/${row.id}`;
   const todays = data.upcoming.filter((row) => row.date === today);
@@ -306,7 +306,7 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
           secondary: row.reason === "blocked" ? t("dash.why.blocked", { step: row.detail }) : t("dash.why.absent", { dates: row.detail.split(",").map((date) => day(date, { short: true })).join(", ") }),
           right: row.reason === "blocked" ? t("rd.heldUp") : t("rd.absent"),
           tone: row.reason === "absent" ? "danger" : "warning",
-          href: can(session, "user:read") ? `/people/${row.userId}` : `/cohorts/${row.cohortId}#attendance`,
+          href: can(session, "user:read") ? `/people/${row.userId}` : `/cohorts/${row.cohortId}/results#attendance`,
         })),
         more: { label: t("dash.tracker"), href: "/tracker" },
       },
@@ -752,7 +752,7 @@ export async function sdfDashboard(session: AuthenticatedSession, { t, day, now 
     for (const learner of [...new Set(leisa.problems.map((problem) => problem.learner))]) {
       const userId = leisa.due.find((row) => `${row.firstName} ${row.lastName}` === learner)?.userId;
       const fields = leisa.problems.filter((problem) => problem.learner === learner).map((problem) => problem.field);
-      gaps.push({ primary: learner, secondary: fields.slice(0, 4).join(", ") + (fields.length > 4 ? ` ${t("rd.s.more", { count: fields.length - 4 })}` : ""), right: t("rd.s.fields", { count: fields.length }), tone: "warning", href: userId ? `/enrolment-form?learner=${userId}` : `/cohorts/${cohortId}#leisa` });
+      gaps.push({ primary: learner, secondary: fields.slice(0, 4).join(", ") + (fields.length > 4 ? ` ${t("rd.s.more", { count: fields.length - 4 })}` : ""), right: t("rd.s.fields", { count: fields.length }), tone: "warning", href: userId ? `/enrolment-form?learner=${userId}` : `/cohorts/${cohortId}/learners#leisa` });
     }
   }
   const headline = await headlineNumbers(session);
@@ -769,12 +769,12 @@ export async function sdfDashboard(session: AuthenticatedSession, { t, day, now 
       secondary: target && shown === target ? t("rd.s.yourTarget", { count: rows.length }) : t("rd.s.limit", { count: rows.length }),
       right: shown ? (late ? t("rd.l.wasDue", { date: day(shown, { short: true }) }) : day(shown, { short: true })) : "",
       tone: late ? "danger" : "warning",
-      href: `/cohorts/${cohortId}#leisa`,
+      href: `/cohorts/${cohortId}/learners#leisa`,
     };
   });
 
   const tiles: DashTile[] = [];
-  if (counted.length) tiles.push(tile("leisa", counted.length, [t("dash.urgent.leisa.one"), t("dash.urgent.leisa.many")], perCohort[0]?.right ?? "", [t("rd.openOne"), t("rd.s.openLeisa")], cohortIds.length === 1 ? `/cohorts/${cohortIds[0]}#leisa` : `/statutory/notify#${counted.some((row) => row.state === "overdue") ? "overdue" : "soon"}`, counted.some((row) => row.state === "overdue") ? "danger" : "warning"));
+  if (counted.length) tiles.push(tile("leisa", counted.length, [t("dash.urgent.leisa.one"), t("dash.urgent.leisa.many")], perCohort[0]?.right ?? "", [t("rd.openOne"), t("rd.s.openLeisa")], cohortIds.length === 1 ? `/cohorts/${cohortIds[0]}/learners#leisa` : `/statutory/notify#${counted.some((row) => row.state === "overdue") ? "overdue" : "soon"}`, counted.some((row) => row.state === "overdue") ? "danger" : "warning"));
   if (gaps.length) tiles.push(tile("statutoryGaps", gaps.length, [t("rd.s.gapOne"), t("rd.s.gaps")], t("rd.s.gapsNote"), [t("rd.openOne"), t("rd.s.openGaps")], gaps.length === 1 ? gaps[0].href : "#statutory-gaps", "warning"));
   const noInduction = due.filter((row) => row.state === "no_induction");
   if (noInduction.length) tiles.push(tile("noInduction", noInduction.length, [t("rd.s.noInductionOne"), t("rd.s.noInduction")], t("rd.s.noInductionNote"), [t("rd.openOne"), t("rd.s.openNoInduction")], "/statutory/notify#no-induction", "plain"));

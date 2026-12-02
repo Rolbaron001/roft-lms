@@ -51,7 +51,7 @@ export async function setCohortFacilitatorAction(_previous: StaffState, formData
   } catch (error) {
     return said(explain(error));
   }
-  revalidatePath(`/cohorts/${cohortId}`);
+  revalidatePath(`/cohorts/${cohortId}`, "layout");
   return said({ done: "Saved." });
 }
 

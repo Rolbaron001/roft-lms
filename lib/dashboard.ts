@@ -318,7 +318,7 @@ export async function adminDashboard(
     const href = !can("report:statutory")
       ? `/cohorts/${leisaCohorts[0]}`
       : leisaCohorts.length === 1
-        ? `/cohorts/${leisaCohorts[0]}#leisa`
+        ? `/cohorts/${leisaCohorts[0]}/learners#leisa`
         : `/statutory/notify#${leisa.some((row) => row.state === "overdue") ? "overdue" : "soon"}`;
     urgent.push({ key: "leisa", count: leisa.length, href, on: leisaFirst, tone: leisa.some((row) => row.state !== "in_hand") ? "danger" : "warning" });
   }
@@ -331,7 +331,7 @@ export async function adminDashboard(
   // the learner's cohort results, or the tracker.
   const resultsOf = (userId: string) => {
     const cohortId = members.find((row) => row.userId === userId)?.cohortId;
-    return cohortId ? `/cohorts/${cohortId}#results` : "/tracker";
+    return cohortId ? `/cohorts/${cohortId}/results#results` : "/tracker";
   };
   const assessHref = can("assessment:assess")
     ? queues.assess.n === 1 && queues.firstSubmission ? `/assess/${queues.firstSubmission.id}` : "/assess"

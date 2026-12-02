@@ -18,6 +18,8 @@ import { mayViewAs } from "@/lib/view-as";
 import { startViewAsAction } from "../view-as-actions";
 import { EyeIcon } from "@/components/eye-icon";
 import { EnrolmentDocuments } from "./documents";
+import { LeisaRecords } from "./leisa-records";
+import { leisaRecordsFor } from "@/lib/leisa-import";
 import { Appeals } from "./appeals";
 import { Support } from "./support";
 import { Missed } from "./missed";
@@ -127,6 +129,13 @@ export default async function PersonPage({
   const awards =
     isLearner && session.permissions.includes("enrolment:read_all")
       ? await awardsFor(session, id)
+      : [];
+
+  // The LEISA as the provider submitted it (D72), for whoever makes the returns
+  // or reads every enrolment: the QCTO's monitors check it against the learner.
+  const leisaRecords =
+    isLearner && (session.permissions.includes("report:statutory") || session.permissions.includes("enrolment:read_all"))
+      ? await leisaRecordsFor(session, id)
       : [];
 
   const [supportRecords, missed] = canActOnSupport
@@ -273,6 +282,14 @@ export default async function PersonPage({
         />
         </div>
       )}
+
+      {leisaRecords.length > 0 ? (
+        <section id="leisa" data-page-section={t("leisaRecord.title")} className="mt-6 scroll-mt-28 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">{t("leisaRecord.title")}</h2>
+          <p className="mt-1 mb-4 text-sm text-[var(--muted)]">{t("leisaRecord.intro")}</p>
+          <LeisaRecords records={leisaRecords} />
+        </section>
+      ) : null}
 
       {canReadObservations ? (
         <section id="observations" data-page-section={t("observe.title")} className="mt-6 scroll-mt-28 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">

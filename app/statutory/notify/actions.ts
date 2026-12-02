@@ -53,7 +53,7 @@ export async function draftAction(
 
   revalidatePath("/statutory/notify");
   const fromCohort = String(formData.get("cohortId") ?? "");
-  if (fromCohort) revalidatePath(`/cohorts/${fromCohort}`);
+  if (fromCohort) revalidatePath(`/cohorts/${fromCohort}`, "layout");
   return said({
     notice: `Drafted for ${learnerIds.length} ${learnerIds.length === 1 ? "learner" : "learners"}. Download the workbook, check it, then record it as sent.`,
   });

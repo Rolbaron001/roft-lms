@@ -50,7 +50,7 @@ export async function requestFeedbackAction(
     return said(explain(error));
   }
 
-  revalidatePath(`/cohorts/${cohortId}`);
+  revalidatePath(`/cohorts/${cohortId}`, "layout");
   return said({ notice: "Sent. Learners have 48 hours to answer." });
 }
 

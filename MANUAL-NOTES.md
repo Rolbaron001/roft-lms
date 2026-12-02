@@ -1288,12 +1288,18 @@ Three roles a provider gives on the person's page, like any other.
 - **Held with another role,** it still makes the person read-only. Give it
   on its own.
 
-## 6c. The steps of a cohort, and finding your way (8 October 2026)
+## 6c. The steps of a cohort, and finding your way (8 October 2026; changed 2 December 2026)
 
-- **The bar at the top of every cohort page** names the steps in order: Set
-  up, Payment, Learners, Dates, Class sessions, Running it, Archive. Each is
-  ticked from what the platform holds, never by hand, and the line beneath
-  says what to do next, with a link to where it is done.
+- **Each step is its own page** (job sheet D74, 2 December 2026): Learners,
+  Dates, Class sessions, Payment, Running it, Archive, in that order. The
+  cohort's own page is an overview with one line per step. Attendance and
+  results, and the cohort file, are linked beneath the steps on every page.
+- **Payment comes last** (D73): it is recorded when it arrives, and nothing
+  else waits on it.
+- **The bar at the top of every cohort page** names the steps. Each is
+  ticked from what the platform holds, never by hand. Pointing at a step says
+  what it holds; the mascot's line beneath says the one next thing, with a
+  button to it.
 - **When a step counts as done:** Payment, when the cohort's payment is
   recorded, or when every learner on it has an accepted proof of payment of
   their own; Learners, when anybody is on it; Dates, when anything is dated
@@ -1316,6 +1322,26 @@ Three roles a provider gives on the person's page, like any other.
   to the cohort, so enrolled on its study units. Anyone already on the
   platform under the same email is added to the cohort without being created
   again. The sheet needs the columns in section 7.
+- **The QCTO's LEISA as the sheet** (D72, 2 December 2026): the platform
+  recognises the LEISA template by its column headings (at least 30 of its 43)
+  and keeps every column for each learner, against the qualification. It
+  fills any empty field of the learner's profile from it, birth date and
+  POPIA consent included, and never overwrites what is already there. The
+  whole record shows on the learner's page, under **LEISA as submitted**, in
+  the template's two phases: columns A to AJ, then AK to AP. The provider's
+  own LEISA must keep the QCTO's headings unchanged; renamed headings are not
+  recognised.
+
+## 7b. Step-by-step guidance (2 December 2026)
+
+- **Each person's own setting** (D77): **Your account**, **Guide me**, "Show
+  step-by-step guidance". On for everyone until they turn it off.
+- **With it on:** the mascot's line saying what to do next, on cohort and
+  programme pages; the pointer beside the control to press; and a short
+  explanation when you point at a step or a menu item.
+- **With it off:** the step bars and progress maps stay, as the record of what
+  is done and the way between pages; the mascot, the pointers and the hover
+  explanations go.
 
 ## 7. Adding people from a spreadsheet
 

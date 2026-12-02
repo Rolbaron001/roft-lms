@@ -18,7 +18,7 @@ export async function postAnnouncementAction(_previous: AnnounceState, formData:
       body: String(formData.get("body") ?? ""),
       email: formData.get("email") === "on",
     });
-    revalidatePath(`/cohorts/${cohortId}`);
+    revalidatePath(`/cohorts/${cohortId}`, "layout");
     return said({
       notice:
         result.reached === 1

@@ -50,6 +50,11 @@ export type AuthenticatedSession = {
    */
   locale?: string | null;
   /**
+   * Step-by-step guidance on (job sheet D77): on unless the person turned it
+   * off. Optional for the same reason as `locale`; absent means on.
+   */
+  guidance?: boolean;
+  /**
    * Set while an administrator sees the platform as this person ("View as",
    * lib/view-as.ts): who is really looking. Everything is read-only then.
    */
@@ -300,6 +305,7 @@ export async function resolveSession(
         userStatus: users.status,
         mustChangePassword: users.mustChangePassword,
         locale: users.locale,
+        guidance: users.guidance,
         accessEndsAt: users.accessEndsAt,
       })
       .from(sessions)
@@ -349,6 +355,7 @@ export async function resolveSession(
       mustChangePassword: row.mustChangePassword,
       aiOn: row.aiOnSince !== null,
       locale: row.locale,
+      guidance: row.guidance,
       heldRoles: held,
       actingRole: acting,
     };

@@ -146,6 +146,15 @@ export const currentSession = cache(async (): Promise<AuthenticatedSession | nul
   return (await viewAsSession(real, viewAsId)) ?? real;
 });
 
+/**
+ * Whether the step-by-step guides show for whoever is signed in (job sheet
+ * D77): on unless they turned them off in their account. On for anyone not
+ * signed in, so a page outside the platform never loses its directions.
+ */
+export async function guided(): Promise<boolean> {
+  return (await currentSession())?.guidance !== false;
+}
+
 /** The signed-in session, or a redirect to the tenant's login page. */
 export async function requireSession(): Promise<AuthenticatedSession> {
   const session = await currentSession();

@@ -28,9 +28,13 @@ export async function QualificationNav({
   const session = await requireSession();
   const { units } = await qualificationNavigation(session, qualificationId);
   const base = `/qualifications/${qualificationId}`;
+  // Hover hints only while the person has guidance on (D77).
+  const showHints = session.guidance !== false;
 
   // Each item says where it goes on hover and focus (D70, Roland, 1 December 2026).
-  const link = (href: string, label: string, active: boolean, hint?: string) => (
+  const link = (href: string, label: string, active: boolean, wanted?: string) => {
+    const hint = showHints ? wanted : undefined;
+    return (
     <span key={href} className="group relative">
       <Link
         href={href}
@@ -44,7 +48,8 @@ export async function QualificationNav({
       </Link>
       {hint ? <HintText id={hintId("nav", href)} text={hint} /> : null}
     </span>
-  );
+    );
+  };
 
   const steps = current === "overview" ? null : await loadProgrammeSteps(session, qualificationId, t, (await pageDates()).day).catch(() => null);
 

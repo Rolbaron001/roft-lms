@@ -12,7 +12,13 @@ import { assertSessionCan, type AuthenticatedSession } from "./session";
  * is done when it is not. The screen is components/cohort-nav.tsx.
  */
 
-export const COHORT_STEPS = ["setup", "payment", "learners", "plan", "sessions", "run", "archive"] as const;
+/*
+ * Payment last of the setting up (testing session, 1 December 2026, job sheet
+ * D73): the provider's finance people invoice outside the platform, so the
+ * payment is a record of what they did, made once the rest is in place. The
+ * cohort's own page is the map of these steps, not a step itself (D74).
+ */
+export const COHORT_STEPS = ["learners", "plan", "sessions", "payment", "run", "archive"] as const;
 export type CohortStepKey = (typeof COHORT_STEPS)[number];
 
 export type CohortJourney = {
@@ -56,7 +62,6 @@ export async function cohortJourney(session: AuthenticatedSession, cohortId: str
     const today = new Date().toISOString().slice(0, 10);
     const started = cohort.startDate <= today;
     const done: Record<CohortStepKey, boolean> = {
-      setup: true,
       payment: Boolean(cohort.paymentReceivedAt) || (members.n > 0 && selfPaid.n >= members.n),
       learners: members.n > 0,
       // A cohort with everything open has nothing to plan.

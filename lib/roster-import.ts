@@ -4,6 +4,7 @@ import { readXlsxSheets } from "./office";
 import { extensionState, readJson, runExtension } from "./extensions";
 import { invitePerson, PeopleError } from "./people";
 import { addMember } from "./cohorts";
+import { leisaLayout, leisaRow, recordLeisaRow, type LeisaColumn } from "./leisa-import";
 import { eq } from "drizzle-orm";
 import { withTenant } from "@/db/client";
 import { users } from "@/db/schema";
@@ -52,7 +53,10 @@ export type RosterProposal = {
   filename: string;
   headings: string[];
   detection: Detection;
-  rows: RosterRow[];
+  /** Each row, and where the sheet is the QCTO's LEISA, every column of it (D72). */
+  rows: (RosterRow & { leisa?: Record<LeisaColumn, string> })[];
+  /** The sheet is the QCTO's LEISA, so every column is kept with each learner. */
+  leisa: boolean;
   /** Where the header line was found, 1-based as the spreadsheet shows it. */
   headerLine: number;
   /** Columns the model matched that the rules did not, and what it said. */
@@ -185,6 +189,17 @@ export async function proposeRoster(
     );
   }
 
+  // The QCTO's LEISA: nothing is ignored. The columns that are not fields of
+  // a new person are kept with each learner (D72), so there are no leftovers
+  // to ask anybody about.
+  const layout = leisaLayout(headings);
+  if (layout) {
+    detection.unmatched = [];
+    warnings.push(
+      "This is the QCTO's LEISA. Every column is kept with each learner, and the learner's record is filled from it where it is empty.",
+    );
+  }
+
   // Only the leftovers, and only the headings.
   if (detection.unmatched.length > 0) {
     const state = await extensionState(session);
@@ -245,7 +260,7 @@ export async function proposeRoster(
     grid.slice(headerIndex + 1),
     detection.mapping,
     headerIndex + 2,
-  );
+  ).map((row) => (layout ? { ...row, leisa: leisaRow(layout, grid[row.line - 1] ?? []) } : row));
 
   if (rows.length === 0) {
     warnings.push("The headings were read but there are no rows under them.");
@@ -256,6 +271,7 @@ export async function proposeRoster(
     headings,
     detection,
     rows,
+    leisa: layout !== null,
     headerLine: headerIndex + 1,
     assisted,
     warnings,
@@ -312,6 +328,10 @@ export type RosterReport = {
   enrolled: number;
   /** Already on the platform under their email, so not created again. */
   existing: number;
+  /** Created or found, and not added to the chosen cohort, with the reason. */
+  notAdded: string[];
+  /** Learners whose LEISA row was kept with them (D72). */
+  leisaRecorded: number;
 };
 
 async function userIdByEmail(session: AuthenticatedSession, email: string): Promise<string | null> {
@@ -348,6 +368,20 @@ export async function commitRoster(
     people: [],
     enrolled: 0,
     existing: 0,
+    notAdded: [],
+    leisaRecorded: 0,
+  };
+
+  // The learner's LEISA row, kept with them whether they were created now or
+  // were already here. A failure here is reported, not fatal: the person exists.
+  const keepLeisa = async (userId: string, row: RosterProposal["rows"][number]) => {
+    if (!row.leisa) return;
+    try {
+      await recordLeisaRow(session, userId, row.leisa, proposal.filename);
+      report.leisaRecorded += 1;
+    } catch (error) {
+      report.refused.push(`Line ${row.line} (${row.values.email}): the LEISA row was not kept: ${error instanceof Error ? error.message : "it could not be done."}`);
+    }
   };
 
   /*
@@ -362,7 +396,7 @@ export async function commitRoster(
       await addMember(session, options.cohortId, userId);
       report.enrolled += 1;
     } catch (error) {
-      report.refused.push(`Line ${line} (${email}): not added to the cohort: ${error instanceof Error ? error.message : "it could not be done."}`);
+      report.notAdded.push(`Line ${line} (${email}): ${error instanceof Error ? error.message : "it could not be done."}`);
     }
   };
 
@@ -396,13 +430,16 @@ export async function commitRoster(
         email: row.values.email as string,
         initialPassword: made.initialPassword,
       });
+      await keepLeisa(made.userId, row);
       await enrol(made.userId, row.line, row.values.email as string);
     } catch (error) {
-      // Already on the platform: not created again, and still enrolled.
-      if (error instanceof PeopleError && error.code === "duplicate" && options.cohortId) {
+      // Already on the platform: not created again, and still enrolled, and
+      // their LEISA row still kept.
+      if (error instanceof PeopleError && error.code === "duplicate" && (options.cohortId || row.leisa)) {
         const existing = await userIdByEmail(session, row.values.email as string);
         if (existing) {
           report.existing += 1;
+          await keepLeisa(existing, row);
           await enrol(existing, row.line, row.values.email as string);
           continue;
         }

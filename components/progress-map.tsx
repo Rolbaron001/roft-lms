@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AttentionMascot } from "./tenant-illustration";
 import { HintText, hintId } from "./hint";
-import { pageT } from "@/lib/request";
+import { guided, pageT } from "@/lib/request";
 
 /**
  * Where you are in a sequence, and what to press next.
@@ -46,6 +46,9 @@ export type Step = {
  */
 export async function ProgressMap({ steps }: { steps: Step[] }) {
   const t = await pageT();
+  // With guidance off (D77) the map stays, as the record of what is done;
+  // the hints and the mascot's pointer go.
+  const guide = await guided();
   const next = steps.find((step) => !step.done) ?? null;
   const done = steps.filter((step) => step.done).length;
 
@@ -72,7 +75,7 @@ export async function ProgressMap({ steps }: { steps: Step[] }) {
               <Link
                 href={step.href}
                 aria-current={current ? "step" : undefined}
-                aria-describedby={step.hint ? hintId("step", index) : undefined}
+                aria-describedby={guide && step.hint ? hintId("step", index) : undefined}
                 className={`flex-1 self-stretch rounded-md border px-3 py-2 transition hover:border-[var(--brand-primary)] hover:shadow-sm ${
                   current
                     ? "border-[var(--brand-accent)] bg-[var(--brand-accent)]/10"
@@ -100,7 +103,7 @@ export async function ProgressMap({ steps }: { steps: Step[] }) {
                   {step.done ? step.state : current ? t("progress.here") : t("progress.after")}
                 </p>
               </Link>
-              {step.hint ? <HintText id={hintId("step", index)} text={step.hint} align={index % 4 === 3 ? "right" : "left"} /> : null}
+              {guide && step.hint ? <HintText id={hintId("step", index)} text={step.hint} align={index % 4 === 3 ? "right" : "left"} /> : null}
               </div>
 
               {/* The way the eye travels, on a wide screen only: stacked on a
@@ -115,7 +118,7 @@ export async function ProgressMap({ steps }: { steps: Step[] }) {
         })}
       </ol>
 
-      {next ? (
+      {next && guide ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-3">
           <AttentionMascot height={56} />
           <p className="min-w-0 flex-1 text-sm">
@@ -152,7 +155,7 @@ export async function ProgressMap({ steps }: { steps: Step[] }) {
 export async function NextStepGuide({ steps, overviewHref, herePath }: { steps: Step[]; overviewHref: string; herePath?: string }) {
   const t = await pageT();
   const next = steps.find((step) => !step.done) ?? null;
-  if (!next) return null;
+  if (!next || !(await guided())) return null;
   // No button to the page already open: the page itself is the next step.
   const isHere = Boolean(herePath) && next.href.split(/[?#]/)[0] === herePath;
   const done = steps.filter((step) => step.done).length;
@@ -187,7 +190,9 @@ export async function NextStepGuide({ steps, overviewHref, herePath }: { steps: 
  * at all where they have not - the words and the arrow carry the meaning
  * either way. See components/tenant-illustration.tsx.
  */
-export function PointHere({ children }: { children: React.ReactNode }) {
+export async function PointHere({ children }: { children: React.ReactNode }) {
+  // Off with the other guides (D77).
+  if (!(await guided())) return null;
   return (
     <div
       className="mb-3 flex flex-wrap items-center gap-2 rounded-md border-2 px-3 py-2"
