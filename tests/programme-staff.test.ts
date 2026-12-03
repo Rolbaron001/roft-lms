@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { withPlatformScope } from "@/db/client";
 import { cohorts, courses, organisations, qualifications, studyUnits, userRoles, users } from "@/db/schema";
-import { assignStaff, coursesOf, programmeStaffFor, setCohortFacilitator, StaffError } from "@/lib/programme-staff";
+import { assignStaff, coursesOf, ownUnitStaff, programmeStaffFor, setCohortFacilitator, StaffError, unitStaffOf } from "@/lib/programme-staff";
 import { permissionsFor, type Role } from "@/lib/rbac";
 import type { AuthenticatedSession } from "@/lib/session";
 
@@ -102,6 +102,10 @@ describe("people named on a programme", () => {
       ["facilitator", "ben Tester", false],
       ["assessor", "cara Tester", true],
     ]);
+    // Listed on the qualification's Overview with the unit's code (D89).
+    expect((await unitStaffOf(admin, qualificationId)).map((row) => [row.unitCode, row.name])).toEqual([["SU2", "ben Tester"]]);
+    expect((await ownUnitStaff(admin, unitTwo)).map((row) => row.name)).toEqual(["ben Tester"]);
+    expect(await ownUnitStaff(admin, unitOne)).toEqual([]);
   });
 
   it("knows which courses are a person's own, through the qualification or the study unit", async () => {

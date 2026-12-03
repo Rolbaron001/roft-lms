@@ -19,13 +19,17 @@ export function StaffForm({
   rows,
   eligible,
   canManage,
+  units = [],
 }: {
   scope: { name: "qualificationId" | "studyUnitId" | "courseId" | "learningPathId"; id: string };
   path: string;
-  rows: { id: string; name: string; capacity: Capacity; registrationNumber: string | null; registrationExpiresOn: string | null; inherited: boolean }[];
+  rows: { id: string; name: string; capacity: Capacity; registrationNumber: string | null; registrationExpiresOn: string | null; inherited: boolean; unitCode?: string }[];
   eligible: Record<Capacity, { id: string; name: string }[]>;
   canManage: boolean;
+  /** A qualification's study units, to name someone for one unit only (D89). */
+  units?: { id: string; code: string }[];
 }) {
+  const [forUnit, setForUnit] = useState("");
   const t = useT();
   const { day } = useDay();
   const [state, assign, assigning] = useActionState<StaffState, FormData>(assignStaffAction, {});
@@ -47,6 +51,7 @@ export function StaffForm({
                 {named.map((row) => (
                   <li key={row.id} className="flex flex-wrap items-center gap-2">
                     <span>{row.name}</span>
+                    {row.unitCode ? <span className="text-xs text-[var(--muted)]">{t("staff.forUnit", { unit: row.unitCode })}</span> : null}
                     {row.registrationNumber ? (
                       <span className="text-xs text-[var(--muted)]">
                         {t("staff.registration", { number: row.registrationNumber })}
@@ -71,8 +76,19 @@ export function StaffForm({
 
       {canManage ? (
         <form action={assign} className="flex flex-wrap items-end gap-2 border-t border-[var(--border)] pt-3">
-          <input type="hidden" name={scope.name} value={scope.id} />
+          {forUnit ? <input type="hidden" name="studyUnitId" value={forUnit} /> : <input type="hidden" name={scope.name} value={scope.id} />}
           <input type="hidden" name="path" value={path} />
+          {units.length > 0 ? (
+            <label className="flex flex-col gap-1">
+              <span className="text-xs text-[var(--muted)]">{t("staff.for")}</span>
+              <select value={forUnit} onChange={(event) => setForUnit(event.target.value)} className={field}>
+                <option value="">{t("staff.forWhole")}</option>
+                {units.map((unit) => (
+                  <option key={unit.id} value={unit.id}>{unit.code}</option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <label className="flex flex-col gap-1">
             <span className="text-xs text-[var(--muted)]">{t("staff.as")}</span>
             <select name="capacity" value={capacity} onChange={(event) => setCapacity(event.target.value as Capacity)} className={field}>

@@ -675,10 +675,14 @@ person going through it question by question.
 
 ## 6m. People on each programme (9 October 2026)
 
-- **Where:** "People on this programme" on a qualification's page, on each
-  study unit's course page, on a course and on a programme. An administrator
-  names facilitators, assessors and moderators there, with an assessor's or
-  moderator's registration number and its expiry for that programme.
+- **Where:** "People on this programme" on a qualification's Overview, on a
+  course and on a programme. An administrator names facilitators, assessors
+  and moderators there, with an assessor's or moderator's registration number
+  and its expiry for that programme. Since 3 December 2026 a study unit's
+  people are named on the qualification's Overview too: choose the study unit
+  under **For**, and the person is listed there "for SU1 only". The study
+  unit's own page shows one line naming them, and nothing where nobody is
+  named for the unit.
 - **Inheritance:** a study unit uses the qualification's people for each role
   until it names its own for that role.
 - **What it depends on:** the person holding the role first (People: the

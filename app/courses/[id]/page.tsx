@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageLocale, requirePermission, requireTenant, said } from "@/lib/request";
 import { StaffCard } from "@/components/staff-card";
+import { ownUnitStaff } from "@/lib/programme-staff";
 import { vocabulary } from "@/lib/terms";
 import { extensionState } from "@/lib/extensions";
 import { FolderPicker } from "@/components/folder-picker";
@@ -70,6 +71,7 @@ export default async function CoursePage({
     qualificationId && canAuthorHere && session.permissions.includes("assessment:author")
       ? (await said(await verificationOf(session, qualificationId))).units.find((one) => one.courseId === id) ?? null
       : null;
+  const unitPeople = detail.course.studyUnitId && qualificationId ? await ownUnitStaff(session, detail.course.studyUnitId) : [];
   const unitMaterial =
     detail.course.studyUnitId && canAuthorHere
       ? {
@@ -143,18 +145,32 @@ export default async function CoursePage({
 
       {qualificationId ? <QualificationNav qualificationId={qualificationId} current={id} /> : null}
 
-      {/* Who delivers, assesses and moderates it (job sheet D27): a study
-          unit's people where this course is one, else the course's own. At
-          the top, so it is seen first (Roland, 13 October 2026). */}
-      <div className="mb-6">
-        <StaffCard
-          session={session}
-          scope={detail.course.studyUnitId ? { studyUnitId: detail.course.studyUnitId } : { courseId: id }}
-          path={`/courses/${id}`}
-          t={t}
-          intro={detail.course.studyUnitId ? t("staff.introUnit") : t("staff.introCourse")}
-        />
-      </div>
+      {/* Who delivers, assesses and moderates it (job sheet D27). A study
+          unit of a qualification shows one quiet line, and only where someone
+          is named for the unit itself: the people are managed on the
+          qualification's Overview (D89, Roland, 3 December 2026: too much to
+          scroll past before the unit's own content). A course on its own
+          keeps its card at the top (Roland, 13 October 2026). */}
+      {detail.course.studyUnitId && qualificationId ? (
+        unitPeople.length > 0 ? (
+          <p className="mb-4 text-sm text-[var(--muted)]">
+            {t("staff.unitLine", { people: unitPeople.map((row) => `${row.name} (${t(`staff.one.${row.capacity}`).toLowerCase()})`).join(", ") })}{" "}
+            <Link href={`/qualifications/${qualificationId}#people`} className="underline underline-offset-2">
+              {t("staff.unitLineLink")}
+            </Link>
+          </p>
+        ) : null
+      ) : (
+        <div className="mb-6">
+          <StaffCard
+            session={session}
+            scope={detail.course.studyUnitId ? { studyUnitId: detail.course.studyUnitId } : { courseId: id }}
+            path={`/courses/${id}`}
+            t={t}
+            intro={detail.course.studyUnitId ? t("staff.introUnit") : t("staff.introCourse")}
+          />
+        </div>
+      )}
 
       {qualificationId && unit && !unit.live ? (
         <div className="mb-6">

@@ -115,6 +115,33 @@ export async function programmeStaffFor(session: AuthenticatedSession, scope: St
   return withTenant(session.organisationId, (tx) => effective(tx, scope));
 }
 
+/**
+ * The people named for particular study units of a qualification, each with
+ * its unit's code, for the qualification's Overview (job sheet D89, Roland,
+ * 3 December 2026: the study unit pages are for the unit's own content).
+ */
+export async function unitStaffOf(session: AuthenticatedSession, qualificationId: string): Promise<(StaffRow & { unitCode: string })[]> {
+  assertSessionCan(session, "course:read");
+  return withTenant(session.organisationId, async (tx) => {
+    const units = await tx
+      .select({ id: studyUnits.id, code: studyUnits.code })
+      .from(studyUnits)
+      .where(eq(studyUnits.qualificationId, qualificationId))
+      .orderBy(asc(studyUnits.sortOrder));
+    const out: (StaffRow & { unitCode: string })[] = [];
+    for (const unit of units) {
+      for (const row of await rowsAt(tx, { studyUnitId: unit.id }, false)) out.push({ ...row, unitCode: unit.code });
+    }
+    return out;
+  });
+}
+
+/** The people named for one study unit itself, not inherited (D89). */
+export async function ownUnitStaff(session: AuthenticatedSession, studyUnitId: string): Promise<StaffRow[]> {
+  assertSessionCan(session, "course:read");
+  return withTenant(session.organisationId, (tx) => rowsAt(tx, { studyUnitId }, false));
+}
+
 /** The facilitators a cohort's programme names, for its forms. */
 export async function facilitatorsForCohort(session: AuthenticatedSession, cohortId: string): Promise<StaffRow[]> {
   assertSessionCan(session, "enrolment:read_all");
