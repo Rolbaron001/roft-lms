@@ -282,9 +282,11 @@ person going through it question by question.
   every workbook is marked; workplace modules throughout). Everything stays
   in draft.
 - **What the provider does:** opens the qualification's verification page,
-  looks at anything listed to check, and presses **Verified, make it live**
-  once. That is refused while any regulatory check fails, and the page says
-  what is missing and links to it.
+  looks at anything listed to check, presses **I have checked it**, then
+  **Make it live** (two steps since 3 December 2026; the guide moves from
+  "Checked" to "Made live"). Both are refused while any regulatory check
+  fails, and the page says what is missing and links to it. Building the
+  qualification again after it was checked asks for the check again.
 - **Marks that do not add up** (1 December 2026): on "Check and make live",
   a paper whose section states one total while its questions add up to
   another has **Correct the marks**. Say which is right: the questions (the

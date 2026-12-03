@@ -156,8 +156,10 @@ export async function NextStepGuide({ steps, overviewHref, herePath }: { steps: 
   const t = await pageT();
   const next = steps.find((step) => !step.done) ?? null;
   if (!next || !(await guided())) return null;
-  // No button to the page already open: the page itself is the next step.
-  const isHere = Boolean(herePath) && next.href.split(/[?#]/)[0] === herePath;
+  // No button to the page already open, unless it points at a control on it
+  // ("I have checked it", "Make it live"): then the button goes to the control
+  // (Roland, 3 December 2026: the mascot pointed at nothing to press).
+  const isHere = Boolean(herePath) && next.href.split("?")[0] === herePath;
   const done = steps.filter((step) => step.done).length;
   return (
     <aside aria-label={t("progress.label")} className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">

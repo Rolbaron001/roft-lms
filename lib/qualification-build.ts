@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { withTenant } from "@/db/client";
 import {
+  auditLog,
   assessmentCriteria,
   assessmentItemCriteria,
   assessmentItems,
@@ -1039,7 +1040,54 @@ export type Verification = {
   ready: boolean;
   /** Built at all: at least one study unit has its course. */
   built: boolean;
+  /**
+   * Somebody confirmed they have checked it, since it was last built (Roland,
+   * 3 December 2026: the guide must move to "Checked", then to "Make live").
+   */
+  checked: boolean;
 };
+
+/** Whether "I have checked it" was pressed after the last build. */
+async function checkedSinceBuild(session: AuthenticatedSession, qualificationId: string): Promise<boolean> {
+  return withTenant(session.organisationId, async (tx) => {
+    const latest = async (action: string) =>
+      (
+        await tx
+          .select({ at: auditLog.occurredAt })
+          .from(auditLog)
+          .where(and(eq(auditLog.entityId, qualificationId), eq(auditLog.action, action)))
+          .orderBy(desc(auditLog.occurredAt))
+          .limit(1)
+      )[0]?.at ?? null;
+    const checked = await latest("qualification.checked");
+    const built = await latest("qualification.built");
+    return Boolean(checked && (!built || checked > built));
+  });
+}
+
+/** Records that somebody has checked a built qualification, ready to make it live. */
+export async function confirmChecked(
+  session: AuthenticatedSession,
+  qualificationId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  assertSessionCan(session, "course:publish");
+  // The button is greyed out while anything holds it back; this is the same
+  // rule enforced where it counts.
+  const verification = await verificationOf(session, qualificationId);
+  if (!verification.ready) return { ok: false, error: "Correct what holds it back first. Each item is listed on this page." };
+  await withTenant(session.organisationId, (tx) =>
+    recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      actorRole: session.roles[0],
+      action: "qualification.checked",
+      entityType: "qualification",
+      entityId: qualificationId,
+      after: { checked: true },
+    }),
+  );
+  return { ok: true };
+}
 
 export async function verificationOf(
   session: AuthenticatedSession,
@@ -1362,6 +1410,7 @@ export async function verificationOf(
     live: result.length > 0 && result.every((unit) => unit.live),
     ready: result.length > 0 && programme.blocking.length === 0 && result.every((unit) => unit.blocking.length === 0),
     built: result.some((unit) => unit.courseId !== null),
+    checked: await checkedSinceBuild(session, qualificationId),
   };
 }
 

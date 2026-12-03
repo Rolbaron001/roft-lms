@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requirePermission, said } from "@/lib/request";
 import { PermissionDeniedError } from "@/lib/rbac";
-import { acceptFinding, buildQualification, buildSummary, verifyAndPublish, withdrawAcceptance } from "@/lib/qualification-build";
+import { acceptFinding, buildQualification, buildSummary, confirmChecked, verifyAndPublish, withdrawAcceptance } from "@/lib/qualification-build";
 import { correctPaperMarks, MarkCorrectionError } from "@/lib/mark-correction";
 import { DocumentCorrectionError } from "@/lib/document-correction";
 
@@ -83,6 +83,21 @@ export async function withdrawAcceptanceAction(_previous: VerifyState, formData:
   revalidatePath(`/qualifications/${qualificationId}`);
   revalidatePath(`/qualifications/${qualificationId}/verify`);
   return said({ notice: "Withdrawn." });
+}
+
+/** "I have checked it" (Roland, 3 December 2026): the step before Make it live. */
+export async function confirmCheckedAction(_previous: VerifyState, formData: FormData): Promise<VerifyState> {
+  const session = await requirePermission("course:publish");
+  const qualificationId = String(formData.get("qualificationId") ?? "");
+  try {
+    const result = await confirmChecked(session, qualificationId);
+    if (!result.ok) return said({ error: result.error });
+  } catch (error) {
+    if (error instanceof PermissionDeniedError) return said({ error: "Your role does not allow that." });
+    throw error;
+  }
+  revalidatePath(`/qualifications/${qualificationId}`, "layout");
+  return {};
 }
 
 /** The one act that makes a built qualification live, or says what holds it back. */

@@ -114,7 +114,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ id: str
             <BuildButton session={session} qualificationId={id} again={verification.built} />
           ) : null}
           {verification.built && !verification.live && mayPublish ? (
-            <VerifyForm qualificationId={id} ready={verification.ready} />
+            <VerifyForm qualificationId={id} ready={verification.ready} checked={verification.checked} />
           ) : null}
           <Link href={`/qualifications/${id}/learner`} className="self-center text-sm underline underline-offset-2">
             {t("verify.seeAsLearner")}
@@ -130,7 +130,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ id: str
         again under each unit.
       */}
       {!verification.live && allBlocking.length > 0 ? (
-        <section className="mt-6 rounded-lg border-2 border-[var(--danger)]/40 bg-[var(--surface)] p-5">
+        <section id="holds" className="mt-6 scroll-mt-20 rounded-lg border-2 border-[var(--danger)]/40 bg-[var(--surface)] p-5">
           <h2 className="font-semibold">{t("verify.holdsTitle", { count: allBlocking.length })}</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">{t("verify.holdsIntro")}</p>
           <ol className="mt-3 list-decimal space-y-3 pl-6 text-sm marker:font-semibold marker:text-[var(--danger)]">

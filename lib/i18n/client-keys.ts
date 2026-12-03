@@ -2351,6 +2351,8 @@ export const CLIENT_KEYS: readonly string[] = [
   "verify.buildFromThese",
   "verify.building",
   "verify.buildingNote",
+  "verify.checkedButton",
+  "verify.checking",
   "verify.notReady",
   "verify.publish",
   "verify.publishing",

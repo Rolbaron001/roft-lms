@@ -86,15 +86,28 @@ export function buildProgrammeSteps(input: StepInput, t: Translate, day: (date: 
             action: t("qualPage.step.builtAction"),
             hint: t("qualPage.hint.built"),
           },
+          // Two steps, not one (Roland, 3 December 2026): the guide moves to
+          // "Checked", then to "Make it live", each with its own button.
+          {
+            title: t("qualPage.step.checked"),
+            done: verification.live || verification.checked,
+            state:
+              verification.live || verification.checked
+                ? t("qualPage.step.checkedDone")
+                : verification.ready
+                  ? t("qualPage.step.liveReady")
+                  : t("qualPage.step.liveTodo", { count: holding }),
+            // While something holds it back, the button goes to that list:
+            // "I have checked it" cannot be pressed yet.
+            href: verification.ready || verification.live ? `/qualifications/${id}/verify#check` : `/qualifications/${id}/verify#holds`,
+            action: verification.ready || verification.live ? t("qualPage.step.checkedAction") : t("qualPage.step.holdsAction"),
+            hint: t("qualPage.hint.checked"),
+          },
           {
             title: t("qualPage.step.live"),
             done: verification.live,
-            state: verification.live
-              ? t("qualPage.step.liveDone")
-              : verification.ready
-                ? t("qualPage.step.liveReady")
-                : t("qualPage.step.liveTodo", { count: holding }),
-            href: `/qualifications/${id}/verify`,
+            state: verification.live ? t("qualPage.step.liveDone") : t("qualPage.step.liveAfterCheck"),
+            href: `/qualifications/${id}/verify#make-live`,
             action: t("qualPage.step.liveAction"),
             hint: t("qualPage.hint.live"),
           },

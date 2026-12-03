@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { withPlatformScope } from "@/db/client";
 import { auditLog, organisations, programmeDocuments, qualifications, studyUnits, userRoles, users } from "@/db/schema";
-import { acceptFinding, verificationOf, withdrawAcceptance } from "@/lib/qualification-build";
+import { acceptFinding, confirmChecked, verificationOf, withdrawAcceptance } from "@/lib/qualification-build";
 import { permissionsFor, type Role } from "@/lib/rbac";
 import type { AuthenticatedSession } from "@/lib/session";
 
@@ -114,5 +114,11 @@ describe("findings that hold a programme back", () => {
     verification = await verificationOf(admin(), qualificationId);
     expect(verification.programme.blocking).toHaveLength(1);
     expect(verification.accepted).toHaveLength(0);
+  });
+
+  // Check and make live in two steps (Roland, 3 December 2026).
+  it("will not record 'I have checked it' while anything holds the programme back", async () => {
+    expect(await confirmChecked(admin(), qualificationId)).toMatchObject({ ok: false });
+    expect((await verificationOf(admin(), qualificationId)).checked).toBe(false);
   });
 });

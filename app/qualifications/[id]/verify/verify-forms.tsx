@@ -6,6 +6,7 @@ import { useT } from "@/components/i18n";
 import {
   acceptFindingAction,
   buildQualificationAction,
+  confirmCheckedAction,
   correctMarksAction,
   verifyQualificationAction,
   withdrawAcceptanceAction,
@@ -255,12 +256,33 @@ export function WithdrawForm({ qualificationId, findingKey }: { qualificationId:
   );
 }
 
-/** The one act that makes it live. */
-export function VerifyForm({ qualificationId, ready }: { qualificationId: string; ready: boolean }) {
+/**
+ * Two acts, in order (Roland, 3 December 2026): "I have checked it", then
+ * "Make it live". Each is its own step in the guide, so the mascot moves from
+ * one to the next instead of stopping at a page that asks only to check.
+ */
+export function VerifyForm({ qualificationId, ready, checked }: { qualificationId: string; ready: boolean; checked: boolean }) {
   const t = useT();
   const [state, action, pending] = useActionState<VerifyState, FormData>(verifyQualificationAction, {});
+  const [checkState, check, checking] = useActionState<VerifyState, FormData>(confirmCheckedAction, {});
+  if (!checked) {
+    return (
+      <form id="check" action={check} className="space-y-2">
+        <input type="hidden" name="qualificationId" value={qualificationId} />
+        <button
+          type="submit"
+          disabled={checking || !ready}
+          className="rounded-md bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          {checking ? t("verify.checking") : t("verify.checkedButton")}
+        </button>
+        {!ready ? <p className="text-xs text-[var(--muted)]">{t("verify.notReady")}</p> : null}
+        {checkState.error ? <p role="alert" className="text-sm text-[var(--danger)]">{checkState.error}</p> : null}
+      </form>
+    );
+  }
   return (
-    <form action={action} className="space-y-2">
+    <form id="make-live" action={action} className="space-y-2">
       <input type="hidden" name="qualificationId" value={qualificationId} />
       <button
         type="submit"
