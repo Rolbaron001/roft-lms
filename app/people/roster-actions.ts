@@ -104,12 +104,15 @@ export async function commitRosterAction(
         ? ` Not added to the cohort: ${report.notAdded.slice(0, 6).join(" ")}${report.notAdded.length > 6 ? ` There are ${report.notAdded.length - 6} more.` : ""}`
         : "";
     const leisa = report.leisaRecorded > 0 ? ` The LEISA was kept with ${report.leisaRecorded} ${report.leisaRecorded === 1 ? "learner" : "learners"}.` : "";
+    // No passwords are shown (D91, Roland, 3 December 2026): each learner
+    // sets their own from the link in the cohort's welcome. The empty list
+    // still closes the proposal, so the same sheet is not committed twice.
+    const signIn = cohortId
+      ? " When the cohort is ready, send them their welcome under Welcome learners on this page: each gets a link to set their own password."
+      : " To let them sign in, add them to a cohort and send its welcome, which gives each a link to set their own password.";
     return said({
-      notice: `Created ${report.created} ${report.created === 1 ? "person" : "people"}.${existing}${enrolled}${leisa}${notAdded}${refused}`,
-      passwords: report.people.map((person) => ({
-        email: person.email,
-        initialPassword: person.initialPassword,
-      })),
+      notice: `Created ${report.created} ${report.created === 1 ? "person" : "people"}.${existing}${enrolled}${leisa}${notAdded}${refused}${report.created > 0 ? signIn : ""}`,
+      passwords: [],
     });
   } catch (error) {
     return said({ ...explain(error), proposal: previous.proposal });

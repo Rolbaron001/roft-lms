@@ -31,7 +31,7 @@ export async function deliverQueued(queued: PendingEmail[]): Promise<{ sent: num
     });
 
     if (result.ok) {
-      await markEmailSent(message.id);
+      await markEmailSent(message.id, { dropLink: message.kind === "cohort.welcome" });
       sent += 1;
     } else {
       await markEmailFailed(message.id, result.error, {

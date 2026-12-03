@@ -1411,6 +1411,31 @@ Three roles a provider gives on the person's page, like any other.
   the template's two phases: columns A to AJ, then AK to AP. The provider's
   own LEISA must keep the QCTO's headings unchanged; renamed headings are not
   recognised.
+- **No passwords are shown** (D91, 3 December 2026): reading in a sheet no
+  longer lists each person's password. Learners set their own from the
+  cohort's welcome (section 7c).
+
+## 7c. Welcoming a cohort's learners (3 December 2026)
+
+- **Where:** a cohort's page, **Learners**, **Welcome learners**.
+- **Who:** an administrator, and a skills development facilitator, who may
+  enrol and create learners.
+- **When:** pressed by hand once the cohort is ready to run (learners,
+  calendar and class sessions in place), never on upload.
+- **What happens:** every current learner is selected; clear the box beside
+  anyone who should not receive it. An optional message (the first class,
+  what to bring, whom to contact) goes above the link. Each selected learner
+  receives an email, within minutes, with their own link to set a password.
+  The link works once, within seven days; sending again replaces the earlier
+  link. No password is kept, shown or sent, and the link is not kept once the
+  email has gone.
+- **Beside each learner:** Not sent, Sent (with the date), Sent with the link
+  expired, Password set, or Signed in.
+- **What it depends on:** each learner's correct email address, and the
+  provider's outgoing mail set up (Settings, Mail). Until mail is set up the
+  welcomes wait and go when it is.
+- **Not yet:** documents attached to the welcome; the email says the
+  programme's documents are on the platform once the learner signs in.
 
 ## 7b. Step-by-step guidance (2 December 2026)
 

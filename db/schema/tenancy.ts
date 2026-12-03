@@ -498,6 +498,38 @@ export const users = pgTable(
   ],
 );
 
+/**
+ * A link that lets a person set their own password, sent in a cohort's
+ * welcome (job sheet D91, Roland, 3 December 2026). Replaces handing the
+ * administrator a list of passwords to remember and pass on: no password is
+ * kept or shown anywhere. Only the token's hash is stored; the link works
+ * once, for seven days, and a newer one replaces it.
+ */
+export const passwordSetTokens = pgTable(
+  "password_set_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    /** The cohort whose welcome sent it, when it came from one. */
+    cohortId: uuid("cohort_id"),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("password_set_tokens_hash_idx").on(t.tokenHash),
+    index("password_set_tokens_user_idx").on(t.organisationId, t.userId),
+  ],
+);
+
 export const userRoles = pgTable(
   "user_roles",
   {

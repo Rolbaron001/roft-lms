@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   if (!given || !tokensMatch(given, secret)) return new Response("Not permitted.", { status: 401 });
 
   const reminders = await classRemindersAllTenants();
-  const queued = mailIsConfigured() ? await pendingEmails(200, ["session.announced", "class.reminder", "session.cancelled"]) : [];
+  const queued = mailIsConfigured() ? await pendingEmails(200, ["session.announced", "class.reminder", "session.cancelled", "cohort.welcome"]) : [];
   const mail = queued.length ? await deliverQueued(queued) : { sent: 0, failed: 0 };
   return Response.json({ ok: true, reminders, mail });
 }

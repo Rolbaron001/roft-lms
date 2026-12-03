@@ -90,6 +90,8 @@ export type NotificationKind =
   | "class.notes_published"
   /** To the cohort's learners: their facilitator's announcement (D52, 17 November 2026). */
   | "cohort.announcement"
+  /** To a learner: the cohort's welcome, with their link to set a password (D91, 3 December 2026). */
+  | "cohort.welcome"
   /** A workplace coach's signed record, and a coach's message to staff (D52 (8) to (10)). */
   | "coach.record"
   | "coach.message";
@@ -789,11 +791,13 @@ export async function pendingEmails(limit = 100, kinds?: NotificationKind[]): Pr
   );
 }
 
-export async function markEmailSent(notificationId: string) {
+export async function markEmailSent(notificationId: string, options: { dropLink?: boolean } = {}) {
   await withPlatformScope("recording a delivered notification", (tx) =>
     tx
       .update(notifications)
-      .set({ status: "sent", sentAt: new Date() })
+      // A welcome's link is the person's key to set a password: once the
+      // email has gone, no copy of it is kept (D91).
+      .set({ status: "sent", sentAt: new Date(), ...(options.dropLink ? { linkPath: null } : {}) })
       .where(eq(notifications.id, notificationId)),
   );
 }

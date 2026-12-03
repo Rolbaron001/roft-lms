@@ -7,6 +7,8 @@ import { AnnounceForm } from "./announce-form";
 import { RosterForm } from "@/app/people/roster-form";
 import { cohortLeisa } from "@/lib/statutory-notification";
 import { CohortLeisa } from "./leisa";
+import { WelcomeForm } from "./welcome-form";
+import { welcomeStatus } from "@/lib/welcome";
 import { CohortFacilitator } from "./cohort-facilitator";
 import { cohortGrid, cohortTaskList, taskProgress } from "@/lib/tracker";
 import { cohortWem } from "@/lib/wem-tracker";
@@ -19,7 +21,7 @@ import { PaymentForm } from "./payment-form";
 import { cohortFeedback, HOURS_TO_RESPOND } from "@/lib/feedback";
 import { pageLocale, requirePermission, requireTenant, said } from "@/lib/request";
 import { CohortError, getCohort } from "@/lib/cohorts";
-import { blockedLearners } from "@/lib/spine";
+import { blockedLearners, waitingOnProvider } from "@/lib/spine";
 import { listPeople } from "@/lib/people";
 import { stepTimings } from "@/lib/programme-reports";
 import { vocabulary } from "@/lib/terms";
@@ -99,6 +101,8 @@ export async function CohortView({
     ? await said((await Promise.all(detail.courseIds.map((courseId) => blockedLearners(session, courseId)))).flat())
     : [];
 
+  const canWelcome = canManage && (session.permissions.includes("user:invite") || session.permissions.includes("learner:create"));
+  const welcome = is("learners") && canWelcome ? await welcomeStatus(session, cohortId) : null;
   const leisa = is("learners") && canStatutory ? await said(await cohortLeisa(session, cohortId)) : null;
   const leisaGaps = leisa
     ? [...new Set(leisa.problems.map((problem) => problem.learner))].map((learner) => ({
@@ -197,7 +201,10 @@ export async function CohortView({
               {
                 key: "run" as const,
                 href: "today",
-                state: blocked.length > 0 ? t("cohortView.heldUp", { count: blocked.length }) : t("cohortView.noneHeldUp"),
+                // Only those waiting on a release, not on their own earlier work (D93).
+                state: blocked.some(waitingOnProvider)
+                  ? t("cohortView.heldUp", { count: new Set(blocked.filter(waitingOnProvider).map((one) => one.userId)).size })
+                  : t("cohortView.noneHeldUp"),
               },
             ].map((item) => (
               <li key={item.key}>
@@ -296,6 +303,35 @@ export async function CohortView({
                 />
               </div>
             ) : null}
+          </Card>
+        ) : null}
+
+        {/* The welcome, with each learner's link to set a password (D91). */}
+        {is("learners") && welcome && welcome.length > 0 ? (
+          <Card
+            section={{ id: "welcome", label: t("welcome.section") }}
+            title={t("welcome.title")}
+            description={t("welcome.intro")}
+            guide={guide(["welcome.guide.1", "welcome.guide.2", "welcome.guide.3"])}
+          >
+            <WelcomeForm
+              cohortId={cohortId}
+              learners={welcome.map((row) => ({
+                userId: row.userId,
+                name: `${row.firstName} ${row.lastName}`,
+                email: row.email,
+                done: Boolean(row.usedAt || row.lastLoginAt),
+                state: row.usedAt
+                  ? t("welcome.state.set", { date: day(row.usedAt) })
+                  : row.lastLoginAt
+                    ? t("welcome.state.signedIn", { date: day(row.lastLoginAt) })
+                    : row.sentAt
+                      ? row.expiresAt && row.expiresAt < new Date()
+                        ? t("welcome.state.expired", { date: day(row.sentAt) })
+                        : t("welcome.state.sent", { date: day(row.sentAt) })
+                      : t("welcome.state.notSent"),
+              }))}
+            />
           </Card>
         ) : null}
 
