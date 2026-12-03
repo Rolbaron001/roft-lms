@@ -20,7 +20,8 @@ import { Feedback } from "./feedback";
 import { PaymentForm } from "./payment-form";
 import { cohortFeedback, HOURS_TO_RESPOND } from "@/lib/feedback";
 import { pageLocale, requirePermission, requireTenant, said } from "@/lib/request";
-import { CohortError, getCohort } from "@/lib/cohorts";
+import { CohortError, getCohort, listCohorts } from "@/lib/cohorts";
+import { templateForCohort } from "@/lib/rollout-templates";
 import { blockedLearners, waitingOnProvider } from "@/lib/spine";
 import { listPeople } from "@/lib/people";
 import { stepTimings } from "@/lib/programme-reports";
@@ -35,6 +36,7 @@ import {
   RemoveMember,
   ReleaseControls,
   RolloutImport,
+  TemplateDraft,
   Reschedule,
   ScheduleEditor,
 } from "./cohort-controls";
@@ -121,6 +123,18 @@ export async function CohortView({
         )
       : [];
 
+  // The programme's roll-out template, for drafting this cohort's calendar (D95).
+  const template = is("plan") && canManage ? await templateForCohort(session, cohortId).catch(() => null) : null;
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const runningNow = is("today")
+    ? (await listCohorts(session)).filter(
+        (one) =>
+          one.startDate <= todayIso &&
+          (!one.endDate || one.endDate >= todayIso) &&
+          one.status !== "cancelled" &&
+          one.status !== "finished",
+      )
+    : [];
   const announcements = is("today") ? await cohortAnnouncementList(session, cohortId) : [];
   const classNotes = is("today") ? await cohortClassNotes(session, cohortId) : [];
   const tasks = is("today") ? await cohortTaskList(session, cohortId) : [];
@@ -197,7 +211,6 @@ export async function CohortView({
                     : t("cohortView.dated", { count: detail.steps.filter((step) => step.opensAt || step.dueAt).length, total: detail.steps.length }),
               },
               { key: "sessions" as const, href: "sessions", state: t("cohortView.sessions", { count: rollout.length }) },
-              { key: "payment" as const, href: "payment", state: paymentState },
               {
                 key: "run" as const,
                 href: "today",
@@ -206,6 +219,8 @@ export async function CohortView({
                   ? t("cohortView.heldUp", { count: new Set(blocked.filter(waitingOnProvider).map((one) => one.userId)).size })
                   : t("cohortView.noneHeldUp"),
               },
+              // After running it, as a record (D96).
+              { key: "payment" as const, href: "payment", state: paymentState },
             ].map((item) => (
               <li key={item.key}>
                 <Link
@@ -369,7 +384,10 @@ export async function CohortView({
             description={t("rolloutImport.intro")}
             guide={guide(["cohortGuide.rollout.1", "cohortGuide.rollout.2", "cohortGuide.rollout.3", "cohortGuide.rollout.4"])}
           >
-            <RolloutImport cohortId={cohortId} />
+            <div className="space-y-4">
+              {template ? <TemplateDraft cohortId={cohortId} template={{ programme: template.programme, filename: template.filename, gaps: template.gaps }} /> : null}
+              <RolloutImport cohortId={cohortId} hasTemplate={Boolean(template)} />
+            </div>
           </Card>
         ) : null}
 
@@ -452,6 +470,29 @@ export async function CohortView({
               choices={choices}
             />
           </Card>
+        ) : null}
+
+        {/* Every cohort running now, each a way in (Roland, 3 December 2026, D96). */}
+        {is("today") && runningNow.length > 1 ? (
+          <nav aria-label={t("cohortView.runningNow")} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+            <p className="text-sm font-semibold">{t("cohortView.runningNow")}</p>
+            <p className="text-xs text-[var(--muted)]">{t("cohortView.runningNowIntro")}</p>
+            <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+              {runningNow.map((one) => (
+                <li key={one.id}>
+                  {one.id === cohortId ? (
+                    <span aria-current="page" className="inline-block rounded-md bg-[var(--brand-primary)] px-2.5 py-1 text-white">
+                      {one.name}
+                    </span>
+                  ) : (
+                    <Link href={`/cohorts/${one.id}/today`} className="inline-block rounded-md border border-[var(--border)] px-2.5 py-1 hover:bg-[var(--border)]/30">
+                      {one.name}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </nav>
         ) : null}
 
         {/* Running it: what needs doing today, then how the cohort is getting on. */}

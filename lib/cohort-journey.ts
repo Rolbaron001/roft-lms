@@ -13,13 +13,19 @@ import { assertSessionCan, type AuthenticatedSession } from "./session";
  */
 
 /*
- * Payment last of the setting up (testing session, 1 December 2026, job sheet
- * D73): the provider's finance people invoice outside the platform, so the
- * payment is a record of what they did, made once the rest is in place. The
- * cohort's own page is the map of these steps, not a step itself (D74).
+ * The steps in the order the work is done (meeting of 3 December 2026, job
+ * sheet D96), in two parts: planning the delivery (the learners, the
+ * calendar, the class sessions), then administering the programme (running
+ * it, the payment, the archive). Running it is a state the cohort is in, not
+ * a step to finish. Payment comes after it, as a record of what the
+ * provider's finance people did outside the platform (D73): nothing waits on
+ * recording it. The cohort's own page is the map of these steps (D74).
  */
-export const COHORT_STEPS = ["learners", "plan", "sessions", "payment", "run", "archive"] as const;
+export const COHORT_STEPS = ["learners", "plan", "sessions", "run", "payment", "archive"] as const;
 export type CohortStepKey = (typeof COHORT_STEPS)[number];
+
+export const PLAN_STEPS: readonly CohortStepKey[] = ["learners", "plan", "sessions"];
+export const ADMINISTER_STEPS: readonly CohortStepKey[] = ["run", "payment", "archive"];
 
 export type CohortJourney = {
   cohort: { id: string; name: string; startDate: string; releaseMode: string };
@@ -27,7 +33,26 @@ export type CohortJourney = {
   /** The first step not yet done, or null once it is all done. */
   next: CohortStepKey | null;
   started: boolean;
+  /** Started and not yet archived: Running it shows as under way. */
+  running: boolean;
 };
+
+/**
+ * The one next thing. The planning steps in order; then, before the start
+ * date, the payment if it is not recorded; once the cohort has ended, its
+ * archive; otherwise running it. Payment never stands in front of running it.
+ */
+export function nextStep(
+  done: Record<CohortStepKey, boolean>,
+  { started, ended }: { started: boolean; ended: boolean },
+): CohortStepKey | null {
+  const planning = PLAN_STEPS.find((step) => !done[step]);
+  if (planning) return planning;
+  if (done.archive) return null;
+  if (!started && !done.payment) return "payment";
+  if (ended) return "archive";
+  return "run";
+}
 
 export async function cohortJourney(session: AuthenticatedSession, cohortId: string): Promise<CohortJourney> {
   assertSessionCan(session, "enrolment:read_all");
@@ -71,14 +96,15 @@ export async function cohortJourney(session: AuthenticatedSession, cohortId: str
       run: archived.n > 0,
       archive: archived.n > 0,
     };
-    // Running only becomes the next thing once everything before it is in place.
-    const next = COHORT_STEPS.find((step) => !done[step]) ?? null;
+    const ended = cohort.status === "finished" || Boolean(cohort.endDate && cohort.endDate < today);
+    const next = nextStep(done, { started, ended });
 
     return {
       cohort: { id: cohort.id, name: cohort.name, startDate: cohort.startDate, releaseMode: cohort.releaseMode },
       done,
       next,
       started,
+      running: started && !done.archive && cohort.status !== "cancelled",
     };
   });
 }

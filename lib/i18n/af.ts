@@ -54,6 +54,7 @@ export const af: Catalogue = {
   "nav./reassessments": "Teruggehou vir hersiening",
   "nav./appeals": "Appèlle",
   "nav./my-appeals": "Appèlle en klagtes",
+  "nav./my-calendar": "My kalender",
   "nav./discussions": "Besprekings",
   "nav./recognition": "Vorige leer",
   "nav./fisa": "FISA",

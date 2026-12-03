@@ -1269,6 +1269,30 @@ export async function blockedLearners(
   session: AuthenticatedSession,
   courseId: string,
 ): Promise<BlockedLearner[]> {
+  return (await learnerStanding(session, courseId)).blocked;
+}
+
+/** A workbook or summative past its due date and not handed in (D93). */
+export type OverdueLearner = {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  stepTitle: string;
+  dueAt: Date;
+};
+
+/**
+ * Who is stuck on this course, and who has missed a submission's due date
+ * (Heidi, 3 December 2026: missing a submission puts a learner at risk). One
+ * pass over the learners for both, since each step list is costly to work
+ * out. A learner is overdue on the earliest workbook or summative that is
+ * open to them, past its due date and not handed in.
+ */
+export async function learnerStanding(
+  session: AuthenticatedSession,
+  courseId: string,
+  now: Date = new Date(),
+): Promise<{ blocked: BlockedLearner[]; overdue: OverdueLearner[] }> {
   assertSessionCan(session, "enrolment:read_all");
 
   return withTenant(session.organisationId, async (tx) => {
@@ -1289,9 +1313,22 @@ export async function blockedLearners(
       );
 
     const blocked: BlockedLearner[] = [];
+    const overdue: OverdueLearner[] = [];
 
     for (const learner of enrolled) {
       const views = await computeSteps(tx, courseId, learner.userId);
+      const late = views.find(
+        (view) =>
+          view.open &&
+          !view.optional &&
+          view.state !== "done" &&
+          (view.category === "workbook" || view.category === "summative") &&
+          view.dueAt !== null &&
+          view.dueAt < now,
+      );
+      if (late?.dueAt) {
+        overdue.push({ userId: learner.userId, firstName: learner.firstName, lastName: learner.lastName, stepTitle: late.title, dueAt: late.dueAt });
+      }
       const stuck = views.find(
         (view) => !view.open && !view.optional && view.state !== "done",
       );
@@ -1306,6 +1343,6 @@ export async function blockedLearners(
       });
     }
 
-    return blocked;
+    return { blocked, overdue };
   });
 }

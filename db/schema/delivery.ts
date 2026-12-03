@@ -480,6 +480,37 @@ export const cohorts = pgTable(
 );
 
 /**
+ * A programme's roll-out schedule, kept as the template its cohorts are
+ * drafted from (meeting of 3 December 2026, job sheet D95). One a programme:
+ * the qualification a cohort walks whole, or the course it walks. Reading a
+ * new schedule for the programme replaces it. `content` is what the
+ * spreadsheet said, with its own dates; each cohort moves them to its start
+ * date (lib/rollout-template-shape.ts). `gaps` names what the spreadsheet did
+ * not say.
+ */
+export const rolloutTemplates = pgTable(
+  "rollout_templates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    qualificationId: uuid("qualification_id").references(() => qualifications.id, { onDelete: "cascade" }),
+    courseId: uuid("course_id").references(() => courses.id, { onDelete: "cascade" }),
+    filename: text("filename").notNull(),
+    content: jsonb("content").notNull(),
+    gaps: jsonb("gaps").$type<string[]>().notNull().default([]),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("rollout_templates_org_idx").on(t.organisationId),
+    index("rollout_templates_qualification_idx").on(t.qualificationId),
+    index("rollout_templates_course_idx").on(t.courseId),
+  ],
+);
+
+/**
  * Why a learner is no longer in a cohort.
  *
  * Two outcomes the client tracks separately and the platform could not tell

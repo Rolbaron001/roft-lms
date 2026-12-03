@@ -17,6 +17,7 @@ import { PageNav } from "@/components/page-nav";
 import { AdminDashboardView } from "./admin-dashboard";
 import { RoleDashboardView } from "./role-dashboard";
 import { chooseRoleAction } from "./role-actions";
+import { RoleButton } from "@/components/role-button";
 import { RoleIntro } from "./role-intro";
 import { accessEndsFor, isGuest, qualificationsOpenToGuests } from "@/lib/guest";
 import { introFor, introsFor } from "@/lib/role-intros";
@@ -226,25 +227,25 @@ export default async function HomePage() {
                 return (
                   <form key={role} action={chooseRoleAction}>
                     <input type="hidden" name="role" value={role} />
-                    <button
-                      type="submit"
+                    <RoleButton
                       disabled={current}
-                      aria-pressed={current}
-                      aria-label={current ? t("acting.current", { role: label }) : t("acting.choose", { role: label })}
+                      ariaPressed={current}
+                      ariaLabel={current ? t("acting.current", { role: label }) : t("acting.choose", { role: label })}
+                      pendingLabel={t("acting.switching")}
                       className={`rounded-full border px-3 py-1 text-xs font-medium ${filled ? "text-white" : "bg-[var(--surface)] text-[var(--brand-primary)] hover:bg-[var(--background)]"} ${current ? "ring-2 ring-[var(--brand-accent)] ring-offset-1" : ""}`}
                       style={{ borderColor: "var(--brand-primary)", ...(filled ? { background: "var(--brand-primary)" } : {}) }}
                     >
                       {label}
-                    </button>
+                    </RoleButton>
                   </form>
                 );
               })}
               {session.actingRole ? (
                 <form action={chooseRoleAction}>
                   <input type="hidden" name="role" value="" />
-                  <button type="submit" className="rounded-full border border-dashed px-3 py-1 text-xs font-medium text-[var(--brand-primary)] hover:bg-[var(--background)]" style={{ borderColor: "var(--brand-primary)" }}>
+                  <RoleButton pendingLabel={t("acting.switching")} className="rounded-full border border-dashed px-3 py-1 text-xs font-medium text-[var(--brand-primary)] hover:bg-[var(--background)]" style={{ borderColor: "var(--brand-primary)" }}>
                     {t("acting.all")}
-                  </button>
+                  </RoleButton>
                 </form>
               ) : null}
             </div>

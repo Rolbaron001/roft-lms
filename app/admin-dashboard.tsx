@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import type { AdminDashboard } from "@/lib/dashboard";
+import { riskKind } from "@/lib/risk";
+import { riskWhy } from "@/lib/risk-wording";
 import type { Translate } from "@/lib/i18n";
 import { maybe } from "@/lib/i18n/maybe";
 import { Card } from "@/components/app-shell";
@@ -155,8 +158,17 @@ export function AdminDashboardView({ data, t, day }: { data: AdminDashboard; t: 
                     </tr>
                   </thead>
                   <tbody>
-                    {data.atRisk.map((row) => (
-                      <tr key={`${row.cohortId}-${row.userId}`} className="border-t border-[var(--border)]">
+                    {data.atRisk.map((row, index) => (
+                      <Fragment key={`${row.cohortId}-${row.userId}-${row.reason}`}>
+                      {/* A heading for each kind of risk (D93). */}
+                      {index === 0 || riskKind(data.atRisk[index - 1].reason) !== riskKind(row.reason) ? (
+                        <tr>
+                          <th colSpan={3} scope="colgroup" className="pb-1 pt-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--brand-primary)]">
+                            {t(`risk.kind.${riskKind(row.reason)}`)}
+                          </th>
+                        </tr>
+                      ) : null}
+                      <tr className="border-t border-[var(--border)]">
                         <td className="py-2 pr-3">
                           <Link href={`/people/${row.userId}`} className="font-medium hover:underline">{row.name}</Link>
                         </td>
@@ -164,11 +176,10 @@ export function AdminDashboardView({ data, t, day }: { data: AdminDashboard; t: 
                           <Link href={`/cohorts/${row.cohortId}`} className="hover:underline">{row.cohortName}</Link>
                         </td>
                         <td className="py-2">
-                          {row.reason === "closed"
-                            ? t("dash.why.closed", { step: row.detail })
-                            : t("dash.why.absent", { dates: row.detail.split(",").map((date) => day(date, { short: true })).reverse().join(", ") })}
+                          {riskWhy(t, row, (date) => day(date, { short: true }))}
                         </td>
                       </tr>
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>

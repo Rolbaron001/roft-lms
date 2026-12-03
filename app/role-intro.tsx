@@ -3,6 +3,7 @@ import { maybe, type Translate } from "@/lib/i18n";
 import type { Permission } from "@/lib/rbac";
 import { itemsFor, type IntroKey } from "@/lib/role-intros";
 import { chooseRoleAction } from "./role-actions";
+import { RoleButton } from "@/components/role-button";
 
 /**
  * The introduction at the top of Home (Heidi, 13 November 2026; job sheet
@@ -37,9 +38,9 @@ export function RoleIntro({
         {role ? (
           <form action={chooseRoleAction}>
             <input type="hidden" name="role" value={role} />
-            <button type="submit" className="rounded-md px-3 py-1.5 text-sm font-semibold text-white" style={{ background: "var(--brand-primary)" }}>
+            <RoleButton pendingLabel={t("acting.switching")} className="rounded-md px-3 py-1.5 text-sm font-semibold text-white" style={{ background: "var(--brand-primary)" }}>
               {t("intro.workAs", { role: t(`intro.${key}.title`) })}
-            </button>
+            </RoleButton>
           </form>
         ) : null}
         <p className="text-sm leading-relaxed">{t(`intro.${key}.welcome`)}</p>
@@ -62,7 +63,9 @@ export function RoleIntro({
   };
 
   return (
-    <details open className="mb-6 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4" data-role-intro>
+    // Folded for a person with several roles (Roland and Heidi, 3 December
+    // 2026: too much before the work); open for one role, where it is short.
+    <details open={intros.length === 1} className="mb-6 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4" data-role-intro>
       <summary className="cursor-pointer text-sm font-semibold">
         {intros.length === 1 ? `${t("intro.heading")}: ${t(`intro.${intros[0]}.title`)}` : t("intro.yourRoles")}
       </summary>

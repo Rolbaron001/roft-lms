@@ -14,6 +14,8 @@ import {
 } from "@/lib/cohorts";
 import { EnrolmentError } from "@/lib/enrolment";
 import { applyRollout, planRollout, readRollout } from "@/lib/rollout-import";
+import { contentOf, draftFromTemplate, saveTemplateFromCohort } from "@/lib/rollout-templates";
+import { templateGaps } from "@/lib/rollout-template-shape";
 import { autoPlan, setStepDates } from "@/lib/cohort-plan";
 import { CohortFileError, fileCohortDocument, removeCohortFile, type CohortFileKind } from "@/lib/cohort-file";
 import {
@@ -219,7 +221,7 @@ export type RolloutState = {
   error?: string;
   done?: string;
   /** What was read, for checking before it is saved. */
-  preview?: { entries: { title: string; opens: string | null; due: string | null }[]; sessions: number; unmatched: string[]; undated: string[]; unused: number };
+  preview?: { entries: { title: string; opens: string | null; due: string | null }[]; sessions: number; unmatched: string[]; undated: string[]; unused: number; gaps: string[] };
 };
 
 /**
@@ -230,18 +232,22 @@ export type RolloutState = {
 export async function rolloutAction(_previous: RolloutState, formData: FormData): Promise<RolloutState> {
   const session = await requirePermission("enrolment:manage");
   const cohortId = field(formData, "cohortId");
+  // Drafted from the programme's template (D95), or read from a file.
+  const fromTemplate = field(formData, "source") === "template";
   const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return said({ error: "Choose the roll-out spreadsheet first." });
+  if (!fromTemplate && (!(file instanceof File) || file.size === 0)) return said({ error: "Choose the roll-out spreadsheet first." });
   try {
-    const parsed = readRollout(new Uint8Array(await file.arrayBuffer()));
+    const parsed = fromTemplate ? await draftFromTemplate(session, cohortId) : readRollout(new Uint8Array(await (file as File).arrayBuffer()));
     const plan = await planRollout(session, cohortId, parsed);
     if (field(formData, "mode") === "apply") {
       const applied = await applyRollout(session, cohortId, plan);
+      const kept = !fromTemplate && formData.get("keepTemplate") === "on" ? await saveTemplateFromCohort(session, cohortId, parsed, (file as File).name) : null;
       revalidatePath(`/cohorts/${cohortId}`, "layout");
       const moved = applied.withoutRoom
         ? ` The LMS classroom had no room for ${applied.withoutRoom} of them, so ${applied.withoutRoom === 1 ? "it is" : "they are"} set to be held at a meeting link: add the link on each session.`
         : "";
-      return said({ done: `Schedule saved: ${applied.scheduled} steps dated, ${applied.sessions} class sessions added.${moved}` });
+      const template = kept ? " Kept as the programme's template: its next cohorts can be drafted from it." : "";
+      return said({ done: `Schedule saved: ${applied.scheduled} steps dated, ${applied.sessions} class sessions added.${moved}${template}` });
     }
     return said({
       preview: {
@@ -250,11 +256,12 @@ export async function rolloutAction(_previous: RolloutState, formData: FormData)
         unmatched: plan.unmatched,
         undated: plan.undated,
         unused: plan.unused.length,
+        gaps: templateGaps(contentOf(parsed)),
       },
     });
   } catch (error) {
     if (error instanceof CohortError || error instanceof SchedulingError || error instanceof PermissionDeniedError) return said({ error: error.message });
-    if (error instanceof Error && /roll-out|No such cohort/.test(error.message)) return said({ error: error.message });
+    if (error instanceof Error && /roll-out|No such cohort|no programme/.test(error.message)) return said({ error: error.message });
     throw error;
   }
 }

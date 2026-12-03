@@ -81,7 +81,38 @@ export function Reschedule({
  * Reading the cohort's roll-out schedule (lib/rollout-import.ts): check
  * first, then save. The file stays chosen between the two presses.
  */
-export function RolloutImport({ cohortId }: { cohortId: string }) {
+/**
+ * Drafting a cohort's calendar from its programme's roll-out template (D95):
+ * the template's dates moved to this cohort's start date and off public
+ * holidays. Checked first, saved on the second press, as a file is.
+ */
+export function TemplateDraft({ cohortId, template }: { cohortId: string; template: { programme: string; filename: string; gaps: string[] } }) {
+  const t = useT();
+  const [state, act, pending] = useActionState<RolloutState, FormData>(rolloutAction, {});
+  const preview = state.preview;
+  return (
+    <form action={act} className="space-y-3 rounded-md border border-[var(--border)] p-3">
+      <input type="hidden" name="cohortId" value={cohortId} />
+      <input type="hidden" name="source" value="template" />
+      <p className="text-sm">{t("rolloutTemplate.has", { programme: template.programme, filename: template.filename })}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" name="mode" value="check" disabled={pending} className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-medium disabled:opacity-60">
+          {t("rolloutTemplate.draft")}
+        </button>
+        {preview ? (
+          <button type="submit" name="mode" value="apply" disabled={pending} className="rounded-md px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60" style={{ background: "var(--brand-primary)" }}>
+            {t("rolloutImport.apply", { steps: preview.entries.length, sessions: preview.sessions })}
+          </button>
+        ) : null}
+      </div>
+      {state.error ? <p role="alert" className="text-sm text-[var(--danger)]">{state.error}</p> : null}
+      {state.done ? <p className="text-sm text-[var(--success)]">{state.done}</p> : null}
+      {preview ? <RolloutPreview preview={preview} /> : null}
+    </form>
+  );
+}
+
+export function RolloutImport({ cohortId, hasTemplate = false }: { cohortId: string; hasTemplate?: boolean }) {
   const t = useT();
   const [state, act, pending] = useActionState<RolloutState, FormData>(rolloutAction, {});
   const preview = state.preview;
@@ -89,6 +120,11 @@ export function RolloutImport({ cohortId }: { cohortId: string }) {
     <form action={act} className="space-y-3">
       <input type="hidden" name="cohortId" value={cohortId} />
       <input name="file" type="file" accept=".xlsx" required className="block text-sm" />
+      {/* Kept against the programme for its next cohorts (D95). */}
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="keepTemplate" defaultChecked={!hasTemplate} />
+        {hasTemplate ? t("rolloutTemplate.replace") : t("rolloutTemplate.keep")}
+      </label>
       <div className="flex flex-wrap gap-2">
         <button type="submit" name="mode" value="check" disabled={pending} className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-medium disabled:opacity-60">
           {t("rolloutImport.check")}
@@ -101,8 +137,27 @@ export function RolloutImport({ cohortId }: { cohortId: string }) {
       </div>
       {state.error ? <p role="alert" className="text-sm text-[var(--danger)]">{state.error}</p> : null}
       {state.done ? <p className="text-sm text-[var(--success)]">{state.done}</p> : null}
-      {preview ? (
+      {preview ? <RolloutPreview preview={preview} /> : null}
+    </form>
+  );
+}
+
+/** What a roll-out would set, for checking before it is saved. */
+function RolloutPreview({ preview }: { preview: NonNullable<RolloutState["preview"]> }) {
+  const t = useT();
+  return (
         <div className="space-y-2 text-sm">
+          {/* What the schedule does not say (D95), named rather than refused. */}
+          {preview.gaps.length > 0 ? (
+            <div className="rounded-md border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-3 py-2">
+              <p className="font-semibold">{t("rolloutTemplate.gaps")}</p>
+              <ul className="mt-1 list-disc pl-5">
+                {preview.gaps.map((gap) => (
+                  <li key={gap}>{gap}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -127,8 +182,6 @@ export function RolloutImport({ cohortId }: { cohortId: string }) {
           {preview.undated.length > 0 ? <p className="text-[var(--muted)]">{t("rolloutImport.undated", { names: preview.undated.join(", ") })}</p> : null}
           {preview.unused > 0 ? <p className="text-[var(--muted)]">{t("rolloutImport.unused", { count: preview.unused })}</p> : null}
         </div>
-      ) : null}
-    </form>
   );
 }
 

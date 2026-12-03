@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { logoutAction } from "@/app/login/actions";
 import { chooseRoleAction } from "@/app/role-actions";
+import { RoleButton } from "./role-button";
 import { roleLabelKey } from "@/lib/roles";
 import { extensionState } from "@/lib/extensions";
 import { AiSwitch } from "./ai-switch";
@@ -264,9 +265,9 @@ export async function AppShell({
             <span>{t("acting.banner", { role: maybe(t, roleLabelKey(session.actingRole, tenant.combinedFacilitatorAssessor)) ?? session.actingRole })}</span>
             <form action={chooseRoleAction}>
               <input type="hidden" name="role" value="" />
-              <button type="submit" className="rounded-full border px-3 py-0.5 text-xs font-medium hover:bg-[var(--background)]" style={{ borderColor: "var(--brand-primary)" }}>
+              <RoleButton pendingLabel={t("acting.switching")} className="rounded-full border px-3 py-0.5 text-xs font-medium hover:bg-[var(--background)]" style={{ borderColor: "var(--brand-primary)" }}>
                 {t("acting.all")}
-              </button>
+              </RoleButton>
             </form>
           </div>
         ) : null}

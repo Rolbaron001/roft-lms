@@ -44,6 +44,8 @@ import {
 } from "@/lib/cohorts";
 import { autoPlan, cohortPlan, setStepDates } from "@/lib/cohort-plan";
 import { cohortJourney } from "@/lib/cohort-journey";
+import { learnerCalendar } from "@/lib/learner-calendar";
+import { draftFromTemplate, saveTemplateFromCohort, templateForCohort } from "@/lib/rollout-templates";
 import { scheduleSession, sessionChoices } from "@/lib/scheduling";
 import { addAssessmentItem, createAssessment, publishAssessment } from "@/lib/assessment";
 import { permissionsFor, type Role } from "@/lib/rbac";
@@ -758,6 +760,72 @@ describe("a study unit released through its cohort (Heidi, 5 October 2026)", () 
     const stranger = await buildCourse();
     const other = await createCohort(admin, { courseId: stranger.courseId, name: "Other intake", startDate: "2026-01-05" });
     await expect(scheduleSession(admin, { cohortId: other.id, scheduledDate: "2026-01-12", handoutAssessmentId: workbook.id })).rejects.toThrow(/not on this cohort/);
+  });
+
+  it("keeps a roll-out as the programme's template and drafts the next cohort from it (D95)", async () => {
+    const { courseId } = await buildCourse();
+    const first = await createCohort(admin, { courseId, name: `Template intake ${suffix()}`, startDate: "2026-01-05" });
+    const parsed = {
+      rows: [
+        { date: "2026-01-06", startTime: "09:00", endTime: "12:00", kind: "lecture" as const, title: "Study Unit 1" },
+        { date: "2026-01-13", startTime: "09:00", endTime: "12:00", kind: "lecture" as const, title: "Study Unit 1" },
+      ],
+      handouts: new Map([["SU1 WB1", "2026-01-06"]]),
+      submissions: new Map([["SU1 WB1", "2026-01-13"]]),
+      unitStarts: new Map([[1, "2026-01-06"]]),
+      summatives: new Map<number, { opens: string; due: string }>(),
+      unused: [],
+    };
+    const kept = await saveTemplateFromCohort(admin, first.id, parsed, "roll-out.xlsx");
+    expect(kept.gaps.some((gap) => /No summative sittings/.test(gap))).toBe(true);
+
+    // The next cohort of the same course starts eight weeks later, on a Tuesday.
+    const next = await createCohort(admin, { courseId, name: `Template intake ${suffix()}`, startDate: "2026-03-03" });
+    const template = await templateForCohort(admin, next.id);
+    expect(template?.filename).toBe("roll-out.xlsx");
+    const drafted = await draftFromTemplate(admin, next.id);
+    expect(drafted.rows.map((row) => row.date)).toEqual(["2026-03-03", "2026-03-10"]);
+    expect(drafted.submissions.get("SU1 WB1")).toBe("2026-03-10");
+
+    // A cohort of another course has no template.
+    const other = await buildCourse();
+    const elsewhere = await createCohort(admin, { courseId: other.courseId, name: `No template ${suffix()}`, startDate: "2026-03-03" });
+    expect(await templateForCohort(admin, elsewhere.id)).toBeNull();
+    await expect(draftFromTemplate(admin, elsewhere.id)).rejects.toThrow(/no roll-out template/);
+  });
+
+  it("gives a learner their own calendar: classes, due dates and the external assessment (D94)", async () => {
+    const course = await createCourse(admin, { title: `Calendar ${suffix()}` });
+    const section = await addSection(admin, { courseId: course.id, title: "Study Unit 1" });
+    const lesson = await addLesson(admin, { sectionId: section.id, title: "Theory" });
+    await addStep(admin, { courseId: course.id, kind: "lesson", lessonId: lesson.id, release: "open" });
+    const workbook = await createAssessment(admin, { courseId: course.id, title: "Calendar WB1", purpose: "formative" });
+    await addAssessmentItem(admin, { assessmentId: workbook.id, stem: "Question", options: ["Right", "Wrong"], correctIndexes: [0] });
+    await publishAssessment(admin, workbook.id);
+    await addStep(admin, { courseId: course.id, kind: "assessment", assessmentId: workbook.id });
+    await tagCourseCompetency(admin, course.id, competencyId);
+    const published = await publishCourse(admin, course.id);
+    if (!published.ok) throw new Error(published.reasons.join(" "));
+    const cohort = await createCohort(admin, { courseId: course.id, name: `Calendar intake ${suffix()}`, startDate: "2026-01-05" });
+    await addMember(admin, cohort.id, learner.userId);
+    await withTenant(organisationId, (tx) => tx.update(cohortsTable).set({ eisaDate: "2026-06-10" }).where(eq(cohortsTable.id, cohort.id)));
+
+    await scheduleSession(admin, { cohortId: cohort.id, kind: "lecture", scheduledDate: "2026-01-12", handoutAssessmentId: workbook.id });
+    await scheduleSession(admin, { cohortId: cohort.id, kind: "lecture", scheduledDate: "2026-01-19", handinAssessmentId: workbook.id });
+    await scheduleSession(admin, { cohortId: cohort.id, kind: "walk_in", scheduledDate: "2026-01-14" });
+
+    const calendar = await learnerCalendar(learner);
+    const mine = calendar.entries.filter((entry) => entry.cohortName === cohort.name || entry.title === "Calendar WB1");
+    expect(mine.map((entry) => [entry.date, entry.type])).toEqual([
+      ["2026-01-12", "session"],
+      ["2026-01-19", "session"],
+      ["2026-01-19", "due"],
+      ["2026-06-10", "eisa"],
+    ]);
+
+    // Somebody not on the cohort sees none of it.
+    const outsider = await learnerCalendar(other);
+    expect(outsider.entries.some((entry) => entry.cohortName === cohort.name)).toBe(false);
   });
 
   it("leaves a course nobody walks in a cohort as it was", async () => {

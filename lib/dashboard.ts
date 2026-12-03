@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, lte, min, ne, notInArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, min, ne, notInArray } from "drizzle-orm";
 import { withTenant } from "@/db/client";
 import {
   assessmentSubmissions,
@@ -6,6 +6,8 @@ import {
   cohortMembers,
   cohortSessions,
   cohorts,
+  enrolmentDocuments,
+  enrolments,
   feedbackRequests,
   feedbackResponses,
   moderationQueue,
@@ -21,7 +23,9 @@ import { cohortCourseIds } from "./schedule";
 import { cohortAttendance } from "./scheduling";
 import { classroomSettingsWithin, joinHref } from "./classroom";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
-import { blockedLearners, missedAClosedStep, waitingOnProvider } from "./spine";
+import { learnerStanding, missedAClosedStep, waitingOnProvider } from "./spine";
+import { byKind, type RiskReason } from "./risk";
+import { DOCUMENT_LABEL, requiredDocuments } from "./enrolment-document-shape";
 import { notificationDue } from "./statutory-notification";
 
 /**
@@ -56,7 +60,8 @@ export type AdminDashboard = {
     missingStep: CohortStepKey | null;
   }[];
   setup: { id: string; name: string; startDate: string; learners: number; next: CohortStepKey; step: number }[];
-  atRisk: { userId: string; name: string; cohortId: string; cohortName: string; reason: "closed" | "absent"; detail: string }[];
+  /** Grouped by kind, academic first (D93). A learner may be at risk in more than one. */
+  atRisk: { userId: string; name: string; cohortId: string; cohortName: string; reason: RiskReason; detail: string }[];
   /** `join`: the outside link or the LMS classroom (D41), or null for a session in a venue. */
   today: { sessionId: string; cohortId: string; cohortName: string; title: string | null; kind: string; sequence: number | null; startTime: string | null; join: { href: string; external: boolean } | null }[];
   due: { date: string; kind: "leisaTarget" | "leisa" | "summative"; cohortId: string; cohortName: string; count: number; overdue: boolean }[];
@@ -160,31 +165,61 @@ export async function adminDashboard(
   const atRisk: AdminDashboard["atRisk"] = [];
   const heldUpBy = new Map<string, number>();
   const unreleased: { cohortId: string; learners: Set<string> }[] = [];
+  // Administrative (D93): once a cohort has started, enrolment documents its
+  // learners have still not supplied. Supplied and waiting to be checked is
+  // the provider's move, not the learner's, so only "not supplied" counts.
+  const runningMembers = [...new Set(runningRows.flatMap((row) => membersOf(row.id)))];
+  const paperwork = runningMembers.length
+    ? await withTenant(session.organisationId, async (tx) => ({
+        routes: await tx
+          .select({ userId: enrolments.userId, route: enrolments.route })
+          .from(enrolments)
+          .where(and(inArray(enrolments.userId, runningMembers), isNotNull(enrolments.route))),
+        held: await tx
+          .selectDistinct({ userId: enrolmentDocuments.userId, kind: enrolmentDocuments.kind })
+          .from(enrolmentDocuments)
+          .where(inArray(enrolmentDocuments.userId, runningMembers)),
+      }))
+    : { routes: [], held: [] };
+  const notSupplied = (userId: string) => {
+    const needed = new Set(paperwork.routes.filter((one) => one.userId === userId && one.route).flatMap((one) => requiredDocuments(one.route!)));
+    return [...needed].filter((kind) => !paperwork.held.some((one) => one.userId === userId && one.kind === kind));
+  };
+
   for (const row of runningRows) {
     const mine = new Set(membersOf(row.id));
-    const blocked = (await Promise.all((sessionData.courses.get(row.id) ?? []).map((courseId) => blockedLearners(session, courseId))))
-      .flat()
-      .filter((learner) => mine.has(learner.userId));
-    const seen = new Set<string>();
+    const standing = await Promise.all((sessionData.courses.get(row.id) ?? []).map((courseId) => learnerStanding(session, courseId, now)));
+    const blocked = standing.flatMap((one) => one.blocked).filter((learner) => mine.has(learner.userId));
+    const atRiskHere = new Set<string>();
+    const flag = (entry: AdminDashboard["atRisk"][number]) => {
+      if (atRisk.some((one) => one.cohortId === entry.cohortId && one.userId === entry.userId && one.reason === entry.reason)) return;
+      atRisk.push(entry);
+      atRiskHere.add(entry.userId);
+    };
     const waiting = new Set<string>();
     for (const learner of blocked) {
       if (waitingOnProvider(learner)) waiting.add(learner.userId);
-      if (seen.has(learner.userId) || !missedAClosedStep(learner)) continue;
-      seen.add(learner.userId);
-      atRisk.push({ userId: learner.userId, name: `${learner.firstName} ${learner.lastName}`, cohortId: row.id, cohortName: row.name, reason: "closed", detail: learner.stepTitle });
+      if (!missedAClosedStep(learner)) continue;
+      flag({ userId: learner.userId, name: `${learner.firstName} ${learner.lastName}`, cohortId: row.id, cohortName: row.name, reason: "closed", detail: learner.stepTitle });
+    }
+    for (const learner of standing.flatMap((one) => one.overdue).filter((one) => mine.has(one.userId))) {
+      // One academic line a learner: a missed closed step already says it.
+      if (atRisk.some((one) => one.cohortId === row.id && one.userId === learner.userId && one.reason === "closed")) continue;
+      flag({ userId: learner.userId, name: `${learner.firstName} ${learner.lastName}`, cohortId: row.id, cohortName: row.name, reason: "overdue", detail: learner.stepTitle });
     }
     if (waiting.size) unreleased.push({ cohortId: row.id, learners: waiting });
+    for (const userId of mine) {
+      const missing = notSupplied(userId);
+      if (missing.length) flag({ userId, name: "", cohortId: row.id, cohortName: row.name, reason: "documents", detail: missing.map((kind) => DOCUMENT_LABEL[kind]).join(", ") });
+    }
     const held = sessionData.past.filter((one) => one.cohortId === row.id && sessionData.marks.some((mark) => mark.sessionId === one.id)).slice(0, 2);
     if (held.length === 2) {
       for (const userId of mine) {
         const absent = held.every((one) => sessionData.marks.some((mark) => mark.sessionId === one.id && mark.userId === userId && mark.status === "absent"));
-        if (absent && !seen.has(userId)) {
-          seen.add(userId);
-          atRisk.push({ userId, name: "", cohortId: row.id, cohortName: row.name, reason: "absent", detail: held.map((one) => one.date).join(",") });
-        }
+        if (absent) flag({ userId, name: "", cohortId: row.id, cohortName: row.name, reason: "absent", detail: held.map((one) => one.date).reverse().join(",") });
       }
     }
-    heldUpBy.set(row.id, seen.size);
+    heldUpBy.set(row.id, atRiskHere.size);
   }
   // Names for the absent, in one query.
   const nameless = atRisk.filter((row) => !row.name).map((row) => row.userId);
@@ -372,7 +407,7 @@ export async function adminDashboard(
     urgent,
     running,
     setup,
-    atRisk: atRisk.slice(0, 8),
+    atRisk: byKind(atRisk).slice(0, 12),
     today: todays,
     due: due.slice(0, 8),
     qualifications: qualificationRows,

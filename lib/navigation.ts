@@ -64,6 +64,9 @@ export type NavSection = { label: string | null; items: NavItem[] };
 export const NAV: NavSection[] = [
   { label: null, items: [{ href: "/", label: "Home", permission: "report:own" }] },
 
+  // A learner's own calendar and roll-out schedule (D94, 3 December 2026).
+  { label: null, items: [{ href: "/my-calendar", label: "My calendar", permission: "enrolment:read_own", notWith: "enrolment:read_all" }] },
+
   // Everyone on the platform, staff included: its own link since 2 December
   // (job sheet D80). Under "Learners & cohorts" it read as learners only, and
   // Heidi looked for staff elsewhere.

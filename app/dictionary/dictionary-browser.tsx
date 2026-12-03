@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Card } from "@/components/ui";
 import type { DefinedBy, DictionaryEntry } from "@/lib/dictionary";
 import { useT } from "@/components/i18n";
+import { searchEntries } from "@/lib/dictionary-search";
 
 const SOURCE_TONE: Record<DefinedBy, string> = {
   authority:
@@ -33,17 +34,10 @@ export function DictionaryBrowser({
   const [source, setSource] = useState<DefinedBy | "">("");
 
   const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return entries.filter((entry) => {
-      if (category && entry.category !== category) return false;
-      if (source && entry.definedBy !== source) return false;
-      if (!needle) return true;
-      return (
-        entry.term.toLowerCase().includes(needle) ||
-        (entry.abbreviation ?? "").toLowerCase().includes(needle) ||
-        entry.definition.toLowerCase().includes(needle)
-      );
-    });
+    const filtered = entries.filter(
+      (entry) => (!category || entry.category === category) && (!source || entry.definedBy === source),
+    );
+    return searchEntries(filtered, query);
   }, [entries, query, category, source]);
 
   return (

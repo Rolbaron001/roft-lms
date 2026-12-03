@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { pageT, requireSession } from "@/lib/request";
-import { COHORT_STEPS, cohortJourney, type CohortStepKey } from "@/lib/cohort-journey";
+import { ADMINISTER_STEPS, COHORT_STEPS, PLAN_STEPS, cohortJourney, type CohortStepKey } from "@/lib/cohort-journey";
 import { HintText, hintId } from "./hint";
 import { AttentionMascot } from "./tenant-illustration";
 
@@ -47,36 +47,46 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
 
   return (
     <nav aria-label={t("cohortNav.label")} className="mb-6 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+      {/* Two parts (D96): planning the delivery, then administering it. */}
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
+      {([["plan", PLAN_STEPS], ["administer", ADMINISTER_STEPS]] as const).map(([group, steps]) => (
+      <div key={group} className="min-w-0">
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{t(`cohortNav.group.${group}`)}</p>
       <ol className="flex flex-wrap items-center gap-x-1 gap-y-1.5 text-sm">
-        {COHORT_STEPS.map((step, index) => {
+        {steps.map((step, position) => {
+          const index = COHORT_STEPS.indexOf(step);
           const done = journey.done[step];
           const isNext = next === step;
           const here = current === step;
+          // Running it is a state, not a step to finish: under way while it runs.
+          const underWay = step === "run" && !done && journey.running;
           const marker = (
             <span
               aria-hidden
               className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
                 done
                   ? "bg-[var(--success)] text-white"
-                  : isNext
-                    ? "border-2 border-[var(--brand-accent)] text-[var(--foreground)]"
-                    : "border border-[var(--border)] text-[var(--muted)]"
+                  : underWay
+                    ? "bg-[var(--brand-accent)] text-white"
+                    : isNext
+                      ? "border-2 border-[var(--brand-accent)] text-[var(--foreground)]"
+                      : "border border-[var(--border)] text-[var(--muted)]"
               }`}
             >
-              {done ? "✓" : index + 1}
+              {done ? "✓" : underWay ? "↻" : index + 1}
             </span>
           );
           const text = (
             <>
               {marker}
               <span>{t(`cohortNav.step.${step}`)}</span>
-              <span className="sr-only">{done ? t("cohortNav.done") : isNext ? t("cohortNav.isNext") : ""}</span>
+              <span className="sr-only">{done ? t("cohortNav.done") : underWay ? t("cohortNav.underWay") : isNext ? t("cohortNav.isNext") : ""}</span>
             </>
           );
           const target = href[step];
           return (
             <li key={step} className="flex items-center gap-1">
-              {index > 0 ? <span aria-hidden className="px-0.5 text-[var(--muted)]">›</span> : null}
+              {position > 0 ? <span aria-hidden className="px-0.5 text-[var(--muted)]">›</span> : null}
               {target ? (
                 <span className="group relative">
                   <Link
@@ -98,6 +108,9 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
           );
         })}
       </ol>
+      </div>
+      ))}
+      </div>
 
       {/* The one next thing, with the mascot, and its button (D74, D77). */}
       {guided && next ? (

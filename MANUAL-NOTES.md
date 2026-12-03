@@ -478,6 +478,33 @@ person going through it question by question.
   second version of a summative (the re-sit) is left to be released by hand.
   Every dated row becomes a class session. Feedback dates are read but not
   yet used.
+- **What a schedule lacks is named** (D95, 3 December 2026): before saving,
+  the check lists what the sheet does not say (no hand-out dates, no
+  submission dates, no summative sittings, no class times). What it does say
+  is still used.
+- **The programme's template** (D95): tick **Keep this schedule as the
+  programme's template** when reading it, and it is kept against the
+  programme (the qualification the cohort walks, or its course). Reading
+  another schedule for the same programme replaces it.
+- **Drafting the next cohort from it:** on a later cohort of the same
+  programme, **Draft from the template** moves every date by as many days as
+  the start dates differ. A date on a public holiday (the provider's holiday
+  calendar), or a weekday class landing on a weekend, moves to the next
+  working day; no two dates collide. Check what was drafted, then save, as
+  with a file. **Needed:** the schedule's first date is the programme's day
+  0, so the first class should be the cohort's start.
+
+## 6ai. A learner's calendar (3 December 2026)
+
+- **My calendar** in a learner's menu (D94): every class session of every
+  cohort they are on, every workbook and summative due date, and the
+  cohort's external assessment (EISA) date, month by month. Walk-in sessions
+  are left out. Classes held online have a **Join** link.
+- **Print the schedule** prints the roll-out schedule with the learner's name,
+  or saves it as a PDF from the print dialogue. What is already held is
+  folded beneath.
+- **What it depends on:** the cohort's class sessions and calendar, and its
+  EISA date on the cohort.
 
 ## 6b. Planning a cohort on the platform (7 October 2026)
 
@@ -661,10 +688,23 @@ person going through it question by question.
   waiting for material to be released", opening the cohort's calendar where it
   is released. **What it depends on:** releases planned on the cohort's
   calendar; a step released by date opens on its own on that date.
+- **Three kinds of risk** (D93, 3 December 2026), listed under their own
+  headings, academic first. **Academic:** missed a step that has closed, or a
+  workbook or summative not handed in by its due date. **Administrative:**
+  once the cohort has started, enrolment documents the learner has not
+  supplied (supplied and waiting to be checked is the provider's move, so it
+  does not count). **Behavioural:** absent from the cohort's last two class
+  sessions. A learner can appear under more than one kind; the tile counts
+  each learner once. **What it depends on:** due dates on the cohort's
+  calendar; each learner's enrolment route, which sets the documents
+  required. Further administrative and behavioural reasons are for Heidi to
+  name.
 - **Working in one role** (3 December 2026): a person with several roles
   selects a role badge, or opens a role's introduction and selects **Work as**,
   to see the platform as that role alone: its own dashboard, its own cohorts,
   its own menu. **All assigned roles** returns to the lot; signing out does too.
+  For a person with several roles, the roles introduction on Home is folded
+  until opened; with one role it is open.
 - **Assessor:** summatives and workbooks waiting, oldest first; decisions a
   moderator referred back; reassessments; sittings in the next six weeks.
 - **Moderator:** the moderation sample, FISA papers being written or with
@@ -813,6 +853,9 @@ Three roles a provider gives on the person's page, like any other.
 - **All assigned roles:** the button beside the badges, or in the line at the
   top of any page, returns to every role.
 - **Signing out** ends the choice. The next sign-in starts with all roles.
+- **While the role changes** (3 December 2026): the button reads
+  **Switching…** and cannot be pressed again. It can take a few seconds; wait
+  for the page to change rather than selecting again.
 - **A role given while working in one role** (D81, 2 December 2026): the choice
   is cleared, and the person sees all their roles on their next page, with no
   need to sign out.
@@ -821,6 +864,13 @@ Three roles a provider gives on the person's page, like any other.
   of every page says so.
 - **Read-only stays read-only:** a person with the Administrator View role
   cannot change anything whichever role they choose.
+
+## 6ah. Searching the dictionary (3 December 2026)
+
+- Singular and plural find the same entries: "credits" finds Credit.
+- The order: the term itself, then terms that start with the word, then terms
+  with a word starting with it, then terms containing it, then entries whose
+  definition mentions it. Alphabetical within each.
 
 ## 6w. A provider's look: name, colours, logo and pictures (28 October 2026)
 
@@ -1367,12 +1417,20 @@ Three roles a provider gives on the person's page, like any other.
 
 ## 6c. The steps of a cohort, and finding your way (8 October 2026; changed 2 December 2026)
 
-- **Each step is its own page** (job sheet D74, 2 December 2026): Learners,
-  Dates, Class sessions, Payment, Running it, Archive, in that order. The
+- **Each step is its own page** (job sheet D74, 2 December 2026; order changed
+  3 December, D96): in two parts. **Plan delivery:** Learners, Calendar, Class
+  sessions. **Administer the programme:** Running it, Payment, Archive. The
   cohort's own page is an overview with one line per step. Attendance and
   results, and the cohort file, are linked beneath the steps on every page.
-- **Payment comes last** (D73): it is recorded when it arrives, and nothing
-  else waits on it.
+- **Running it is a state, not a step to finish** (D96): from the start date
+  until the archive it shows as under way (↻). Its page lists every cohort
+  running now, each a way into its day-to-day work.
+- **Payment comes after Running it** (D73, D96): a record of what the finance
+  people did, made when it arrives; nothing waits on it. Before the start date
+  the next-step line suggests recording it; once the cohort has started, it
+  points to Running it instead, and to the Archive once the cohort has ended.
+- **Class sessions tick themselves** when the calendar's roll-out upload has
+  made them.
 - **The bar at the top of every cohort page** names the steps. Each is
   ticked from what the platform holds, never by hand. Pointing at a step says
   what it holds; the mascot's line beneath says the one next thing, with a

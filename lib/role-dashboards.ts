@@ -30,7 +30,9 @@ import { capabilityCoverage, headlineNumbers, overdueTraining, teamStatus } from
 import { cohortCourseIds } from "./schedule";
 import { cohortAttendance } from "./scheduling";
 import type { AuthenticatedSession } from "./session";
-import { blockedLearners, missedAClosedStep, stepsForLearner, waitingOnProvider } from "./spine";
+import { learnerStanding, missedAClosedStep, stepsForLearner, waitingOnProvider } from "./spine";
+import { byKind, riskKind, type RiskReason } from "./risk";
+import { riskWhy } from "./risk-wording";
 import { cohortLeisa, notificationDue } from "./statutory-notification";
 import { myLogbooks } from "./workplace";
 import { coursesOf } from "./programme-staff";
@@ -109,7 +111,7 @@ async function learnersAtRisk(
   session: AuthenticatedSession,
   rows: { id: string; name: string; courseId: string | null; qualificationId: string | null }[],
   today: string,
-): Promise<{ userId: string; name: string; cohortId: string; cohortName: string; reason: "closed" | "release" | "absent"; detail: string }[]> {
+): Promise<{ userId: string; name: string; cohortId: string; cohortName: string; reason: "closed" | "overdue" | "release" | "absent"; detail: string }[]> {
   if (rows.length === 0) return [];
   const data = await withTenant(session.organisationId, async (tx) => {
     const ids = rows.map((row) => row.id);
@@ -139,21 +141,29 @@ async function learnersAtRisk(
     const mine = data.members.filter((member) => member.cohortId === row.id);
     const memberIds = new Set(mine.map((member) => member.userId));
     const seen = new Set<string>();
-    const blocked = (await Promise.all((data.courses.get(row.id) ?? []).map((courseId) => blockedLearners(session, courseId)))).flat();
-    for (const learner of blocked) {
+    const standing = await Promise.all((data.courses.get(row.id) ?? []).map((courseId) => learnerStanding(session, courseId)));
+    for (const learner of standing.flatMap((one) => one.blocked)) {
       if (!memberIds.has(learner.userId) || seen.has(learner.userId)) continue;
       const reason = missedAClosedStep(learner) ? "closed" : waitingOnProvider(learner) ? "release" : null;
       if (!reason) continue;
       seen.add(learner.userId);
       out.push({ userId: learner.userId, name: fullName(learner), cohortId: row.id, cohortName: row.name, reason, detail: learner.stepTitle });
     }
+    // A submission past its due date (D93): academic, beside a missed step.
+    const late = new Set<string>();
+    for (const learner of standing.flatMap((one) => one.overdue)) {
+      if (!memberIds.has(learner.userId) || late.has(learner.userId)) continue;
+      // One academic line a learner: a missed closed step already says it.
+      if (out.some((one) => one.cohortId === row.id && one.userId === learner.userId && one.reason === "closed")) continue;
+      late.add(learner.userId);
+      out.push({ userId: learner.userId, name: fullName(learner), cohortId: row.id, cohortName: row.name, reason: "overdue", detail: learner.stepTitle });
+    }
+    // Behavioural is its own kind: a learner can be at risk in both.
     const held = data.past.filter((one) => one.cohortId === row.id && data.marks.some((mark) => mark.sessionId === one.id)).slice(0, 2);
     if (held.length === 2) {
       for (const member of mine) {
-        if (seen.has(member.userId)) continue;
         const absent = held.every((one) => data.marks.some((mark) => mark.sessionId === one.id && mark.userId === member.userId && mark.status === "absent"));
         if (absent) {
-          seen.add(member.userId);
           out.push({ userId: member.userId, name: fullName(member), cohortId: row.id, cohortName: row.name, reason: "absent", detail: held.map((one) => one.date).reverse().join(",") });
         }
       }
@@ -241,7 +251,9 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
   const sessionHref = (row: { id: string; cohortId: string }) => `/cohorts/${row.cohortId}/sessions/${row.id}`;
   const todays = data.upcoming.filter((row) => row.date === today);
   const found = await learnersAtRisk(session, scope.filter((row) => running.includes(row)), today);
-  const risk = found.filter((row) => row.reason !== "release");
+  // Grouped by kind (D93); counted by learner, since one can be at risk in two.
+  const risk = byKind(found.filter((row): row is (typeof found)[number] & { reason: RiskReason } => row.reason !== "release"));
+  const riskLearners = new Set(risk.map((row) => row.userId)).size;
   const unreleased = found.filter((row) => row.reason === "release");
   const unreleasedCohorts = [...new Set(unreleased.map((row) => row.cohortId))];
 
@@ -269,7 +281,7 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
   // Someone who also assesses has the workbooks on their assessor's list.
   const marksToo = can(session, "assessment:assess");
   if (data.waiting.length && !marksToo) tiles.push(tile("workbooks", data.waiting.length, [t("rd.f.workbook"), t("rd.f.workbooks")], oldest(t, data.waiting[0].submittedAt, now), [t("rd.openOne"), t("rd.f.openWorkbooks")], data.waiting.length === 1 ? markHref(data.waiting[0].id, data.waiting[0].userId) : "#workbooks", "warning"));
-  if (risk.length) tiles.push(tile("risk", risk.length, [t("rd.f.followUpOne"), t("rd.f.followUp")], t("rd.f.followUpNote"), [t("rd.openOne"), t("rd.f.openLearners")], risk.length === 1 ? `/people/${risk[0].userId}` : "#follow-up", "warning"));
+  if (riskLearners) tiles.push(tile("risk", riskLearners, [t("rd.f.followUpOne"), t("rd.f.followUp")], t("rd.f.followUpNote"), [t("rd.openOne"), t("rd.f.openLearners")], riskLearners === 1 ? `/people/${risk[0].userId}` : "#follow-up", "warning"));
   await mailTile(session, tiles, t);
 
   return {
@@ -319,9 +331,9 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
         empty: t("dash.riskNone"),
         rows: risk.map((row) => ({
           primary: row.name,
-          secondary: row.reason === "closed" ? t("dash.why.closed", { step: row.detail }) : t("dash.why.absent", { dates: row.detail.split(",").map((date) => day(date, { short: true })).join(", ") }),
-          right: row.reason === "closed" ? t("rd.missed") : t("rd.absent"),
-          tone: row.reason === "absent" ? "danger" : "warning",
+          secondary: riskWhy(t, row, (date) => day(date, { short: true })),
+          right: t(`risk.kind.${riskKind(row.reason)}`),
+          tone: riskKind(row.reason) === "behavioural" ? "danger" : "warning",
           href: can(session, "user:read") ? `/people/${row.userId}` : `/cohorts/${row.cohortId}/results#attendance`,
         })),
         more: { label: t("dash.tracker"), href: "/tracker" },
