@@ -84,6 +84,9 @@ export type StepProgress = {
   signedOff: boolean;
 };
 
+/** Why a step is closed to a learner, as a code. */
+export type HoldReason = "checklist" | "prerequisite" | "cohort" | "release" | "date" | "closed";
+
 export type StepView = {
   id: string;
   kind: StepKind;
@@ -111,6 +114,12 @@ export type StepView = {
   open: boolean;
   /** Why it is not, in words a learner can act on. Empty when open. */
   blockedBy: string[];
+  /**
+   * The same reasons as codes, so a screen can tell whose move it is. Only
+   * "cohort" and "release" wait on the provider; the rest are the ordinary
+   * course of a programme, or the learner's own (Roland, 3 December 2026).
+   */
+  heldBy: HoldReason[];
   /** Set when a person granted an exception rather than the gate opening. */
   overrideReason: string | null;
   /** When this is due for this learner's cohort, if they are on one. */
@@ -384,7 +393,7 @@ export async function stepsForLearner(
 export async function stepsForPreview(session: AuthenticatedSession, courseId: string): Promise<StepView[]> {
   assertSessionCan(session, "course:read");
   const steps = await withTenant(session.organisationId, (tx) => computeSteps(tx, courseId, session.userId));
-  return steps.map((step) => ({ ...step, open: true, blockedBy: [], overrideReason: null, dueAt: null }));
+  return steps.map((step) => ({ ...step, open: true, blockedBy: [], heldBy: [], overrideReason: null, dueAt: null }));
 }
 
 async function computeSteps(
@@ -500,6 +509,7 @@ async function computeSteps(
     const own = progress.get(step.id)!;
     const override = overrideByStep.get(step.id) ?? null;
     const blockedBy: string[] = checklistFirst ? ["Opens once you have completed the pre-assessment checklist above."] : [];
+    const heldBy: HoldReason[] = checklistFirst ? ["checklist"] : [];
 
     // `sequential` is written out as the prerequisite it stands for, so both
     // release modes go through one evaluation rather than two.
@@ -546,6 +556,7 @@ async function computeSteps(
         // the screens put "Opens when" in front of "X must be opened", which
         // a learner read as "Opens when X must be opened".
         blockedBy.push(`Opens once ${described.join(", or ")}.`);
+        heldBy.push("prerequisite");
       }
     }
 
@@ -555,20 +566,24 @@ async function computeSteps(
 
     if (releasedThroughCohort && !schedule) {
       blockedBy.push("Opens when you are placed in a cohort.");
+      heldBy.push("cohort");
     } else if (schedule?.openAll && !scheduled) {
       // A cohort of independent learners: everything is released, and only
       // the order the steps are taken in still applies.
     } else if (releasedThroughCohort && !scheduled) {
       blockedBy.push("Opens when your facilitator releases it to your cohort.");
+      heldBy.push("release");
     } else if (opensAt && opensAt > now) {
       blockedBy.push(
         `Opens on ${writtenDay(opensAt)}.`,
       );
+      heldBy.push("date");
     }
     if (closesAt && closesAt < now) {
       blockedBy.push(
         `Closed on ${writtenDay(closesAt)}.`,
       );
+      heldBy.push("closed");
     }
 
     const open = blockedBy.length === 0 || override !== null;
@@ -595,6 +610,7 @@ async function computeSteps(
         : null,
       open,
       blockedBy: open && override ? [] : blockedBy,
+      heldBy: open && override ? [] : heldBy,
       overrideReason: override,
       dueAt: scheduled?.dueAt ?? null,
       progress: own,
@@ -1222,8 +1238,25 @@ export type BlockedLearner = {
   email: string;
   stepTitle: string;
   blockedBy: string[];
+  heldBy: HoldReason[];
   stepId: string;
 };
+
+/**
+ * Held up by the provider rather than by the ordinary course of the
+ * programme. A learner who has not yet finished the workbooks before a
+ * summative is not a problem (Roland, 3 December 2026); a learner who has done
+ * everything asked of them and is waiting for material nobody has released,
+ * or for a cohort, is, and the problem is the release, not the learner.
+ */
+export function waitingOnProvider(learner: Pick<BlockedLearner, "heldBy">): boolean {
+  return learner.heldBy.length > 0 && learner.heldBy.every((reason) => reason === "release" || reason === "cohort");
+}
+
+/** Missed a step that has closed: the learner's own risk. */
+export function missedAClosedStep(learner: Pick<BlockedLearner, "heldBy">): boolean {
+  return learner.heldBy.includes("closed");
+}
 
 /**
  * Who is stuck on this course, and on what.
@@ -1269,6 +1302,7 @@ export async function blockedLearners(
         stepId: stuck.id,
         stepTitle: stuck.title,
         blockedBy: stuck.blockedBy,
+        heldBy: stuck.heldBy,
       });
     }
 

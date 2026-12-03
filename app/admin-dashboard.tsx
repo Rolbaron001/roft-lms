@@ -164,8 +164,8 @@ export function AdminDashboardView({ data, t, day }: { data: AdminDashboard; t: 
                           <Link href={`/cohorts/${row.cohortId}`} className="hover:underline">{row.cohortName}</Link>
                         </td>
                         <td className="py-2">
-                          {row.reason === "blocked"
-                            ? t("dash.why.blocked", { step: row.detail })
+                          {row.reason === "closed"
+                            ? t("dash.why.closed", { step: row.detail })
                             : t("dash.why.absent", { dates: row.detail.split(",").map((date) => day(date, { short: true })).reverse().join(", ") })}
                         </td>
                       </tr>

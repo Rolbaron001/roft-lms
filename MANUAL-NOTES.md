@@ -647,10 +647,24 @@ person going through it question by question.
   may not open the working page (a facilitator who does not assess, for
   instance), the link goes to where the work shows instead.
 - **Facilitator:** sessions today and this week, registers not taken, their
-  cohorts with attendance, workbooks waiting for feedback, learners held up or
+  cohorts with attendance, workbooks waiting for feedback, learners at risk or
   absent twice running, sittings and inductions coming up. **What it depends
-  on:** the facilitator named on each class session; without that, every
-  running cohort is shown.
+  on:** the facilitator named on the cohort, on its class sessions, or on its
+  programme. Since 3 December 2026 a facilitator named on none sees none, and
+  is told so; before then every running cohort was shown.
+- **Learners at risk, and material not released** (3 December 2026): a learner
+  waiting at a step because the earlier work is not finished is the ordinary
+  course of a programme and is not listed. A learner who missed a step that
+  has since closed, or was absent from the last two class sessions, is listed
+  as at risk. A learner who has done everything asked and is waiting only for
+  material nobody has released goes under **Needs you today** as "Learners
+  waiting for material to be released", opening the cohort's calendar where it
+  is released. **What it depends on:** releases planned on the cohort's
+  calendar; a step released by date opens on its own on that date.
+- **Working in one role** (3 December 2026): a person with several roles
+  selects a role badge, or opens a role's introduction and selects **Work as**,
+  to see the platform as that role alone: its own dashboard, its own cohorts,
+  its own menu. **All assigned roles** returns to the lot; signing out does too.
 - **Assessor:** summatives and workbooks waiting, oldest first; decisions a
   moderator referred back; reassessments; sittings in the next six weeks.
 - **Moderator:** the moderation sample, FISA papers being written or with
@@ -1371,9 +1385,12 @@ Three roles a provider gives on the person's page, like any other.
   has been checked.
 - **How this works:** under most headings, a folded list of the steps that
   part of the page involves.
-- **On this page:** long pages (a cohort, a person, a FISA instrument,
-  readiness, records, enrolment notifications, a qualification) list their
-  sections in a bar that stays at the top while scrolling.
+- **On this page** (changed 3 December 2026): on a wide screen, every page
+  with more than one section lists its sections down the left margin, with
+  the one being read marked. On a narrower screen, long pages (a cohort, a
+  person, a FISA instrument, readiness, records, enrolment notifications, a
+  qualification, Home) show the list as one drop-down line that stays at the
+  top while scrolling.
 
 ## 7a. Enrolling a list into a cohort (18 November 2026)
 
@@ -1414,7 +1431,7 @@ Three roles a provider gives on the person's page, like any other.
     work waiting for assessors, moderators and workplace coaches.
   - **Facilitator:** take today's classes; mark the registers; check workbooks
     handed in (left to the assessor's round where the facilitator also
-    assesses); follow up learners held up or absent.
+    assesses); follow up learners at risk or absent.
   - **Assessor:** act on work moderation referred back; assess summatives;
     mark workbooks; arrange oral reassessments.
   - **Moderator:** moderate the sampled decisions; moderate assessment papers;

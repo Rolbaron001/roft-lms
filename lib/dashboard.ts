@@ -21,7 +21,7 @@ import { cohortCourseIds } from "./schedule";
 import { cohortAttendance } from "./scheduling";
 import { classroomSettingsWithin, joinHref } from "./classroom";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
-import { blockedLearners } from "./spine";
+import { blockedLearners, missedAClosedStep, waitingOnProvider } from "./spine";
 import { notificationDue } from "./statutory-notification";
 
 /**
@@ -36,7 +36,7 @@ import { notificationDue } from "./statutory-notification";
  * phrases stay in the catalogue and translate.
  */
 
-export type UrgentKey = "leisa" | "toAssess" | "appeals" | "registers" | "logbooks" | "toModerate";
+export type UrgentKey = "leisa" | "release" | "toAssess" | "appeals" | "registers" | "logbooks" | "toModerate";
 
 export type AdminDashboard = {
   urgent: { key: UrgentKey; count: number; href: string; on: string | null; tone: "danger" | "warning" | "plain" }[];
@@ -56,7 +56,7 @@ export type AdminDashboard = {
     missingStep: CohortStepKey | null;
   }[];
   setup: { id: string; name: string; startDate: string; learners: number; next: CohortStepKey; step: number }[];
-  atRisk: { userId: string; name: string; cohortId: string; cohortName: string; reason: "blocked" | "absent"; detail: string }[];
+  atRisk: { userId: string; name: string; cohortId: string; cohortName: string; reason: "closed" | "absent"; detail: string }[];
   /** `join`: the outside link or the LMS classroom (D41), or null for a session in a venue. */
   today: { sessionId: string; cohortId: string; cohortName: string; title: string | null; kind: string; sequence: number | null; startTime: string | null; join: { href: string; external: boolean } | null }[];
   due: { date: string; kind: "leisaTarget" | "leisa" | "summative"; cohortId: string; cohortName: string; count: number; overdue: boolean }[];
@@ -152,20 +152,28 @@ export async function adminDashboard(
     return { upcoming, past, marks, courses, classroom };
   });
 
-  // ---- Learners held up: stuck at a step, or absent from the last two sessions.
+  // ---- Learners at risk: missed a step that has closed, or absent from the
+  // last two sessions. A learner waiting at a step because the earlier work is
+  // not finished is the ordinary course of a programme and is not listed; one
+  // waiting for material nobody has released is the provider's problem, and
+  // goes under "Needs you today" as a release (Roland, 3 December 2026).
   const atRisk: AdminDashboard["atRisk"] = [];
   const heldUpBy = new Map<string, number>();
+  const unreleased: { cohortId: string; learners: Set<string> }[] = [];
   for (const row of runningRows) {
     const mine = new Set(membersOf(row.id));
     const blocked = (await Promise.all((sessionData.courses.get(row.id) ?? []).map((courseId) => blockedLearners(session, courseId))))
       .flat()
       .filter((learner) => mine.has(learner.userId));
     const seen = new Set<string>();
+    const waiting = new Set<string>();
     for (const learner of blocked) {
-      if (seen.has(learner.userId)) continue;
+      if (waitingOnProvider(learner)) waiting.add(learner.userId);
+      if (seen.has(learner.userId) || !missedAClosedStep(learner)) continue;
       seen.add(learner.userId);
-      atRisk.push({ userId: learner.userId, name: `${learner.firstName} ${learner.lastName}`, cohortId: row.id, cohortName: row.name, reason: "blocked", detail: learner.stepTitle });
+      atRisk.push({ userId: learner.userId, name: `${learner.firstName} ${learner.lastName}`, cohortId: row.id, cohortName: row.name, reason: "closed", detail: learner.stepTitle });
     }
+    if (waiting.size) unreleased.push({ cohortId: row.id, learners: waiting });
     const held = sessionData.past.filter((one) => one.cohortId === row.id && sessionData.marks.some((mark) => mark.sessionId === one.id)).slice(0, 2);
     if (held.length === 2) {
       for (const userId of mine) {
@@ -321,6 +329,13 @@ export async function adminDashboard(
         ? `/cohorts/${leisaCohorts[0]}/learners#leisa`
         : `/statutory/notify#${leisa.some((row) => row.state === "overdue") ? "overdue" : "soon"}`;
     urgent.push({ key: "leisa", count: leisa.length, href, on: leisaFirst, tone: leisa.some((row) => row.state !== "in_hand") ? "danger" : "warning" });
+  }
+  // Learners who have done what was asked and are waiting for material to be
+  // released: the cohort's plan is where it is released.
+  if (unreleased.length) {
+    const waitingCount = unreleased.reduce((sum, one) => sum + one.learners.size, 0);
+    const href = unreleased.length === 1 ? `/cohorts/${unreleased[0].cohortId}/plan` : "/cohorts";
+    urgent.push({ key: "release", count: waitingCount, href, on: null, tone: "danger" });
   }
   if (unacknowledged.length) {
     const href = unacknowledged.length === 1 ? `/appeals/${unacknowledged[0].id}` : "/appeals";

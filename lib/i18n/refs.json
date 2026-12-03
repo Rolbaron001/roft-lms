@@ -7400,5 +7400,13 @@
   "staff.forWhole": 7399,
   "staff.forUnit": 7400,
   "staff.unitLine": 7401,
-  "staff.unitLineLink": 7402
+  "staff.unitLineLink": 7402,
+  "dash.openMany.release": 7403,
+  "dash.urgent.release.one": 7404,
+  "dash.urgent.release.many": 7405,
+  "dash.urgent.release.on": 7406,
+  "dash.urgent.release.note": 7407,
+  "dash.why.closed": 7408,
+  "intro.workAs": 7409,
+  "rd.missed": 7410
 }

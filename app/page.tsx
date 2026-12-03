@@ -19,7 +19,7 @@ import { RoleDashboardView } from "./role-dashboard";
 import { chooseRoleAction } from "./role-actions";
 import { RoleIntro } from "./role-intro";
 import { accessEndsFor, isGuest, qualificationsOpenToGuests } from "@/lib/guest";
-import { introsFor } from "@/lib/role-intros";
+import { introFor, introsFor } from "@/lib/role-intros";
 import { displayRoles, roleLabelKey } from "@/lib/roles";
 import { combineDashboards, type RoleDashboard } from "@/lib/dashboard-kit";
 import { adminRound, roundFromDashboard, type DailyRound } from "@/lib/daily-round";
@@ -266,7 +266,16 @@ export default async function HomePage() {
       </div>
 
       {/* Who you are here and what you can do (Heidi, 13 November 2026). */}
-      <RoleIntro intros={introsFor(displayRoles(session.roles, combined), combined)} permissions={session.permissions} t={t} />
+      <RoleIntro
+        intros={introsFor(displayRoles(session.roles, combined), combined)}
+        permissions={session.permissions}
+        t={t}
+        switchTo={
+          held.length > 1 && !session.viewAs && !session.actingRole
+            ? Object.fromEntries(held.map((role) => [introFor(role, combined), role]))
+            : undefined
+        }
+      />
 
       {/* What the day's routine is, what is done, and the one next thing (D77). */}
       <DailyRoundGuide rounds={rounds} />

@@ -30,7 +30,7 @@ import { capabilityCoverage, headlineNumbers, overdueTraining, teamStatus } from
 import { cohortCourseIds } from "./schedule";
 import { cohortAttendance } from "./scheduling";
 import type { AuthenticatedSession } from "./session";
-import { blockedLearners, stepsForLearner } from "./spine";
+import { blockedLearners, missedAClosedStep, stepsForLearner, waitingOnProvider } from "./spine";
 import { cohortLeisa, notificationDue } from "./statutory-notification";
 import { myLogbooks } from "./workplace";
 import { coursesOf } from "./programme-staff";
@@ -98,12 +98,18 @@ function sessionName(t: Translate, row: { title: string | null; kind: string; se
   return row.sequence ? `${kind} ${row.sequence}` : kind;
 }
 
-/** Learners held up at a step, or absent from their cohort's last two sessions. */
+/**
+ * Learners who missed a step that has closed, or were absent from their
+ * cohort's last two sessions; and, as "release", learners who have done the
+ * earlier work and wait for material not yet released, which is the
+ * provider's to act on (Roland, 3 December 2026). Waiting because earlier work
+ * is unfinished is the ordinary course of a programme and is not returned.
+ */
 async function learnersAtRisk(
   session: AuthenticatedSession,
   rows: { id: string; name: string; courseId: string | null; qualificationId: string | null }[],
   today: string,
-): Promise<{ userId: string; name: string; cohortId: string; cohortName: string; reason: "blocked" | "absent"; detail: string }[]> {
+): Promise<{ userId: string; name: string; cohortId: string; cohortName: string; reason: "closed" | "release" | "absent"; detail: string }[]> {
   if (rows.length === 0) return [];
   const data = await withTenant(session.organisationId, async (tx) => {
     const ids = rows.map((row) => row.id);
@@ -136,8 +142,10 @@ async function learnersAtRisk(
     const blocked = (await Promise.all((data.courses.get(row.id) ?? []).map((courseId) => blockedLearners(session, courseId)))).flat();
     for (const learner of blocked) {
       if (!memberIds.has(learner.userId) || seen.has(learner.userId)) continue;
+      const reason = missedAClosedStep(learner) ? "closed" : waitingOnProvider(learner) ? "release" : null;
+      if (!reason) continue;
       seen.add(learner.userId);
-      out.push({ userId: learner.userId, name: fullName(learner), cohortId: row.id, cohortName: row.name, reason: "blocked", detail: learner.stepTitle });
+      out.push({ userId: learner.userId, name: fullName(learner), cohortId: row.id, cohortName: row.name, reason, detail: learner.stepTitle });
     }
     const held = data.past.filter((one) => one.cohortId === row.id && data.marks.some((mark) => mark.sessionId === one.id)).slice(0, 2);
     if (held.length === 2) {
@@ -166,7 +174,9 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
   const all = (await listCohorts(session)).filter((row) => row.status !== "cancelled" && row.status !== "finished");
   const running = all.filter((row) => row.startDate <= today && (!row.endDate || row.endDate >= today));
   // The cohorts this facilitator is facilitator of, takes sessions for, or
-  // whose programme names them (job sheet D27); all running ones if none.
+  // whose programme names them (job sheet D27). Only those: a facilitator
+  // named on none sees none (Roland, 3 December 2026: "It should show only
+  // those Cohorts to which the Facilitator has been assigned").
   const sessionsTaken = await withTenant(session.organisationId, (tx) =>
     tx.selectDistinct({ cohortId: cohortSessions.cohortId }).from(cohortSessions).where(eq(cohortSessions.facilitatorId, session.userId)),
   );
@@ -183,7 +193,7 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
     sessionsTaken.some((one) => one.cohortId === row.id) ||
     facilitatorOf.some((one) => one.id === row.id) ||
     (courseLists.get(row.id) ?? []).some((courseId) => namedOn.has(courseId));
-  const scope = all.some(isTheirs) ? all.filter(isTheirs) : running;
+  const scope = all.filter(isTheirs);
   const ids = scope.map((row) => row.id);
   const nameOf = (cohortId: string) => scope.find((row) => row.id === cohortId)?.name ?? "";
 
@@ -230,7 +240,10 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
   };
   const sessionHref = (row: { id: string; cohortId: string }) => `/cohorts/${row.cohortId}/sessions/${row.id}`;
   const todays = data.upcoming.filter((row) => row.date === today);
-  const risk = await learnersAtRisk(session, scope.filter((row) => running.includes(row)), today);
+  const found = await learnersAtRisk(session, scope.filter((row) => running.includes(row)), today);
+  const risk = found.filter((row) => row.reason !== "release");
+  const unreleased = found.filter((row) => row.reason === "release");
+  const unreleasedCohorts = [...new Set(unreleased.map((row) => row.cohortId))];
 
   const cohortRows: DashRow[] = [];
   // Attendance for every cohort is the slow part, and no tile counts it.
@@ -252,6 +265,7 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
   const tiles: DashTile[] = [];
   if (todays.length) tiles.push(tile("sessionsToday", todays.length, [t("rd.f.sessionToday"), t("rd.f.sessionsToday")], todays.map((row) => `${row.startTime ?? ""} ${sessionName(t, row)}`.trim()).join("; "), [t("rd.openOne"), t("rd.f.openSessions")], sessionHref(todays[0]), "warning"));
   if (data.unmarked.length) tiles.push(tile("registers", data.unmarked.length, [t("dash.urgent.registers.one"), t("dash.urgent.registers.many")], t("dash.urgent.registers.on", { date: day(data.unmarked[0].date) }), [t("rd.openOne"), t("dash.openMany.registers")], sessionHref(data.unmarked[0]), "danger"));
+  if (unreleased.length) tiles.push(tile("release", unreleased.length, [t("dash.urgent.release.one"), t("dash.urgent.release.many")], t("dash.urgent.release.note"), [t("dash.openMany.release"), t("dash.openMany.release")], unreleasedCohorts.length === 1 ? `/cohorts/${unreleasedCohorts[0]}/plan` : "/cohorts", "danger"));
   // Someone who also assesses has the workbooks on their assessor's list.
   const marksToo = can(session, "assessment:assess");
   if (data.waiting.length && !marksToo) tiles.push(tile("workbooks", data.waiting.length, [t("rd.f.workbook"), t("rd.f.workbooks")], oldest(t, data.waiting[0].submittedAt, now), [t("rd.openOne"), t("rd.f.openWorkbooks")], data.waiting.length === 1 ? markHref(data.waiting[0].id, data.waiting[0].userId) : "#workbooks", "warning"));
@@ -305,8 +319,8 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
         empty: t("dash.riskNone"),
         rows: risk.map((row) => ({
           primary: row.name,
-          secondary: row.reason === "blocked" ? t("dash.why.blocked", { step: row.detail }) : t("dash.why.absent", { dates: row.detail.split(",").map((date) => day(date, { short: true })).join(", ") }),
-          right: row.reason === "blocked" ? t("rd.heldUp") : t("rd.absent"),
+          secondary: row.reason === "closed" ? t("dash.why.closed", { step: row.detail }) : t("dash.why.absent", { dates: row.detail.split(",").map((date) => day(date, { short: true })).join(", ") }),
+          right: row.reason === "closed" ? t("rd.missed") : t("rd.absent"),
           tone: row.reason === "absent" ? "danger" : "warning",
           href: can(session, "user:read") ? `/people/${row.userId}` : `/cohorts/${row.cohortId}/results#attendance`,
         })),

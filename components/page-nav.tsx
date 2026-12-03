@@ -27,7 +27,7 @@ export function PageNav({
   label,
   attribute = "data-page-section",
   ariaLabel,
-  embedded = false,
+  auto = false,
 }: {
   /** The heading above the list. */
   label?: string;
@@ -35,20 +35,42 @@ export function PageNav({
   attribute?: string;
   ariaLabel?: string;
   /**
-   * Inside another floating bar (a process guide such as the cohort's), which
-   * already floats; this one then only lists the sections.
+   * The one every page gets from the page frame (Roland, 3 December 2026:
+   * "Have a look if the sidebar can't carry through to all pages"). It stands
+   * aside where the page has its own list, lists the page's headings where
+   * nothing is marked, and shows only in the wide margin: on a narrow screen
+   * a page that did not ask for a list does not get a bar added to it.
    */
-  embedded?: boolean;
+  auto?: boolean;
 }) {
   const t = useT();
   const [sections, setSections] = useState<{ id: string; label: string }[]>([]);
   const [here, setHere] = useState<string | null>(null);
 
   useEffect(() => {
-    function mark() {
-      const nodes = Array.from(
-        document.querySelectorAll<HTMLElement>(`[${attribute}]`),
+    function discover(): HTMLElement[] {
+      if (!auto) return Array.from(document.querySelectorAll<HTMLElement>(`[${attribute}]`));
+      if (document.querySelector('nav[data-page-nav="own"]')) return [];
+      const marked = Array.from(document.querySelectorAll<HTMLElement>("main [data-page-section][id]"));
+      if (marked.length >= 2) return marked;
+      const headings = Array.from(document.querySelectorAll<HTMLElement>("main h2")).filter(
+        (heading) => heading.offsetParent !== null && heading.textContent?.trim() && !heading.closest("nav, dialog, [role=dialog]"),
       );
+      headings.forEach((heading, index) => {
+        if (!heading.id) heading.id = `section-${index + 1}`;
+        heading.style.scrollMarginTop = "6rem";
+      });
+      return headings;
+    }
+
+    function labelOf(node: HTMLElement): string {
+      const named = node.getAttribute(auto ? "data-page-section" : attribute);
+      const text = named ?? node.textContent?.trim() ?? node.id;
+      return text.length > 60 ? `${text.slice(0, 57)}...` : text;
+    }
+
+    function mark() {
+      const nodes = discover();
 
       /*
        * Read on the same pass rather than in a second effect: the sections are
@@ -61,7 +83,7 @@ export function PageNav({
        */
       const found = nodes.map((node) => ({
         id: node.id,
-        label: node.getAttribute(attribute) ?? node.id,
+        label: labelOf(node),
       }));
 
       setSections((current) =>
@@ -91,68 +113,82 @@ export function PageNav({
      * for a frame that was never drawn. A timer fires either way, throttled at
      * worst, and the list is not animation.
      */
-    const first = setTimeout(mark, 0);
+    // The page frame's own list looks a moment later, once a page's own list has drawn.
+    const first = setTimeout(mark, auto ? 60 : 0);
+    // A second look, for sections that arrive after the first paint.
+    const second = setTimeout(mark, 800);
     window.addEventListener("scroll", mark, { passive: true });
     window.addEventListener("resize", mark, { passive: true });
 
     return () => {
       clearTimeout(first);
+      clearTimeout(second);
       window.removeEventListener("scroll", mark);
       window.removeEventListener("resize", mark);
     };
-  }, [attribute]);
+  }, [attribute, auto]);
 
   // One section is not a menu. Nothing is gained by listing it.
   if (sections.length < 2) return null;
 
+  /*
+   * Roland, 3 December 2026: the row of names "is messy. It takes up too much
+   * space. Make it a drop-down menu, even a left-hand sidebar". So: a list
+   * down the left margin where the screen is wide enough to have one beside
+   * the page, and a single drop-down line everywhere else. The row of names
+   * is gone at every width.
+   */
+  const dropDown = (
+    <div className="flex items-center gap-2">
+      <span className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+        {label ?? t("pageNav.label")}
+      </span>
+      <select
+        aria-label={ariaLabel ?? t("pageNav.label")}
+        value={here ?? ""}
+        onChange={(event) => {
+          window.location.hash = event.target.value;
+        }}
+        className="min-w-0 max-w-md flex-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm"
+      >
+        {sections.map((section) => (
+          <option key={section.id} value={section.id}>
+            {section.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
   return (
-    <nav
-      aria-label={ariaLabel ?? t("pageNav.label")}
-      /*
-       * Sticky rather than fixed. Fixed would float over the page from the
-       * first pixel and cover the heading somebody just arrived at; sticky
-       * sits where it was written and only takes over once it would otherwise
-       * scroll away.
-       *
-       * The negative margin and the matching padding let the backdrop run to
-       * the full width of the column while the list stays aligned with the
-       * text beneath it.
-       */
-      className={
-        embedded
-          ? "mt-1.5 border-t border-[var(--border)] pt-1.5"
-          : "sticky top-0 z-30 -mx-4 mb-6 border-b border-[var(--border)] bg-[var(--background)]/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-[var(--background)]/80"
-      }
-    >
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-        <span className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-          {label ?? t("pageNav.label")}
-        </span>
-        {/* One line on a phone: the list as a drop-down (19 October 2026). */}
-        <select
+    <>
+      {auto ? null : (
+        <nav
+          data-page-nav="own"
           aria-label={ariaLabel ?? t("pageNav.label")}
-          value={here ?? ""}
-          onChange={(event) => {
-            window.location.hash = event.target.value;
-          }}
-          className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm md:hidden"
+          className="sticky top-0 z-30 -mx-4 mb-6 border-b border-[var(--border)] bg-[var(--background)]/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-[var(--background)]/80 min-[1440px]:hidden"
         >
-          {sections.map((section) => (
-            <option key={section.id} value={section.id}>
-              {section.label}
-            </option>
-          ))}
-        </select>
-        <ul className="hidden flex-wrap gap-x-1 gap-y-1.5 text-sm md:flex">
+          {dropDown}
+        </nav>
+      )}
+      {/* The page column is 64rem wide and centred; the list sits in the margin to its left. */}
+      <nav
+        data-page-nav={auto ? "auto" : "own"}
+        aria-label={ariaLabel ?? t("pageNav.label")}
+        className="fixed top-24 z-30 hidden max-h-[calc(100vh-8rem)] w-48 overflow-y-auto min-[1440px]:block"
+        style={{ left: "max(0.5rem, calc((100vw - 64rem) / 2 - 12.5rem))" }}
+      >
+        <p className="mb-2 px-2.5 text-xs font-medium uppercase tracking-wide text-[var(--muted)]">{label ?? t("pageNav.label")}</p>
+        <ul className="space-y-0.5 border-l border-[var(--border)] text-sm">
           {sections.map((section) => (
             <li key={section.id}>
               <a
                 href={`#${section.id}`}
                 aria-current={here === section.id ? "true" : undefined}
-                className={`inline-block rounded-md px-2.5 py-1 ${
+                className={`-ml-px block border-l-2 px-2.5 py-1 leading-snug ${
                   here === section.id
-                    ? "bg-[var(--brand-primary)] font-medium text-white"
-                    : "text-[var(--foreground)] hover:bg-[var(--border)]/40"
+                    ? "border-[var(--brand-primary)] font-medium text-[var(--brand-primary)]"
+                    : "border-transparent text-[var(--foreground)] hover:border-[var(--border)] hover:text-[var(--brand-primary)]"
                 }`}
               >
                 {section.label}
@@ -160,7 +196,7 @@ export function PageNav({
             </li>
           ))}
         </ul>
-      </div>
-    </nav>
+      </nav>
+    </>
   );
 }

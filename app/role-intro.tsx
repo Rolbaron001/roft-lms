@@ -2,6 +2,7 @@ import Link from "next/link";
 import { maybe, type Translate } from "@/lib/i18n";
 import type { Permission } from "@/lib/rbac";
 import { itemsFor, type IntroKey } from "@/lib/role-intros";
+import { chooseRoleAction } from "./role-actions";
 
 /**
  * The introduction at the top of Home (Heidi, 13 November 2026; job sheet
@@ -9,13 +10,38 @@ import { itemsFor, type IntroKey } from "@/lib/role-intros";
  * item a link. One role, or working in one: that role's, open. Several: each
  * role's, folded, so the page still starts with the work.
  */
-export function RoleIntro({ intros, permissions, t }: { intros: IntroKey[]; permissions: readonly Permission[]; t: Translate }) {
+export function RoleIntro({
+  intros,
+  permissions,
+  t,
+  switchTo,
+}: {
+  intros: IntroKey[];
+  permissions: readonly Permission[];
+  t: Translate;
+  /**
+   * The role each folded introduction can switch to. Roland, 3 December
+   * 2026, opened the Facilitator's introduction expecting the page to become
+   * the Facilitator's; it did not, because only the badges switch. Each
+   * introduction now offers the switch itself.
+   */
+  switchTo?: Partial<Record<IntroKey, string>>;
+}) {
   if (intros.length === 0) return null;
 
   const body = (key: IntroKey) => {
     const items = itemsFor(key, permissions);
+    const role = switchTo?.[key];
     return (
       <div className="space-y-3">
+        {role ? (
+          <form action={chooseRoleAction}>
+            <input type="hidden" name="role" value={role} />
+            <button type="submit" className="rounded-md px-3 py-1.5 text-sm font-semibold text-white" style={{ background: "var(--brand-primary)" }}>
+              {t("intro.workAs", { role: t(`intro.${key}.title`) })}
+            </button>
+          </form>
+        ) : null}
         <p className="text-sm leading-relaxed">{t(`intro.${key}.welcome`)}</p>
         {items.length ? (
           <div>
