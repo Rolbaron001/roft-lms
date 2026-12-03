@@ -66,40 +66,75 @@ async function findTemplate(tx: TenantDatabase, programme: { qualificationId: st
   return row ?? null;
 }
 
+/** Stores the template for one programme, replacing any earlier one. */
+async function storeTemplate(
+  tx: TenantDatabase,
+  session: AuthenticatedSession,
+  programme: { qualificationId: string | null; courseId: string | null },
+  parsed: ParsedRollout,
+  filename: string,
+  from: Record<string, string>,
+): Promise<{ gaps: string[] }> {
+  if (!programme.qualificationId && !programme.courseId) throw new Error("This cohort has no programme to keep a template for.");
+  const content = contentOf(parsed);
+  const gaps = templateGaps(content);
+  const match = programme.qualificationId
+    ? eq(rolloutTemplates.qualificationId, programme.qualificationId)
+    : eq(rolloutTemplates.courseId, programme.courseId!);
+  await tx.delete(rolloutTemplates).where(and(eq(rolloutTemplates.organisationId, session.organisationId), match));
+  const [saved] = await tx
+    .insert(rolloutTemplates)
+    .values({
+      organisationId: session.organisationId,
+      qualificationId: programme.qualificationId,
+      courseId: programme.qualificationId ? null : programme.courseId,
+      filename: filename.slice(0, 300),
+      content,
+      gaps,
+      createdById: session.userId,
+    })
+    .returning({ id: rolloutTemplates.id });
+  await recordAudit(tx, {
+    organisationId: session.organisationId,
+    actorId: session.userId,
+    action: "rollout_template.saved",
+    entityType: "rollout_template",
+    entityId: saved.id,
+    after: { ...from, filename, classes: content.rows.length, gaps: gaps.length },
+  });
+  return { gaps };
+}
+
 /** Keeps a roll-out read on this cohort as its programme's template, replacing any earlier one. */
 export async function saveTemplateFromCohort(session: AuthenticatedSession, cohortId: string, parsed: ParsedRollout, filename: string): Promise<{ gaps: string[] }> {
   assertSessionCan(session, "enrolment:manage");
-  const content = contentOf(parsed);
-  const gaps = templateGaps(content);
-  await withTenant(session.organisationId, async (tx) => {
-    const programme = await programmeOf(tx, cohortId);
-    if (!programme.qualificationId && !programme.courseId) throw new Error("This cohort has no programme to keep a template for.");
-    const match = programme.qualificationId
-      ? eq(rolloutTemplates.qualificationId, programme.qualificationId)
-      : eq(rolloutTemplates.courseId, programme.courseId!);
-    await tx.delete(rolloutTemplates).where(and(eq(rolloutTemplates.organisationId, session.organisationId), match));
-    const [saved] = await tx
-      .insert(rolloutTemplates)
-      .values({
-        organisationId: session.organisationId,
-        qualificationId: programme.qualificationId,
-        courseId: programme.qualificationId ? null : programme.courseId,
-        filename: filename.slice(0, 300),
-        content,
-        gaps,
-        createdById: session.userId,
-      })
-      .returning({ id: rolloutTemplates.id });
-    await recordAudit(tx, {
-      organisationId: session.organisationId,
-      actorId: session.userId,
-      action: "rollout_template.saved",
-      entityType: "rollout_template",
-      entityId: saved.id,
-      after: { cohortId, filename, classes: content.rows.length, gaps: gaps.length },
-    });
+  return withTenant(session.organisationId, async (tx) =>
+    storeTemplate(tx, session, await programmeOf(tx, cohortId), parsed, filename, { cohortId }),
+  );
+}
+
+/**
+ * Keeps a roll-out schedule as the qualification's template, uploaded on the
+ * qualification itself (Roland, 3 December 2026: "uploaded with the
+ * qualification"). Whoever builds qualifications or runs cohorts may.
+ */
+export async function saveTemplateForQualification(session: AuthenticatedSession, qualificationId: string, parsed: ParsedRollout, filename: string): Promise<{ gaps: string[] }> {
+  if (!session.permissions.includes("qualification:manage")) assertSessionCan(session, "enrolment:manage");
+  return withTenant(session.organisationId, async (tx) => {
+    const [found] = await tx.select({ id: qualifications.id }).from(qualifications).where(eq(qualifications.id, qualificationId));
+    if (!found) throw new Error("No such qualification.");
+    return storeTemplate(tx, session, { qualificationId, courseId: null }, parsed, filename, { qualificationId });
   });
-  return { gaps };
+}
+
+/** The qualification's template, if it has one. */
+export async function templateForQualification(session: AuthenticatedSession, qualificationId: string): Promise<RolloutTemplate | null> {
+  return withTenant(session.organisationId, async (tx) => {
+    const row = await findTemplate(tx, { qualificationId, courseId: null });
+    if (!row) return null;
+    const content = row.content as RolloutContent;
+    return { id: row.id, programme: "", filename: row.filename, firstDate: anchorOf(content), classes: content.rows.length, gaps: row.gaps, createdAt: row.createdAt };
+  });
 }
 
 /** The template this cohort's programme has, if any. */

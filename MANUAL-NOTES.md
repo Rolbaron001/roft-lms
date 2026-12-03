@@ -486,6 +486,12 @@ person going through it question by question.
   programme's template** when reading it, and it is kept against the
   programme (the qualification the cohort walks, or its course). Reading
   another schedule for the same programme replaces it.
+- **Or upload it on the qualification** (3 December 2026): the qualification's
+  **Build** tab has **Roll-out template**. Choose the spreadsheet, **Check the
+  spreadsheet** (classes, workbooks and summative sittings read, and what it
+  lacks), then **Keep as the template**. Anyone who builds qualifications or
+  runs cohorts may. It is the same template a cohort's upload keeps: the
+  later one replaces the earlier.
 - **Drafting the next cohort from it:** on a later cohort of the same
   programme, **Draft from the template** moves every date by as many days as
   the start dates differ. A date on a public holiday (the provider's holiday

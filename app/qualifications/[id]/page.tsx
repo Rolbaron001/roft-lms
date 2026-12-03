@@ -34,6 +34,8 @@ import { capturableDocuments } from "@/lib/capture-from-documents";
 import { deliveryReadiness } from "@/lib/delivery-readiness";
 import { CaptureList } from "./capture/capture-list";
 import { RemoveQualification } from "./remove-qualification";
+import { RolloutTemplateForm } from "./rollout-template-form";
+import { templateForQualification } from "@/lib/rollout-templates";
 import { ImportNotice } from "@/components/import-notice";
 import { connectionsFor } from "@/lib/drive";
 
@@ -124,6 +126,8 @@ export default async function QualificationPage({
    * counting queries, and a facilitator has no use for them.
    */
   const removal = canManage ? await said(await qualificationUsage(session, id)) : null;
+  // The roll-out schedule this qualification's cohorts are drafted from (D95).
+  const rolloutTemplate = canManage ? await templateForQualification(session, id).catch(() => null) : null;
 
   /*
    * How many of this qualification's papers a learner can actually answer.
@@ -526,6 +530,28 @@ export default async function QualificationPage({
                     }))}
                     units={uploadTargets?.units ?? []}
                     modules={uploadTargets?.modules ?? []}
+                  />
+                </Card>
+              </div>
+
+              {/* The roll-out schedule its cohorts are drafted from (D95). */}
+              <div id="rollout-template" className="mt-4 scroll-mt-24">
+                <Card>
+                  <p className="text-sm font-medium">{t("qualTemplate.title")}</p>
+                  <p className="mb-3 mt-1 max-w-3xl text-sm text-[var(--muted)]">{t("qualTemplate.intro")}</p>
+                  <RolloutTemplateForm
+                    qualificationId={id}
+                    current={
+                      rolloutTemplate
+                        ? {
+                            filename: rolloutTemplate.filename,
+                            firstDate: rolloutTemplate.firstDate,
+                            classes: rolloutTemplate.classes,
+                            gaps: rolloutTemplate.gaps,
+                            saved: day(rolloutTemplate.createdAt),
+                          }
+                        : null
+                    }
                   />
                 </Card>
               </div>

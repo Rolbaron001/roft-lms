@@ -45,7 +45,7 @@ import {
 import { autoPlan, cohortPlan, setStepDates } from "@/lib/cohort-plan";
 import { cohortJourney } from "@/lib/cohort-journey";
 import { learnerCalendar } from "@/lib/learner-calendar";
-import { draftFromTemplate, saveTemplateFromCohort, templateForCohort } from "@/lib/rollout-templates";
+import { draftFromTemplate, saveTemplateForQualification, saveTemplateFromCohort, templateForCohort, templateForQualification } from "@/lib/rollout-templates";
 import { scheduleSession, sessionChoices } from "@/lib/scheduling";
 import { addAssessmentItem, createAssessment, publishAssessment } from "@/lib/assessment";
 import { permissionsFor, type Role } from "@/lib/rbac";
@@ -792,6 +792,35 @@ describe("a study unit released through its cohort (Heidi, 5 October 2026)", () 
     const elsewhere = await createCohort(admin, { courseId: other.courseId, name: `No template ${suffix()}`, startDate: "2026-03-03" });
     expect(await templateForCohort(admin, elsewhere.id)).toBeNull();
     await expect(draftFromTemplate(admin, elsewhere.id)).rejects.toThrow(/no roll-out template/);
+  });
+
+  it("keeps a template uploaded on the qualification, and drafts the qualification's cohorts from it (D95)", async () => {
+    const built = await buildCourse();
+    const qualificationId = await withTenant(organisationId, async (tx) => {
+      const [qualification] = await tx.insert(qualifications).values({ organisationId, title: `Template Qual ${suffix()}` }).returning({ id: qualifications.id });
+      const [unit] = await tx.insert(studyUnits).values({ organisationId, qualificationId: qualification.id, code: "SU1", title: "Unit 1", sortOrder: 0 }).returning({ id: studyUnits.id });
+      await tx.update(courses).set({ studyUnitId: unit.id }).where(eq(courses.id, built.courseId));
+      return qualification.id;
+    });
+    const parsed = {
+      rows: [{ date: "2026-02-03", startTime: "09:00", endTime: "12:00", kind: "lecture" as const, title: "Study Unit 1" }],
+      handouts: new Map([["SU1 WB1", "2026-02-03"]]),
+      submissions: new Map<string, string>(),
+      unitStarts: new Map([[1, "2026-02-03"]]),
+      summatives: new Map<number, { opens: string; due: string }>(),
+      unused: [],
+    };
+
+    // A learner may not keep one.
+    await expect(saveTemplateForQualification(learner, qualificationId, parsed, "roll-out.xlsx")).rejects.toThrow();
+
+    const kept = await saveTemplateForQualification(admin, qualificationId, parsed, "roll-out.xlsx");
+    expect(kept.gaps.some((gap) => /No submission dates/.test(gap))).toBe(true);
+    expect((await templateForQualification(admin, qualificationId))?.classes).toBe(1);
+
+    const cohort = await createCohort(admin, { qualificationId, name: `Qual template intake ${suffix()}`, startDate: "2026-04-07" });
+    expect((await templateForCohort(admin, cohort.id))?.filename).toBe("roll-out.xlsx");
+    expect((await draftFromTemplate(admin, cohort.id)).rows.map((row) => row.date)).toEqual(["2026-04-07"]);
   });
 
   it("gives a learner their own calendar: classes, due dates and the external assessment (D94)", async () => {

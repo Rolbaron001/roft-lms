@@ -1132,6 +1132,8 @@ export const server = {
   "said.qualifications-id-remove-actions.107fe493": "Restored to the lists.",
   "said.qualifications-id-remove-actions.22dbf1fc": "That is not the title. Type it exactly as it appears above.",
   "said.qualifications-id-remove-actions.ab67e89e": "Retired. It is hidden from the lists; every record is kept.",
+  "said.qualifications-id-rollout-template-actions.90a88d9d": "Kept as this qualification's roll-out template, with {gapsCount} gaps named below. New cohorts can be drafted from it.",
+  "said.qualifications-id-rollout-template-actions.da25035e": "Kept as this qualification's roll-out template. New cohorts can be drafted from it.",
   "said.qualifications-id-verify.2babda33": "Verified and live. Learners can now be enrolled on its study units.",
   "said.qualifications-id-verify.79059306": "Withdrawn.",
   "said.qualifications-id-verify.87318598": "Nothing was made live. Correct these first:",
