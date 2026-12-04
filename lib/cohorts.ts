@@ -153,6 +153,51 @@ export async function rescheduleCohort(
 }
 
 /**
+ * Records the cohort's external assessment dates: when registration closes
+ * and when the EISA is sat, with a note ("Awaiting rewrite date"). The EISA
+ * step of the cohort counts its 90 days from the EISA date (job sheet D99),
+ * and the tracker shows both. A blank date clears it.
+ */
+export async function setEisaDates(
+  session: AuthenticatedSession,
+  cohortId: string,
+  input: { registrationCloses: string | null; eisaDate: string | null; note: string | null },
+) {
+  assertSessionCan(session, "enrolment:manage");
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  for (const value of [input.registrationCloses, input.eisaDate]) {
+    if (value && !iso.test(value)) throw new CohortError("Give each date as YYYY-MM-DD.", "invalid");
+  }
+  if (input.registrationCloses && input.eisaDate && input.registrationCloses > input.eisaDate) {
+    throw new CohortError("Registration closes before the EISA, not after it.", "invalid");
+  }
+  const note = input.note?.trim().slice(0, 500) || null;
+
+  return withTenant(session.organisationId, async (tx) => {
+    const [before] = await tx.select().from(cohorts).where(eq(cohorts.id, cohortId));
+    if (!before) throw new CohortError("No such cohort.", "not_found");
+    if (!inReach(await reachWithin(tx, session), { cohortId })) {
+      throw new CohortError("This is not one of the programmes you are assigned to.", "not_permitted");
+    }
+    const [after] = await tx
+      .update(cohorts)
+      .set({ eisaRegistrationDate: input.registrationCloses, eisaDate: input.eisaDate, eisaNote: note, updatedAt: new Date() })
+      .where(eq(cohorts.id, cohortId))
+      .returning();
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      action: "cohort.eisa_dates",
+      entityType: "cohort",
+      entityId: cohortId,
+      before: { eisaRegistrationDate: before.eisaRegistrationDate, eisaDate: before.eisaDate, eisaNote: before.eisaNote },
+      after: { eisaRegistrationDate: after.eisaRegistrationDate, eisaDate: after.eisaDate, eisaNote: after.eisaNote },
+    });
+    return after;
+  });
+}
+
+/**
  * Adds a learner to a cohort, and enrols them on its course.
  *
  * The two go together deliberately: a member with no enrolment is a name on a
@@ -464,6 +509,10 @@ export async function listCohorts(session: AuthenticatedSession) {
         courseId: cohorts.courseId,
         qualificationId: cohorts.qualificationId,
         releaseMode: cohorts.releaseMode,
+        // The finance record, for the Payments page (Heidi, 4 December 2026).
+        invoicedAt: cohorts.invoicedAt,
+        paymentReceivedAt: cohorts.paymentReceivedAt,
+        paymentReference: cohorts.paymentReference,
         // What the cohort walks: its course, or the whole qualification.
         courseTitle: sql<string>`coalesce(${courses.title}, ${qualifications.title})`,
       })

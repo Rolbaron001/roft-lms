@@ -39,6 +39,7 @@ import {
   getCohort,
   removeMember,
   rescheduleCohort,
+  setEisaDates,
   setSchedule,
   setStepReleased,
 } from "@/lib/cohorts";
@@ -711,7 +712,7 @@ describe("a study unit released through its cohort (Heidi, 5 October 2026)", () 
     const cohort = await createCohort(admin, { courseId, name: "Guided intake", startDate: "2026-01-05" });
 
     let journey = await cohortJourney(admin, cohort.id);
-    expect([journey.done.learners, journey.done.plan, journey.done.sessions, journey.done.payment]).toEqual([false, false, false, false]);
+    expect([journey.done.learners, journey.done.plan, journey.done.sessions, journey.done.induction]).toEqual([false, false, false, false]);
     expect(journey.next).toBe("learners");
 
     await addMember(admin, cohort.id, other.userId);
@@ -724,10 +725,27 @@ describe("a study unit released through its cohort (Heidi, 5 October 2026)", () 
     expect(journey.done.plan).toBe(true);
     expect(journey.next).toBe("sessions");
 
-    // Payment is recorded last of the setting up (D73, 1 December 2026).
-    await withTenant(organisationId, (tx) => tx.update(cohortsTable).set({ paymentReceivedAt: new Date() }).where(eq(cohortsTable.id, cohort.id)));
+    // The induction (D99): on the calendar, and every learner given access.
+    await scheduleSession(admin, { cohortId: cohort.id, kind: "induction", scheduledDate: "2026-01-05" });
     journey = await cohortJourney(admin, cohort.id);
-    expect(journey.done.payment).toBe(true);
+    expect(journey.done.sessions).toBe(true);
+    expect(journey.done.induction).toBe(false);
+    expect(journey.next).toBe("induction");
+    await withTenant(organisationId, (tx) => tx.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, other.userId)));
+    journey = await cohortJourney(admin, cohort.id);
+    expect(journey.done.induction).toBe(true);
+
+    // The EISA: put forward within its 90 days, done once sat.
+    const soon = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+    await setEisaDates(admin, cohort.id, { registrationCloses: null, eisaDate: soon, note: null });
+    journey = await cohortJourney(admin, cohort.id);
+    expect(journey.done.eisa).toBe(false);
+    expect(journey.next).toBe("eisa");
+    await setEisaDates(admin, cohort.id, { registrationCloses: null, eisaDate: "2026-01-30", note: "Sat" });
+    journey = await cohortJourney(admin, cohort.id);
+    expect(journey.done.eisa).toBe(true);
+    await expect(setEisaDates(admin, cohort.id, { registrationCloses: "2026-02-01", eisaDate: "2026-01-30", note: null })).rejects.toThrow(/before the EISA/);
+    await expect(setEisaDates(learner, cohort.id, { registrationCloses: null, eisaDate: null, note: null })).rejects.toThrow();
   });
 
   it("dates a workbook from the class session that hands it out (job sheet D17)", async () => {

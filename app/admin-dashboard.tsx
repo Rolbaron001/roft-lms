@@ -13,7 +13,14 @@ const WARNING = "text-amber-700 dark:text-amber-400";
 const TONE = { danger: "text-[var(--danger)]", warning: WARNING, plain: "text-[var(--foreground)]" } as const;
 
 const STEP_HREF = (id: string, step: string) =>
-  ({ payment: `/cohorts/${id}/payment`, learners: `/cohorts/${id}/learners`, plan: `/cohorts/${id}/plan`, sessions: `/cohorts/${id}/sessions`, run: `/cohorts/${id}/today` })[step] ?? `/cohorts/${id}`;
+  ({
+    learners: `/cohorts/${id}/learners`,
+    plan: `/cohorts/${id}/plan`,
+    sessions: `/cohorts/${id}/sessions`,
+    induction: `/cohorts/${id}/induction`,
+    run: `/cohorts/${id}/today`,
+    eisa: `/cohorts/${id}/eisa`,
+  })[step] ?? `/cohorts/${id}`;
 
 /**
  * The administrator's dashboard (job sheet D25), as designed on the canvas and

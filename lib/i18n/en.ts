@@ -198,6 +198,7 @@ export const en = {
   "nav./badges": "Badges",
   "nav./people": "People",
   "nav./tracker": "Tracker",
+  "nav./payments": "Payments",
   "nav./workplace": "Work experience",
   "nav./conduct": "Conduct",
   "nav./enrolment-form": "Enrolment form",

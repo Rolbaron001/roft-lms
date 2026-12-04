@@ -1421,32 +1421,41 @@ Three roles a provider gives on the person's page, like any other.
 - **Held with another role,** it still makes the person read-only. Give it
   on its own.
 
-## 6c. The steps of a cohort, and finding your way (8 October 2026; changed 2 December 2026)
+## 6c. The steps of a cohort, and finding your way (8 October 2026; changed 4 December 2026)
 
-- **Each step is its own page** (job sheet D74, 2 December 2026; order changed
-  3 December, D96): in two parts. **Plan delivery:** Learners, Calendar, Class
-  sessions. **Administer the programme:** Running it, Payment, Archive. The
-  cohort's own page is an overview with one line per step. Attendance and
-  results, and the cohort file, are linked beneath the steps on every page.
+- **Each step is its own page** (job sheet D74; order set by the learner's
+  life cycle, D99, 4 December 2026): in two parts. **Plan delivery:** Learners
+  (with the LEISA), Calendar, Class sessions, Induction. **Administer the
+  programme:** Running it, EISA, Archive. The cohort's own page is an overview
+  with one line per step. Attendance and results, and the cohort file, are
+  linked beneath the steps on every page.
+- **Induction** holds the induction sessions on the cohort's calendar and the
+  welcome that gives each learner access (a link to set a password). An
+  induction is a class session of the kind **Induction**; add it under Class
+  sessions, or let the roll-out upload make it.
 - **Running it is a state, not a step to finish** (D96): from the start date
   until the archive it shows as under way (↻). Its page lists every cohort
   running now, each a way into its day-to-day work.
-- **Payment comes after Running it** (D73, D96): a record of what the finance
-  people did, made when it arrives; nothing waits on it. Before the start date
-  the next-step line suggests recording it; once the cohort has started, it
-  points to Running it instead, and to the Archive once the cohort has ended.
+- **EISA** holds the cohort's external assessment dates (registration closes,
+  EISA date, a note), entered by the provider from the assessment quality
+  partner's letter, with links to the registration list and to readiness, and
+  the mock EISA sessions (class sessions of the kind **Mock EISA**). From 90
+  days before the EISA date until it is sat, the next-step line points here.
+- **Payment is not a step** (Heidi, 4 December 2026): the invoice and payment
+  for each cohort are recorded under **Learners & cohorts, Payments**, choosing
+  the cohort from a list. Nothing on the cohort waits on it.
 - **Class sessions tick themselves** when the calendar's roll-out upload has
   made them.
 - **The bar at the top of every cohort page** names the steps. Each is
   ticked from what the platform holds, never by hand. Pointing at a step says
   what it holds; the mascot's line beneath says the one next thing, with a
   button to it.
-- **When a step counts as done:** Payment, when the cohort's payment is
-  recorded, or when every learner on it has an accepted proof of payment of
-  their own; Learners, when anybody is on it; Dates, when anything is dated
-  or released (or the cohort has everything open); Class sessions, when any
-  is scheduled; Running it and Archive, when the cohort's evidence archive
-  has been checked.
+- **When a step counts as done:** Learners, when anybody is on it; Calendar,
+  when anything is dated or released (or the cohort has everything open);
+  Class sessions, when any is scheduled; Induction, when an induction is on
+  the calendar and every learner has had the welcome or has signed in; EISA,
+  once the EISA date has passed; Running it and Archive, when the cohort's
+  evidence archive has been checked.
 - **How this works:** under most headings, a folded list of the steps that
   part of the page involves.
 - **On this page** (changed 3 December 2026): on a wide screen, every page
@@ -1481,7 +1490,8 @@ Three roles a provider gives on the person's page, like any other.
 
 ## 7c. Welcoming a cohort's learners (3 December 2026)
 
-- **Where:** a cohort's page, **Learners**, **Welcome learners**.
+- **Where:** a cohort's page, **Induction**, **Welcome learners** (moved from
+  Learners on 4 December 2026, D99: the welcome is what gives access).
 - **Who:** an administrator, and a skills development facilitator, who may
   enrol and create learners.
 - **When:** pressed by hand once the cohort is ready to run (learners,

@@ -33,8 +33,9 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
     learners: `${base}/learners`,
     plan: `${base}/plan`,
     sessions: `${base}/sessions`,
-    payment: `${base}/payment`,
+    induction: `${base}/induction`,
     run: `${base}/today`,
+    eisa: `${base}/eisa`,
     archive: canArchive ? `${base}/archive` : null,
   };
   const places: { key: "overview" | "results" | "file"; href: string }[] = [
@@ -68,7 +69,9 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
                   ? "bg-[var(--success)] text-white"
                   : underWay
                     ? "bg-[var(--brand-accent)] text-white"
-                    : isNext
+                    : here
+                      ? "border border-white/70 text-white"
+                      : isNext
                       ? "border-2 border-[var(--brand-accent)] text-[var(--foreground)]"
                       : "border border-[var(--border)] text-[var(--muted)]"
               }`}
@@ -99,7 +102,7 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
                   >
                     {text}
                   </Link>
-                  {guided ? <HintText id={hintId("cohort-step", index)} text={t(`cohortNav.hint.${step}`)} align={index > 3 ? "right" : "left"} /> : null}
+                  {guided ? <HintText id={hintId("cohort-step", index)} text={t(`cohortNav.hint.${step}`)} align={index > 4 ? "right" : "left"} /> : null}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-1 text-[var(--muted)]">{text}</span>

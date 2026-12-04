@@ -1,0 +1,56 @@
+"use client";
+
+import { useActionState } from "react";
+import { DateField } from "@/components/date-field";
+import { useT } from "@/components/i18n";
+import { eisaDatesAction, type EisaDatesState } from "./actions";
+
+const field =
+  "rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm outline-none focus:border-[var(--brand-accent)] focus:ring-2 focus:ring-[var(--brand-accent)]/30";
+
+/** The cohort's EISA dates and note (job sheet D99). A blank date clears it. */
+export function EisaDatesForm({
+  cohortId,
+  registrationCloses,
+  eisaDate,
+  note,
+}: {
+  cohortId: string;
+  registrationCloses: string | null;
+  eisaDate: string | null;
+  note: string | null;
+}) {
+  const t = useT();
+  const [state, act, working] = useActionState<EisaDatesState, FormData>(eisaDatesAction, {});
+
+  return (
+    <form action={act} className="space-y-3">
+      <input type="hidden" name="cohortId" value={cohortId} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="block space-y-1.5">
+          <span className="block text-sm font-medium">{t("cohortView.eisaRegistrationCloses")}</span>
+          <DateField name="registrationCloses" defaultValue={registrationCloses ?? ""} className={`${field} w-full`} />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="block text-sm font-medium">{t("cohortView.eisaDate")}</span>
+          <DateField name="eisaDate" defaultValue={eisaDate ?? ""} className={`${field} w-full`} />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="block text-sm font-medium">{t("cohortView.eisaNote")}</span>
+          <input name="note" defaultValue={note ?? ""} className={`${field} w-full`} />
+        </label>
+      </div>
+      <button type="submit" disabled={working} className="rounded-md border border-[var(--border)] px-3 py-2 text-sm disabled:opacity-60">
+        {working ? t("cohortView.saving") : t("cohortView.save")}
+      </button>
+      {state.error ? (
+        <p role="alert" className="rounded-md border border-[var(--danger)]/30 bg-[var(--danger)]/5 px-3 py-2 text-sm text-[var(--danger)]">
+          {state.error}
+        </p>
+      ) : null}
+      {state.notice ? (
+        <p className="rounded-md border border-[var(--success)]/30 bg-[var(--success)]/5 px-3 py-2 text-sm text-[var(--success)]">{state.notice}</p>
+      ) : null}
+    </form>
+  );
+}

@@ -39,6 +39,7 @@ export async function recordPaymentAction(
   }
 
   revalidatePath(`/cohorts/${cohortId}`, "layout");
+  revalidatePath("/payments");
 
   return said({
     notice: receivedOn

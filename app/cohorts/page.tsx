@@ -72,6 +72,7 @@ export default async function CohortsPage({ searchParams }: { searchParams: Prom
                 t("cohortsGuide.5"),
                 t("cohortsGuide.6"),
                 t("cohortsGuide.7"),
+                t("cohortsGuide.8"),
               ]}
             />
           </div>

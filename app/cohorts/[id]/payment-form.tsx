@@ -2,6 +2,7 @@
 import { DateField } from "@/components/date-field";
 
 import { useActionState } from "react";
+import { useRouter } from "next/navigation";
 import { recordPaymentAction, type PaymentState } from "./payment-actions";
 import { useT } from "@/components/i18n";
 
@@ -24,13 +25,21 @@ export function PaymentForm({
   invoicedAt,
   paymentReceivedAt,
   reference,
+  cohorts,
 }: {
   cohortId: string;
   invoicedAt: Date | null;
   paymentReceivedAt: Date | null;
   reference: string | null;
+  /**
+   * On the Payments page the cohort is chosen here (Heidi, 4 December 2026:
+   * the payment is a finance record, not a step of the cohort). Choosing one
+   * reloads the page with that cohort's record in the fields.
+   */
+  cohorts?: { id: string; name: string }[];
 }) {
   const t = useT();
+  const router = useRouter();
   const [state, act, working] = useActionState<PaymentState, FormData>(
     recordPaymentAction,
     {},
@@ -40,7 +49,25 @@ export function PaymentForm({
 
   return (
     <form action={act} className="space-y-3">
-      <input type="hidden" name="cohortId" value={cohortId} />
+      {cohorts ? (
+        <label className="block max-w-md space-y-1.5">
+          <span className="block text-sm font-medium">{t("payments.cohort")}</span>
+          <select
+            name="cohortId"
+            value={cohortId}
+            onChange={(event) => router.replace(`/payments?cohort=${event.target.value}`)}
+            className={`${field} w-full`}
+          >
+            {cohorts.map((cohort) => (
+              <option key={cohort.id} value={cohort.id}>
+                {cohort.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <input type="hidden" name="cohortId" value={cohortId} />
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block space-y-1.5">

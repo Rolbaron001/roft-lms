@@ -45,6 +45,7 @@ export const af: Catalogue = {
   "nav./badges": "Kentekens",
   "nav./people": "Mense",
   "nav./tracker": "Opsporing",
+  "nav./payments": "Betalings",
   "nav./workplace": "Werkservaring",
   "nav./conduct": "Gedrag",
   "nav./enrolment-form": "Inskrywingsvorm",

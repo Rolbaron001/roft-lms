@@ -1,7 +1,11 @@
-import { CohortView } from "../cohort-view";
+import { redirect } from "next/navigation";
 
-/** A cohort's invoice and payment, the last step of setting it up (job sheet D73, D74). */
+/**
+ * The payment used to be a step of the cohort (D73, D96). Since 4 December
+ * 2026 it is a finance record on its own page (Heidi), so an old link lands
+ * there with this cohort chosen.
+ */
 export default async function CohortPaymentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <CohortView id={id} part="payment" />;
+  redirect(`/payments?cohort=${id}`);
 }

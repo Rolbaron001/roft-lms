@@ -17,7 +17,6 @@ import { RemoveCohort } from "./remove-cohort";
 import { cohortUsage } from "@/lib/cohort-removal";
 import { Rollout } from "./rollout";
 import { Feedback } from "./feedback";
-import { PaymentForm } from "./payment-form";
 import { cohortFeedback, HOURS_TO_RESPOND } from "@/lib/feedback";
 import { pageLocale, requirePermission, requireTenant, said } from "@/lib/request";
 import { CohortError, getCohort, listCohorts } from "@/lib/cohorts";
@@ -31,6 +30,8 @@ import { Rich } from "@/components/rich-text";
 import { AppShell, Card } from "@/components/app-shell";
 import { Guide } from "@/components/ui";
 import { CohortNav } from "@/components/cohort-nav";
+import { eisaWindow } from "@/lib/cohort-journey";
+import { EisaDatesForm } from "./eisa/eisa-dates-form";
 import {
   AddMember,
   RemoveMember,
@@ -42,7 +43,7 @@ import {
 } from "./cohort-controls";
 
 /** Which compartment of the cohort a page shows (job sheet D74). */
-export type CohortPart = "overview" | "learners" | "plan" | "sessions" | "payment" | "today" | "results";
+export type CohortPart = "overview" | "learners" | "plan" | "sessions" | "induction" | "today" | "eisa" | "results";
 
 /**
  * One cohort, one compartment at a time (job sheet D74, testing session of 1
@@ -98,13 +99,16 @@ export async function CohortView({
 
   // Only what this compartment shows is read.
   const choices = is("overview", "sessions") ? await sessionChoices(session, cohortId) : null;
-  const rollout = is("overview", "sessions") ? await cohortSchedule(session, cohortId) : [];
+  const rollout = is("overview", "sessions", "induction", "eisa") ? await cohortSchedule(session, cohortId) : [];
+  // The sessions the induction and EISA steps point to (D99).
+  const ofKind = (...kinds: string[]) => rollout.filter((row) => kinds.includes(row.kind));
   const blocked = is("overview", "today")
     ? await said((await Promise.all(detail.courseIds.map((courseId) => blockedLearners(session, courseId)))).flat())
     : [];
 
   const canWelcome = canManage && (session.permissions.includes("user:invite") || session.permissions.includes("learner:create"));
-  const welcome = is("learners") && canWelcome ? await welcomeStatus(session, cohortId) : null;
+  // The welcome gives the learners access, so it belongs to the induction (D99).
+  const welcome = is("induction") && canWelcome ? await welcomeStatus(session, cohortId) : null;
   const leisa = is("learners") && canStatutory ? await said(await cohortLeisa(session, cohortId)) : null;
   const leisaGaps = leisa
     ? [...new Set(leisa.problems.map((problem) => problem.learner))].map((learner) => ({
@@ -150,13 +154,37 @@ export async function CohortView({
 
   const how = t("guide.how");
   const guide = (keys: Parameters<typeof t>[0][]) => <Guide label={how} points={keys.map((key) => t(key))} />;
-  const paymentState = detail.cohort.paymentReceivedAt
-    ? detail.cohort.paymentReference
-      ? t("cohort.paidRef", { reference: detail.cohort.paymentReference })
-      : t("cohort.paid")
-    : detail.cohort.invoicedAt
-      ? t("cohort.invoiced")
-      : t("cohort.nothingRecorded");
+  const inductions = ofKind("induction", "workplace_induction");
+  const mocks = ofKind("mock_eisa");
+  const eisa = eisaWindow(detail.cohort.eisaDate, todayIso);
+  const eisaState = !detail.cohort.eisaDate
+    ? t("cohortView.eisaNoDate")
+    : eisa.sat
+      ? t("cohortView.eisaSat", { date: day(detail.cohort.eisaDate) })
+      : eisa.due
+        ? t("cohortView.eisaDue", { date: day(detail.cohort.eisaDate) })
+        : t("cohortView.eisaOn", { date: day(detail.cohort.eisaDate) });
+  // Sessions of one kind, each a way into its own page; or how to add one.
+  const sessionList = (rows: typeof rollout, empty: string) =>
+    rows.length === 0 ? (
+      <p className="text-sm text-[var(--muted)]">
+        {empty}{" "}
+        <Link href={`/cohorts/${cohortId}/sessions`} className="text-[var(--brand-primary)] hover:underline">
+          {t("cohortNav.step.sessions")} →
+        </Link>
+      </p>
+    ) : (
+      <ul className="space-y-1 text-sm">
+        {rows.map((row) => (
+          <li key={row.id}>
+            <Link href={`/cohorts/${cohortId}/sessions/${row.id}`} className="hover:underline">
+              {day(row.scheduledDate)}
+              {row.startTime ? ` · ${row.startTime.slice(0, 5)}` : ""} · {row.title ?? t(`session.kind.${row.kind}` as Parameters<typeof t>[0])}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    );
   const learnerCount =
     active.length === 1
       ? t("cohort.oneLearner", { learner: words.lowerOne("learner") })
@@ -212,6 +240,11 @@ export async function CohortView({
               },
               { key: "sessions" as const, href: "sessions", state: t("cohortView.sessions", { count: rollout.length }) },
               {
+                key: "induction" as const,
+                href: "induction",
+                state: inductions.length === 0 ? t("cohortView.noInduction") : t("cohortView.inductionOn", { date: day(inductions[0].scheduledDate) }),
+              },
+              {
                 key: "run" as const,
                 href: "today",
                 // Only those waiting on a release, not on their own earlier work (D93).
@@ -219,8 +252,7 @@ export async function CohortView({
                   ? t("cohortView.heldUp", { count: new Set(blocked.filter(waitingOnProvider).map((one) => one.userId)).size })
                   : t("cohortView.noneHeldUp"),
               },
-              // After running it, as a record (D96).
-              { key: "payment" as const, href: "payment", state: paymentState },
+              { key: "eisa" as const, href: "eisa", state: eisaState },
             ].map((item) => (
               <li key={item.key}>
                 <Link
@@ -233,34 +265,6 @@ export async function CohortView({
               </li>
             ))}
           </ul>
-        ) : null}
-
-        {/*
-          The opening step of the enrolment procedure: "once the client has been
-          invoiced and proof of payment has been received". Recorded last in the
-          guide (D73) so that nothing waits on it; a learner paying their own way
-          supplies a proof of payment against themselves instead.
-        */}
-        {is("payment") ? (
-          canManage ? (
-            <Card
-              section={{ id: "payment", label: t("cohortNav.section.payment") }}
-              title={t("cohort.payment")}
-              description={paymentState}
-              guide={guide(["cohortGuide.payment.1", "cohortGuide.payment.2", "cohortGuide.payment.3"])}
-            >
-              <PaymentForm
-                cohortId={cohortId}
-                invoicedAt={detail.cohort.invoicedAt}
-                paymentReceivedAt={detail.cohort.paymentReceivedAt}
-                reference={detail.cohort.paymentReference}
-              />
-            </Card>
-          ) : (
-            <Card title={t("cohort.payment")} description={paymentState}>
-              <p className="text-sm text-[var(--muted)]">{t("cohortView.paymentReadOnly")}</p>
-            </Card>
-          )
         ) : null}
 
         {is("learners") ? (
@@ -322,7 +326,73 @@ export async function CohortView({
         ) : null}
 
         {/* The welcome, with each learner's link to set a password (D91). */}
-        {is("learners") && welcome && welcome.length > 0 ? (
+        {/*
+          Induction (D99, Heidi's fourth stage): the induction on the calendar,
+          and the welcome that gives each learner access. Both already
+          existed; here they are together, where the life cycle puts them.
+        */}
+        {is("induction") ? (
+          <Card
+            section={{ id: "induction", label: t("cohortNav.step.induction") }}
+            title={t("cohortView.inductionTitle")}
+            description={t("cohortView.inductionIntro")}
+          >
+            {sessionList(inductions, t("cohortView.noInductionHow"))}
+          </Card>
+        ) : null}
+
+        {/*
+          The external assessment (D99, Heidi's sixth and seventh stages): the
+          dates, the registration list from 90 days before, the mock and the
+          readiness. Each is an existing page; this step gathers them.
+        */}
+        {is("eisa") ? (
+          <>
+            <Card
+              section={{ id: "eisa-dates", label: t("cohortView.eisaDates") }}
+              title={t("cohortView.eisaDates")}
+              description={eisaState}
+              guide={guide(["cohortGuide.eisa.1", "cohortGuide.eisa.2", "cohortGuide.eisa.3"])}
+            >
+              {canManage ? (
+                <EisaDatesForm
+                  cohortId={cohortId}
+                  registrationCloses={detail.cohort.eisaRegistrationDate}
+                  eisaDate={detail.cohort.eisaDate}
+                  note={detail.cohort.eisaNote}
+                />
+              ) : (
+              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+                <dt className="text-[var(--muted)]">{t("cohortView.eisaRegistrationCloses")}</dt>
+                <dd>{detail.cohort.eisaRegistrationDate ? day(detail.cohort.eisaRegistrationDate) : "—"}</dd>
+                <dt className="text-[var(--muted)]">{t("cohortView.eisaDate")}</dt>
+                <dd>{detail.cohort.eisaDate ? day(detail.cohort.eisaDate) : "—"}</dd>
+                {detail.cohort.eisaNote ? (
+                  <>
+                    <dt className="text-[var(--muted)]">{t("cohortView.eisaNote")}</dt>
+                    <dd>{detail.cohort.eisaNote}</dd>
+                  </>
+                ) : null}
+              </dl>
+              )}
+              <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <Link href={`/eisa/${cohortId}`} className="text-[var(--brand-primary)] hover:underline">
+                  {t("cohortView.eisaRegister")} →
+                </Link>
+                {detail.cohort.qualificationId ? (
+                  <Link href={`/readiness/${detail.cohort.qualificationId}`} className="text-[var(--brand-primary)] hover:underline">
+                    {t("cohortView.eisaReadiness")} →
+                  </Link>
+                ) : null}
+              </p>
+            </Card>
+            <Card section={{ id: "mock", label: t("session.kind.mock_eisa") }} title={t("session.kind.mock_eisa")} description={t("cohortView.mockIntro")}>
+              {sessionList(mocks, t("cohortView.noMockHow"))}
+            </Card>
+          </>
+        ) : null}
+
+        {is("induction") && welcome && welcome.length > 0 ? (
           <Card
             section={{ id: "welcome", label: t("welcome.section") }}
             title={t("welcome.title")}
