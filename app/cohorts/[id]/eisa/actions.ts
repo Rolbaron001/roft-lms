@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { CohortError, setEisaDates } from "@/lib/cohorts";
+import { setMockPassMark } from "@/lib/cohort-lifecycle-records";
 import { PermissionDeniedError } from "@/lib/rbac";
 import { requireSession, said } from "@/lib/request";
 
@@ -19,6 +20,8 @@ export async function eisaDatesAction(_previous: EisaDatesState, formData: FormD
       eisaDate: value("eisaDate"),
       note: value("note"),
     });
+    const mark = value("mockPassMark");
+    if (mark !== null) await setMockPassMark(session, cohortId, Number(mark));
   } catch (error) {
     if (error instanceof CohortError) return said({ error: error.message });
     if (error instanceof PermissionDeniedError) return said({ error: "Your role does not allow that." });

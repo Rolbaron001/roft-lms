@@ -567,6 +567,10 @@ async function computeSteps(
     if (releasedThroughCohort && !schedule) {
       blockedBy.push("Opens when you are placed in a cohort.");
       heldBy.push("cohort");
+    } else if (schedule && !schedule.activated) {
+      // The provider activates the cohort when it is ready to start (D99).
+      blockedBy.push("Opens when your cohort is activated.");
+      heldBy.push("cohort");
     } else if (schedule?.openAll && !scheduled) {
       // A cohort of independent learners: everything is released, and only
       // the order the steps are taken in still applies.

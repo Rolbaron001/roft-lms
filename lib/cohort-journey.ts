@@ -1,6 +1,17 @@
 import { and, count, countDistinct, eq, isNull, isNotNull, or, inArray } from "drizzle-orm";
 import { withTenant } from "@/db/client";
-import { cohortArchives, cohortMembers, cohortSessions, cohorts, passwordSetTokens, stepReleases, users } from "@/db/schema";
+import {
+  attendanceRecords,
+  cohortArchives,
+  cohortMembers,
+  cohortSessions,
+  cohorts,
+  statutoryNotificationLearners,
+  statutoryNotifications,
+  stepReleases,
+} from "@/db/schema";
+import { qualificationOfCohort } from "./schedule";
+import { eisaCountdown } from "./cohort-lifecycle-shape";
 import { CohortError } from "./cohorts";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
 
@@ -33,8 +44,7 @@ export type CohortStepKey = (typeof COHORT_STEPS)[number];
 export const PLAN_STEPS: readonly CohortStepKey[] = ["learners", "plan", "sessions", "induction"];
 export const ADMINISTER_STEPS: readonly CohortStepKey[] = ["run", "eisa", "archive"];
 
-/** How long before the external assessment its registration is due: Heidi's 90-day milestone. */
-export const EISA_LEAD_DAYS = 90;
+export { EISA_LEAD_DAYS } from "./cohort-lifecycle-shape";
 
 export type CohortJourney = {
   cohort: { id: string; name: string; startDate: string; releaseMode: string };
@@ -65,11 +75,8 @@ export function nextStep(
 
 /** Whether a cohort's external assessment is within its 90 days (or past) and not yet sat. */
 export function eisaWindow(eisaDate: string | null, today: string): { due: boolean; sat: boolean } {
-  if (!eisaDate) return { due: false, sat: false };
-  const opens = new Date(`${eisaDate}T00:00:00Z`);
-  opens.setUTCDate(opens.getUTCDate() - EISA_LEAD_DAYS);
-  const sat = eisaDate < today;
-  return { due: !sat && opens.toISOString().slice(0, 10) <= today, sat };
+  const { due, sat } = eisaCountdown(eisaDate, today);
+  return { due, sat };
 }
 
 export async function cohortJourney(session: AuthenticatedSession, cohortId: string): Promise<CohortJourney> {
@@ -92,42 +99,51 @@ export async function cohortJourney(session: AuthenticatedSession, cohortId: str
       .from(cohortArchives)
       .where(and(eq(cohortArchives.cohortId, cohortId), inArray(cohortArchives.status, ["verified", "removed"])));
 
-    const [inductions] = await tx
-      .select({ n: count() })
+    // The induction held: an induction session with its register taken.
+    const [inducted] = await tx
+      .select({ n: countDistinct(cohortSessions.id) })
       .from(cohortSessions)
+      .innerJoin(attendanceRecords, eq(attendanceRecords.sessionId, cohortSessions.id))
       .where(and(eq(cohortSessions.cohortId, cohortId), eq(cohortSessions.kind, "induction")));
 
-    // Access is granted by the welcome (D91): a learner has it once a link to
-    // set a password has been sent, or once they have signed in at all.
-    const [withAccess] = members.n
+    // Every learner's LEISA submitted to the QCTO, for a programme it is told about.
+    const qctoRequired = (await qualificationOfCohort(tx, cohort)) !== null;
+    const [submitted] = qctoRequired && members.n
       ? await tx
           .select({ n: countDistinct(cohortMembers.userId) })
           .from(cohortMembers)
-          .innerJoin(users, eq(users.id, cohortMembers.userId))
-          .leftJoin(passwordSetTokens, eq(passwordSetTokens.userId, cohortMembers.userId))
+          .innerJoin(statutoryNotificationLearners, eq(statutoryNotificationLearners.userId, cohortMembers.userId))
+          .innerJoin(statutoryNotifications, eq(statutoryNotifications.id, statutoryNotificationLearners.notificationId))
           .where(
             and(
               eq(cohortMembers.cohortId, cohortId),
               isNull(cohortMembers.leftAt),
-              or(isNotNull(users.lastLoginAt), isNotNull(passwordSetTokens.id)),
+              inArray(statutoryNotifications.status, ["submitted", "acknowledged"]),
+              or(eq(statutoryNotifications.cohortId, cohortId), isNull(statutoryNotifications.cohortId)),
             ),
           )
-      : [{ n: 0 }];
+      : [{ n: members.n }];
+    const [outcomes] = await tx
+      .select({ n: count() })
+      .from(cohortMembers)
+      .where(and(eq(cohortMembers.cohortId, cohortId), isNull(cohortMembers.leftAt), isNotNull(cohortMembers.finalOutcome)));
 
     const today = new Date().toISOString().slice(0, 10);
     const started = cohort.startDate <= today;
     const eisa = eisaWindow(cohort.eisaDate, today);
+    const activated = cohort.activatedAt !== null;
     const done: Record<CohortStepKey, boolean> = {
-      learners: members.n > 0,
+      // Everybody the client booked is on it, and submitted to the QCTO (D99, stage 2).
+      learners: members.n > 0 && members.n >= (cohort.expectedLearners ?? 0) && submitted.n >= members.n,
       // A cohort with everything open has nothing to plan.
       plan: cohort.releaseMode === "open" || dated.n > 0,
       sessions: sessions.n > 0,
-      // Everybody has had the welcome, and the induction is on the calendar.
-      induction: members.n > 0 && withAccess.n >= members.n && inductions.n > 0,
-      // Running is under way once it has started; it is done when archived.
+      // Activated, and the induction held with its register taken (stage 4).
+      induction: activated && inducted.n > 0,
+      // Running is under way once activated; it is done when archived.
       run: archived.n > 0,
-      // The external assessment has been sat.
-      eisa: eisa.sat || archived.n > 0,
+      // Every learner's final outcome recorded (stages 6 to 8).
+      eisa: (members.n > 0 && outcomes.n >= members.n) || archived.n > 0,
       archive: archived.n > 0,
     };
     const ended = cohort.status === "finished" || Boolean(cohort.endDate && cohort.endDate < today);
@@ -138,7 +154,7 @@ export async function cohortJourney(session: AuthenticatedSession, cohortId: str
       done,
       next,
       started,
-      running: started && !done.archive && cohort.status !== "cancelled",
+      running: activated && !done.archive && cohort.status !== "cancelled",
     };
   });
 }

@@ -14,11 +14,13 @@ export function EisaDatesForm({
   registrationCloses,
   eisaDate,
   note,
+  mockPassMark,
 }: {
   cohortId: string;
   registrationCloses: string | null;
   eisaDate: string | null;
   note: string | null;
+  mockPassMark: number;
 }) {
   const t = useT();
   const [state, act, working] = useActionState<EisaDatesState, FormData>(eisaDatesAction, {});
@@ -26,7 +28,7 @@ export function EisaDatesForm({
   return (
     <form action={act} className="space-y-3">
       <input type="hidden" name="cohortId" value={cohortId} />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-4">
         <label className="block space-y-1.5">
           <span className="block text-sm font-medium">{t("cohortView.eisaRegistrationCloses")}</span>
           <DateField name="registrationCloses" defaultValue={registrationCloses ?? ""} className={`${field} w-full`} />
@@ -38,6 +40,10 @@ export function EisaDatesForm({
         <label className="block space-y-1.5">
           <span className="block text-sm font-medium">{t("cohortView.eisaNote")}</span>
           <input name="note" defaultValue={note ?? ""} className={`${field} w-full`} />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="block text-sm font-medium">{t("life.passMark")}</span>
+          <input name="mockPassMark" type="number" min={1} max={100} step={1} defaultValue={mockPassMark} className={`${field} w-full`} />
         </label>
       </div>
       <button type="submit" disabled={working} className="rounded-md border border-[var(--border)] px-3 py-2 text-sm disabled:opacity-60">

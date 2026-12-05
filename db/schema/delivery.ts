@@ -432,6 +432,12 @@ export const cohorts = pgTable(
     }),
     /** Their reference, so it can be matched to what finance holds. */
     paymentReference: text("payment_reference"),
+    /**
+     * The client the cohort is trained for: the company that booked and paid
+     * for the places. Recorded with the payment and shown on the tracker
+     * (Heidi's life cycle, D99). Null for learners paying their own way.
+     */
+    clientName: text("client_name"),
     paymentRecordedById: uuid("payment_recorded_by_id").references(
       () => users.id,
       { onDelete: "set null" },
@@ -451,6 +457,29 @@ export const cohorts = pgTable(
     eisaDate: date("eisa_date"),
     /** "No EISA dates available", "Awaiting rewrite date", and so on. */
     eisaNote: text("eisa_note"),
+    /**
+     * The mock EISA score, as a percentage, at or above which a learner is
+     * ready; below it they need remediation (Heidi's life cycle, D99). Set
+     * per cohort, because each programme's mock is its own instrument.
+     */
+    mockPassMark: integer("mock_pass_mark").notNull().default(50),
+
+    /**
+     * How many learners the client booked places for. The cohort is fully
+     * enrolled when this many are on it (Heidi's life cycle, D99:
+     * "enrolled_count == expected_count"). Null: as many as are on it.
+     */
+    expectedLearners: integer("expected_learners"),
+
+    /**
+     * When the cohort was activated: the moment its learners are given access
+     * to the material, and are sent the welcome with the induction (Heidi's
+     * life cycle, D99, stage 4). Until then nothing on the cohort opens to
+     * its learners. Cohorts that had started before 5 December 2026 were
+     * given their start date, so nobody already learning lost access.
+     */
+    activatedAt: timestamp("activated_at", { withTimezone: true }),
+    activatedById: uuid("activated_by_id").references(() => users.id, { onDelete: "set null" }),
 
     /**
      * Whether the quality council has been to look at this cohort, and when.
@@ -649,6 +678,23 @@ export const cohortMembers = pgTable(
      * the cohort's own induction session answers for them.
      */
     inductionOn: date("induction_on"),
+
+    /*
+     * The learner's way through the external assessment (Heidi's life cycle,
+     * D99): what the platform cannot know for itself and a person records.
+     * Eligibility, standing and induction are worked out from what it holds
+     * (lib/cohort-lifecycle.ts); these three are the facts from outside.
+     */
+    /** Entered for the EISA: "submitted" to the quality partner, then "confirmed" by it. */
+    eisaRegistration: text("eisa_registration"),
+    eisaRegistrationOn: date("eisa_registration_on"),
+    /** The mock EISA, as a percentage, with the facilitator's note on remediation. */
+    mockScore: integer("mock_score"),
+    mockOn: date("mock_on"),
+    mockNote: text("mock_note"),
+    /** The external result: "competent" or "not_yet_competent". Dropping out is the departure above. */
+    finalOutcome: text("final_outcome"),
+    finalOutcomeOn: date("final_outcome_on"),
   },
   (t) => [
     uniqueIndex("cohort_members_unique_idx").on(t.cohortId, t.userId),

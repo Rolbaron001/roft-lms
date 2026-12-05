@@ -215,7 +215,10 @@ export async function calendarFor(message: {
   firstName: string;
 }): Promise<{ method: "REQUEST" | "CANCEL"; content: string } | null> {
   if (message.entityType !== "cohort_session" || !message.entityId) return null;
-  const method = message.kind === "session.announced" ? "REQUEST" : message.kind === "session.cancelled" ? "CANCEL" : null;
+  // The induction's invitation, sent when the cohort is activated (D99), goes
+  // however the class is held; the others only for the LMS classroom.
+  const induction = message.kind === "cohort.induction_invite";
+  const method = message.kind === "session.announced" || induction ? "REQUEST" : message.kind === "session.cancelled" ? "CANCEL" : null;
   const organiser = organiserAddress();
   if (!method || !organiser) return null;
 
@@ -243,7 +246,8 @@ export async function calendarFor(message: {
       .where(eq(cohortSessions.id, message.entityId!));
     return found ?? null;
   });
-  if (!row || !row.startTime || !heldInClassroom(row.method, row)) return null;
+  if (!row || !row.startTime || (!induction && !heldInClassroom(row.method, row))) return null;
+  const inClassroom = heldInClassroom(row.method, row);
 
   const start = zonedTimeToUtc(row.scheduledDate, row.startTime, row.timezone);
   const end = row.endTime ? zonedTimeToUtc(row.scheduledDate, row.endTime, row.timezone) : new Date(start.getTime() + 60 * MINUTE);
@@ -259,7 +263,7 @@ export async function calendarFor(message: {
       end,
       summary: subject,
       description: body,
-      url: `${base}/classroom/${row.id}`,
+      url: inClassroom ? `${base}/classroom/${row.id}` : (row.meetingUrl ?? `${base}/my-calendar`),
       organiser: { name: row.providerName, email: organiser },
       attendee: { name: message.firstName, email: message.email },
     }),

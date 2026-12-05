@@ -1450,12 +1450,13 @@ Three roles a provider gives on the person's page, like any other.
   ticked from what the platform holds, never by hand. Pointing at a step says
   what it holds; the mascot's line beneath says the one next thing, with a
   button to it.
-- **When a step counts as done:** Learners, when anybody is on it; Calendar,
-  when anything is dated or released (or the cohort has everything open);
-  Class sessions, when any is scheduled; Induction, when an induction is on
-  the calendar and every learner has had the welcome or has signed in; EISA,
-  once the EISA date has passed; Running it and Archive, when the cohort's
-  evidence archive has been checked.
+- **When a step counts as done** (changed 5 December 2026): Learners, when
+  every place booked is filled and, for a qualification, every learner's
+  LEISA is submitted to the QCTO; Calendar, when anything is dated or
+  released (or the cohort has everything open); Class sessions, when any is
+  scheduled; Induction, when the cohort is activated and an induction's
+  register is taken; EISA, when every learner's outcome is recorded; Running
+  it and Archive, when the cohort's evidence archive has been checked.
 - **How this works:** under most headings, a folded list of the steps that
   part of the page involves.
 - **On this page** (changed 3 December 2026): on a wide screen, every page
@@ -1464,6 +1465,71 @@ Three roles a provider gives on the person's page, like any other.
   person, a FISA instrument, readiness, records, enrolment notifications, a
   qualification, Home) show the list as one drop-down line that stays at the
   top while scrolling.
+
+## 6ai2. The learner life cycle: stages, activation and the tracker (5 December 2026)
+
+Heidi's specification of 3 December 2026 (job sheet D99). The platform works
+each of these out from its records; a person records only what it cannot know.
+
+- **The cohort's stage** shows beside its name on every cohort page and in the
+  tracker: Draft (no payment recorded), Setting up, Ready for induction,
+  Active, Preparing for the EISA, Awaiting the EISA, Completed, Archived.
+- **Activation** (Induction page, **Activate the cohort**). Until a cohort is
+  activated its learners' material stays shut ("Opens when your cohort is
+  activated"). The button is available once: the payment is recorded under
+  Payments; every place booked is filled; for a qualification, every learner's
+  LEISA is submitted to the QCTO (submitted is enough: the QCTO's 21 working
+  days run from the induction); the calendar is planned; class sessions are on
+  it. Each item not in place links to where it is done. Facilitation plans are
+  shown as advice and do not hold activation up. Activating sends the welcome
+  (with the link to set a password) to learners who have never signed in,
+  tells the others the cohort is open, and emails everyone the induction's
+  calendar invitation. A programme the QCTO is not told about has no QCTO
+  item. Cohorts that had started, with learners on them, when activation was
+  introduced count as activated on their start date.
+- **Places booked** (Learners page): the number the client booked. Leave it
+  empty for as many as are enrolled.
+- **The client** is recorded with the payment, under Payments.
+- **Each learner's six flags:** Enrolment (data missing, enrolled, submitted to
+  the QCTO, registered with the QCTO); Induction (pending, attended, missed and
+  rescheduled, missed); Progress (on track; behind schedule with one formative
+  overdue or not yet competent; at risk with two or more); EISA entry (not
+  eligible, eligible once every summative is competent, entry submitted, entry
+  confirmed); Mock EISA (not attempted, needs remediation, ready); Outcome
+  (pending, competent, not yet competent, left the programme).
+- **EISA page:** the mock pass mark (50% unless changed) beside the EISA dates;
+  **EISA entries**, where the ticked learners are marked as submitted to the
+  quality partner, confirmed, or withdrawn; **Mock EISA and outcomes**, one row
+  per learner. A mock score below the pass mark tells the cohort's facilitator
+  (or, with none, the administrators) to schedule a revision session.
+- **Tracker:** four figures across the top (active cohorts, learners awaiting
+  QCTO registration, EISAs within 90 days with entries not confirmed, learners
+  at risk), then every cohort with its stage, client, enrolment against places
+  booked and the next thing to do. A row edged amber has its EISA within 90
+  days and entries not confirmed; red has a session past its date with no
+  register, or work past its due date not submitted. Each cohort's name opens
+  its own tracker page: the EISA countdown, every learner's flags (downloadable
+  as CSV), the delivery figures and the lectures without a facilitation plan.
+- **Reminders the platform sends by email:** at activation, the welcome and
+  the induction invitation; 48 hours after a due date with nothing submitted,
+  the learner and the facilitator; weekly from 90 days before the EISA while
+  entries are unconfirmed, the administrators and SDFs (also a tile on Home).
+  The platform does not send SMS.
+
+## 6ai3. The monitoring-visit view (5 December 2026)
+
+Job sheet D86. **Tracker, a cohort, Monitoring visit** answers the QCTO
+monitoring tool's questions in its order, each from the platform's records,
+with a link to the evidence: timetables and summatives planned; facilitation
+plans; learning material; the LEISA within 21 working days; enrolment
+documents; registers; the induction; workplace logbooks; who captures the
+records; ongoing assessment; EISA readiness and invigilators; assessor reports
+and feedback. Each answer is marked Answered, Gap (with the gap named) or
+Check (nothing wrong found, but nothing to show either). For it to read well a
+provider must: file facilitation plans against their lecture in the cohort
+file; take a register at every session; record an invigilator other than the
+cohort's facilitators on invigilated sittings; file assessor reports and
+programme feedback in the cohort file.
 
 ## 7a. Enrolling a list into a cohort (18 November 2026)
 

@@ -66,6 +66,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                 invoicedAt={chosen.invoicedAt}
                 paymentReceivedAt={chosen.paymentReceivedAt}
                 reference={chosen.paymentReference}
+                clientName={chosen.clientName}
                 cohorts={cohorts.map((one) => ({ id: one.id, name: one.name }))}
               />
             ) : (

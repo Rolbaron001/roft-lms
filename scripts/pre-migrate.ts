@@ -184,6 +184,21 @@ const ADDITIONS: {
     definition: "classroom_allowance integer",
     why: "Each provider's allowance in the shared LMS classroom, added with live_class_method.",
   },
+  {
+    // Not a rename: added here so the backfill runs once, as it is added.
+    // Every cohort already started with learners on it is counted as activated
+    // on its start date, so no learner already learning loses access when
+    // activation starts to govern it (Heidi's life cycle, D99, 5 December
+    // 2026). A cohort with nobody on it is left to be activated properly.
+    table: "cohorts",
+    column: "activated_at",
+    definition: "activated_at timestamp with time zone",
+    copy: {
+      from: "start_date",
+      sql: "update cohorts set activated_at = start_date::timestamptz where start_date <= current_date and status <> 'cancelled' and exists (select 1 from cohort_members m where m.cohort_id = cohorts.id and m.left_at is null)",
+    },
+    why: "A cohort's activation gives its learners access (D99); cohorts already started with learners count as activated.",
+  },
 ];
 
 async function main() {

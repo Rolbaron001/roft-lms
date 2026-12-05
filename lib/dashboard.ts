@@ -16,7 +16,7 @@ import {
   workplaceLogbooks,
 } from "@/db/schema";
 import { overdueAcknowledgements, openAppeals } from "./appeals";
-import { COHORT_STEPS, cohortJourney, type CohortStepKey } from "./cohort-journey";
+import { COHORT_STEPS, EISA_LEAD_DAYS, cohortJourney, type CohortStepKey } from "./cohort-journey";
 import { listCohorts } from "./cohorts";
 import { verificationOf } from "./qualification-build";
 import { cohortCourseIds } from "./schedule";
@@ -40,7 +40,7 @@ import { notificationDue } from "./statutory-notification";
  * phrases stay in the catalogue and translate.
  */
 
-export type UrgentKey = "leisa" | "release" | "toAssess" | "appeals" | "registers" | "logbooks" | "toModerate";
+export type UrgentKey = "leisa" | "release" | "toAssess" | "appeals" | "registers" | "logbooks" | "toModerate" | "eisaEntries";
 
 export type AdminDashboard = {
   urgent: { key: UrgentKey; count: number; href: string; on: string | null; tone: "danger" | "warning" | "plain" }[];
@@ -401,6 +401,37 @@ export async function adminDashboard(
   }
   if (queues.moderate.n) {
     urgent.push({ key: "toModerate", count: queues.moderate.n, href: moderateHref, on: null, tone: "plain" });
+  }
+  // Heidi's 90-day milestone (D99, trigger 3): an EISA within 90 days with
+  // learners whose entry is not yet confirmed.
+  const windowEnd = addDays(today, EISA_LEAD_DAYS);
+  const entries = all.length
+    ? await withTenant(session.organisationId, (tx) =>
+        tx
+          .select({ cohortId: cohorts.id, eisaDate: cohorts.eisaDate, registration: cohortMembers.eisaRegistration })
+          .from(cohortMembers)
+          .innerJoin(cohorts, eq(cohorts.id, cohortMembers.cohortId))
+          .where(
+            and(
+              inArray(cohorts.id, all.map((row) => row.id)),
+              isNull(cohortMembers.leftAt),
+              gte(cohorts.eisaDate, today),
+              lte(cohorts.eisaDate, windowEnd),
+            ),
+          ),
+      )
+    : [];
+  const unconfirmed = entries.filter((row) => row.registration !== "confirmed");
+  if (unconfirmed.length) {
+    const first = [...unconfirmed].sort((a, b) => (a.eisaDate ?? "").localeCompare(b.eisaDate ?? ""))[0];
+    const cohortCount = new Set(unconfirmed.map((row) => row.cohortId)).size;
+    urgent.push({
+      key: "eisaEntries",
+      count: unconfirmed.length,
+      href: cohortCount === 1 ? `/cohorts/${first.cohortId}/eisa#entries` : "/tracker",
+      on: first.eisaDate,
+      tone: "warning",
+    });
   }
 
   return {

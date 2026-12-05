@@ -10,6 +10,7 @@ import { beforeAll, afterAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { withPlatformScope, withTenant } from "@/db/client";
 import {
+  attendanceRecords,
   auditLog,
   cohortMembers,
   cohorts as cohortsTable,
@@ -45,6 +46,10 @@ import {
 } from "@/lib/cohorts";
 import { autoPlan, cohortPlan, setStepDates } from "@/lib/cohort-plan";
 import { cohortJourney } from "@/lib/cohort-journey";
+import { cohortLifecycle } from "@/lib/cohort-lifecycle";
+import { activateCohort, recordEisaEntries, recordMock, recordOutcome, setExpectedLearners } from "@/lib/cohort-lifecycle-records";
+import { recordCohortPayment } from "@/lib/enrolment-documents";
+import { monitoringVisit } from "@/lib/monitoring-visit";
 import { learnerCalendar } from "@/lib/learner-calendar";
 import { draftFromTemplate, saveTemplateForQualification, saveTemplateFromCohort, templateForCohort, templateForQualification } from "@/lib/rollout-templates";
 import { scheduleSession, sessionChoices } from "@/lib/scheduling";
@@ -94,6 +99,12 @@ async function createPerson(email: string, roles: Role[]) {
 
 function suffix() {
   return Math.random().toString(36).slice(2, 8);
+}
+
+/** Activates a cohort directly, so its material can open to its learners (D99). */
+async function activate<T extends { id: string }>(cohort: T): Promise<T> {
+  await withTenant(organisationId, (tx) => tx.update(cohortsTable).set({ activatedAt: new Date() }).where(eq(cohortsTable.id, cohort.id)));
+  return cohort;
 }
 
 /** A published course with four steps, ready to be scheduled. */
@@ -273,11 +284,11 @@ describe("the schedule", () => {
       .toISOString()
       .slice(0, 10);
 
-    const cohort = await createCohort(admin, {
+    const cohort = await activate(await createCohort(admin, {
       courseId,
       name: "Scheduled",
       startDate: start,
-    });
+    }));
     await addMember(admin, cohort.id, learner.userId);
 
     await setSchedule(admin, cohort.id, [
@@ -583,7 +594,7 @@ describe("a study unit released through its cohort (Heidi, 5 October 2026)", () 
       const [unit] = await tx.insert(studyUnits).values({ organisationId, qualificationId: qualification.id, code: "SU1", title: "Unit" }).returning({ id: studyUnits.id });
       await tx.update(courses).set({ studyUnitId: unit.id }).where(eq(courses.id, courseId));
     });
-    const cohort = await createCohort(admin, { courseId, name: "Released intake", startDate: "2026-01-05" });
+    const cohort = await activate(await createCohort(admin, { courseId, name: "Released intake", startDate: "2026-01-05" }));
 
     // Enrolled outside any cohort: the introduction only.
     await addMember(admin, cohort.id, other.userId);
@@ -626,7 +637,7 @@ describe("a study unit released through its cohort (Heidi, 5 October 2026)", () 
       }
       return qualification.id;
     });
-    const cohort = await createCohort(admin, { qualificationId, name: "Whole intake", startDate: "2026-01-05" });
+    const cohort = await activate(await createCohort(admin, { qualificationId, name: "Whole intake", startDate: "2026-01-05" }));
     const joiner = sessionFor(["learner"], await createPerson(`whole-${suffix()}@cohort.test`, ["learner"]));
     await addMember(admin, cohort.id, joiner.userId);
 
@@ -654,6 +665,12 @@ describe("a study unit released through its cohort (Heidi, 5 October 2026)", () 
     const cohort = await createCohort(admin, { courseId, name: "Independent", startDate: "2026-01-05", releaseMode: "open" });
     const joiner = sessionFor(["learner"], await createPerson(`open-${suffix()}@cohort.test`, ["learner"]));
     await addMember(admin, cohort.id, joiner.userId);
+
+    // Nothing opens until the cohort is activated (Heidi's life cycle, D99).
+    const shut = await stepsForLearner(joiner, courseId, joiner.userId);
+    expect(shut.every((step) => !step.open && step.blockedBy.includes("Opens when your cohort is activated."))).toBe(true);
+
+    await activate(cohort);
     const steps = await stepsForLearner(joiner, courseId, joiner.userId);
     expect(steps.every((step) => step.open)).toBe(true);
   });
@@ -725,26 +742,85 @@ describe("a study unit released through its cohort (Heidi, 5 October 2026)", () 
     expect(journey.done.plan).toBe(true);
     expect(journey.next).toBe("sessions");
 
-    // The induction (D99): on the calendar, and every learner given access.
-    await scheduleSession(admin, { cohortId: cohort.id, kind: "induction", scheduledDate: "2026-01-05" });
+    // The induction on the calendar; the cohort is still a draft, unpaid.
+    const induction = await scheduleSession(admin, { cohortId: cohort.id, kind: "induction", scheduledDate: "2026-01-05" });
     journey = await cohortJourney(admin, cohort.id);
     expect(journey.done.sessions).toBe(true);
-    expect(journey.done.induction).toBe(false);
     expect(journey.next).toBe("induction");
-    await withTenant(organisationId, (tx) => tx.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, other.userId)));
+    expect(journey.running).toBe(false);
+    let life = await cohortLifecycle(admin, cohort.id);
+    expect(life.stage).toBe("draft");
+    expect(life.canActivate).toBe(false);
+    await expect(activateCohort(admin, cohort.id)).rejects.toThrow(/payment/);
+
+    // Paid: ready for induction (a course outside any qualification has no QCTO gate).
+    await recordCohortPayment(admin, cohort.id, { receivedOn: "2026-01-02", clientName: "Acme Client" });
+    life = await cohortLifecycle(admin, cohort.id);
+    expect(life.facts.qctoRequired).toBe(false);
+    expect(life.stage).toBe("ready_for_induction");
+
+    // Expecting two learners holds it back until both are on it.
+    await setExpectedLearners(admin, cohort.id, 2);
+    expect((await cohortLifecycle(admin, cohort.id)).stage).toBe("pending_setup");
+    await setExpectedLearners(admin, cohort.id, null);
+
+    // Activated: the learners are told; it is running; a learner cannot activate.
+    await expect(activateCohort(learner, cohort.id)).rejects.toThrow();
+    const sent = await activateCohort(admin, cohort.id);
+    expect(sent.welcomed + sent.told).toBe(1);
+    life = await cohortLifecycle(admin, cohort.id);
+    expect(life.stage).toBe("active");
+    expect(life.cohort.clientName).toBe("Acme Client");
+    journey = await cohortJourney(admin, cohort.id);
+    expect(journey.running).toBe(true);
+    expect(journey.done.induction).toBe(false);
+    await expect(activateCohort(admin, cohort.id)).rejects.toThrow(/already active/);
+
+    // The induction held, with the learner present.
+    await withTenant(organisationId, (tx) => tx.insert(attendanceRecords).values({ organisationId, sessionId: induction.id, userId: other.userId, status: "present" }));
     journey = await cohortJourney(admin, cohort.id);
     expect(journey.done.induction).toBe(true);
+    life = await cohortLifecycle(admin, cohort.id);
+    expect(life.learners[0].flags.induction).toBe("attended");
+    expect(life.attendance.induction).toBe(100);
 
-    // The EISA: put forward within its 90 days, done once sat.
+    // The EISA within its 90 days: put forward, and the entries not yet confirmed.
     const soon = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
     await setEisaDates(admin, cohort.id, { registrationCloses: null, eisaDate: soon, note: null });
     journey = await cohortJourney(admin, cohort.id);
-    expect(journey.done.eisa).toBe(false);
     expect(journey.next).toBe("eisa");
-    await setEisaDates(admin, cohort.id, { registrationCloses: null, eisaDate: "2026-01-30", note: "Sat" });
+    life = await cohortLifecycle(admin, cohort.id);
+    expect(life.eisa.due).toBe(true);
+    expect(life.alert).not.toBeNull();
+
+    // Entered and confirmed: preparing for the EISA; a mock below the mark needs remediation.
+    expect(await recordEisaEntries(admin, cohort.id, { userIds: [other.userId], status: "confirmed" })).toBe(1);
+    expect((await cohortLifecycle(admin, cohort.id)).stage).toBe("eisa_prep");
+    expect(await recordMock(admin, cohort.id, { userId: other.userId, score: 40, note: "Revise SU2" })).toBe("needs_remediation");
+    life = await cohortLifecycle(admin, cohort.id);
+    expect(life.learners[0].flags.mock).toBe("needs_remediation");
+    expect(life.stage).toBe("awaiting_eisa");
+    await expect(recordMock(admin, cohort.id, { userId: other.userId, score: 140 })).rejects.toThrow(/percentage/);
+
+    // The outcome recorded: completed, and the EISA step done.
+    await recordOutcome(admin, cohort.id, { userId: other.userId, outcome: "competent" });
+    life = await cohortLifecycle(admin, cohort.id);
+    expect(life.stage).toBe("completed");
+    expect(life.learners[0].flags.outcome).toBe("competent");
     journey = await cohortJourney(admin, cohort.id);
     expect(journey.done.eisa).toBe(true);
-    await expect(setEisaDates(admin, cohort.id, { registrationCloses: "2026-02-01", eisaDate: "2026-01-30", note: null })).rejects.toThrow(/before the EISA/);
+
+    // The monitoring visit (D86): the monitor's twelve questions, in order, gaps named.
+    const visit = await monitoringVisit(admin, cohort.id);
+    expect(visit.answers.map((answer) => answer.key)).toEqual([
+      "timetable", "plans", "material", "enrolment", "documents", "registers",
+      "induction", "workplace", "records", "assessment", "eisa", "reports",
+    ]);
+    expect(visit.answers.find((answer) => answer.key === "eisa")!.holds[0].values).toMatchObject({ entered: 1, confirmed: 1 });
+    expect(visit.gaps).toBe(visit.answers.reduce((sum, answer) => sum + answer.gaps.length, 0));
+    expect(visit.answers.every((answer) => answer.state !== "gap" || answer.gaps.length > 0)).toBe(true);
+
+    await expect(setEisaDates(admin, cohort.id, { registrationCloses: "2027-02-01", eisaDate: "2027-01-30", note: null })).rejects.toThrow(/before the EISA/);
     await expect(setEisaDates(learner, cohort.id, { registrationCloses: null, eisaDate: null, note: null })).rejects.toThrow();
   });
 

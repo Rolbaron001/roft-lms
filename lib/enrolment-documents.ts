@@ -513,12 +513,15 @@ export async function paymentStanding(
 export async function recordCohortPayment(
   session: AuthenticatedSession,
   cohortId: string,
-  input: { invoicedOn?: string; receivedOn?: string; reference?: string },
+  input: { invoicedOn?: string; receivedOn?: string; reference?: string; clientName?: string },
 ) {
   assertSessionCan(session, "enrolment:manage");
 
   return withTenant(session.organisationId, async (tx) => {
     const fields: Record<string, unknown> = { updatedAt: new Date() };
+    if (input.clientName !== undefined) {
+      fields.clientName = input.clientName.trim().slice(0, 200) || null;
+    }
 
     if (input.invoicedOn) {
       fields.invoicedAt = new Date(`${input.invoicedOn}T00:00:00Z`);
@@ -551,6 +554,7 @@ export async function recordCohortPayment(
         invoicedAt: updated.invoicedAt,
         paymentReceivedAt: updated.paymentReceivedAt,
         reference: updated.paymentReference,
+        client: updated.clientName,
       },
     });
 

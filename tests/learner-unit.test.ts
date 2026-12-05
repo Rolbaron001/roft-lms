@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { strToU8, zipSync } from "fflate";
 import { withPlatformScope, withTenant } from "@/db/client";
-import { courses, enrolments, organisations, qualifications, studyUnits, userRoles, users } from "@/db/schema";
+import { cohorts, courses, enrolments, organisations, qualifications, studyUnits, userRoles, users } from "@/db/schema";
 import { createCourse } from "@/lib/authoring";
 import { addStep } from "@/lib/spine";
 import { addMember, createCohort, setStepReleased } from "@/lib/cohorts";
@@ -82,6 +82,8 @@ beforeAll(async () => {
   await linkLibraryItem(admin, itemId, unitId, null);
 
   cohortId = (await createCohort(admin, { courseId: course.id, name: "Intake", startDate: "2026-01-05" })).id;
+  // Activated, so its material can open to its learners (D99).
+  await withTenant(organisationId, (tx) => tx.update(cohorts).set({ activatedAt: new Date() }).where(eq(cohorts.id, cohortId)));
   await addMember(admin, cohortId, learner.userId);
   await addMember(admin, cohortId, other.userId);
   const rows = await withTenant(organisationId, (tx) => tx.select({ id: enrolments.id, userId: enrolments.userId }).from(enrolments).where(eq(enrolments.courseId, course.id)));

@@ -513,6 +513,7 @@ export async function listCohorts(session: AuthenticatedSession) {
         invoicedAt: cohorts.invoicedAt,
         paymentReceivedAt: cohorts.paymentReceivedAt,
         paymentReference: cohorts.paymentReference,
+        clientName: cohorts.clientName,
         // What the cohort walks: its course, or the whole qualification.
         courseTitle: sql<string>`coalesce(${courses.title}, ${qualifications.title})`,
       })

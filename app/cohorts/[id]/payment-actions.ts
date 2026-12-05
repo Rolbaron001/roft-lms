@@ -23,12 +23,14 @@ export async function recordPaymentAction(
   const invoicedOn = String(formData.get("invoicedOn") ?? "").trim();
   const receivedOn = String(formData.get("receivedOn") ?? "").trim();
   const reference = String(formData.get("reference") ?? "");
+  const clientName = formData.has("clientName") ? String(formData.get("clientName") ?? "") : undefined;
 
   try {
     await recordCohortPayment(session, cohortId, {
       invoicedOn: invoicedOn || undefined,
       receivedOn: receivedOn || undefined,
       reference,
+      clientName,
     });
   } catch (error) {
     if (error instanceof DocumentError) return said({ error: error.message });
@@ -40,6 +42,7 @@ export async function recordPaymentAction(
 
   revalidatePath(`/cohorts/${cohortId}`, "layout");
   revalidatePath("/payments");
+  revalidatePath("/tracker", "layout");
 
   return said({
     notice: receivedOn

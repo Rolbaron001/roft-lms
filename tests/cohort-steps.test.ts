@@ -1,5 +1,130 @@
 import { describe, expect, it } from "vitest";
 import { COHORT_STEPS, eisaWindow, nextStep, type CohortStepKey } from "@/lib/cohort-journey";
+import {
+  activationGates,
+  canActivate,
+  eligibilityOf,
+  enrolmentOf,
+  inductionOf,
+  mockOf,
+  outcomeOf,
+  stageOf,
+  standingOf,
+  type StageFacts,
+} from "@/lib/cohort-lifecycle-shape";
+
+const facts = (over: Partial<StageFacts> = {}): StageFacts => ({
+  cancelled: false,
+  archived: false,
+  paid: true,
+  qctoRequired: true,
+  learners: 25,
+  expected: 25,
+  qctoSubmitted: true,
+  planned: true,
+  sessions: true,
+  activated: false,
+  eisaDue: false,
+  eisaSat: false,
+  eligible: 0,
+  registeredConfirmed: 0,
+  mockDone: 0,
+  entered: 0,
+  outcomes: 0,
+  ...over,
+});
+
+describe("Heidi's cohort stages (D99, section 2)", () => {
+  it("is a draft until the payment is recorded", () => {
+    expect(stageOf(facts({ paid: false }))).toBe("draft");
+  });
+
+  it("is setting up until every learner is on it and submitted to the QCTO, and the calendar and sessions are in", () => {
+    expect(stageOf(facts({ learners: 24 }))).toBe("pending_setup");
+    expect(stageOf(facts({ qctoSubmitted: false }))).toBe("pending_setup");
+    expect(stageOf(facts({ planned: false }))).toBe("pending_setup");
+    expect(stageOf(facts({ sessions: false }))).toBe("pending_setup");
+    expect(stageOf(facts())).toBe("ready_for_induction");
+  });
+
+  it("holds no QCTO gate for a programme the QCTO is not told about", () => {
+    expect(stageOf(facts({ qctoRequired: false, qctoSubmitted: false }))).toBe("ready_for_induction");
+    expect(activationGates(facts({ qctoRequired: false })).map((gate) => gate.key)).not.toContain("qcto");
+  });
+
+  it("is active once activated, and can be activated only when ready", () => {
+    expect(canActivate(facts())).toBe(true);
+    expect(canActivate(facts({ paid: false }))).toBe(false);
+    expect(canActivate(facts({ activated: true }))).toBe(false);
+    expect(stageOf(facts({ activated: true }))).toBe("active");
+  });
+
+  it("prepares for the EISA once its 90 days are open and the entries confirmed, then awaits it once the mock is sat", () => {
+    const running = { activated: true, eisaDue: true, eligible: 20, entered: 20 };
+    expect(stageOf(facts({ ...running, registeredConfirmed: 19 }))).toBe("active");
+    expect(stageOf(facts({ ...running, registeredConfirmed: 20 }))).toBe("eisa_prep");
+    expect(stageOf(facts({ ...running, registeredConfirmed: 20, mockDone: 20 }))).toBe("awaiting_eisa");
+  });
+
+  it("is completed once every outcome is recorded, archived once archived, and cancelled stays cancelled", () => {
+    expect(stageOf(facts({ activated: true, outcomes: 25 }))).toBe("completed");
+    expect(stageOf(facts({ archived: true }))).toBe("archived");
+    expect(stageOf(facts({ cancelled: true, archived: true }))).toBe("cancelled");
+  });
+});
+
+describe("Heidi's learner flags (D99, section 3)", () => {
+  const today = "2026-12-05";
+  const formative = (status: string, dueOn: string | null = "2026-11-01") => ({ purpose: "formative", dueOn, status });
+
+  it("puts a learner at risk with two formatives overdue or failed, behind with one", () => {
+    expect(standingOf([formative("competent"), formative("submitted")], today).standing).toBe("on_track");
+    expect(standingOf([formative("not_started")], today).standing).toBe("behind_schedule");
+    expect(standingOf([formative("not_started"), formative("not_yet_competent")], today).standing).toBe("at_risk");
+    // Not yet due is not overdue.
+    expect(standingOf([formative("not_started", "2026-12-20"), formative("draft", "2026-12-20")], today).standing).toBe("on_track");
+  });
+
+  it("makes a learner eligible for the EISA only when every summative is competent", () => {
+    const summative = (status: string) => ({ purpose: "summative", dueOn: null, status });
+    expect(eligibilityOf([summative("competent"), summative("not_yet_competent")], null)).toBe("not_eligible");
+    expect(eligibilityOf([summative("competent"), summative("competent")], null)).toBe("eligible");
+    expect(eligibilityOf([], null)).toBe("not_eligible");
+    expect(eligibilityOf([], "submitted")).toBe("registration_submitted");
+    expect(eligibilityOf([], "confirmed")).toBe("registered");
+  });
+
+  it("reads the enrolment from the LEISA and the QCTO's acknowledgement", () => {
+    expect(enrolmentOf({ dataMissing: true, qcto: null })).toBe("pending_data");
+    expect(enrolmentOf({ dataMissing: false, qcto: null })).toBe("internal_enrolled");
+    expect(enrolmentOf({ dataMissing: false, qcto: "submitted" })).toBe("qcto_submitted");
+    expect(enrolmentOf({ dataMissing: true, qcto: "acknowledged" })).toBe("qcto_registered");
+  });
+
+  it("reads the induction from its registers", () => {
+    expect(inductionOf([], today)).toBe("pending");
+    expect(inductionOf([{ date: "2026-11-01", registerTaken: true, status: "present" }], today)).toBe("attended");
+    expect(inductionOf([{ date: "2026-11-01", registerTaken: true, status: "absent" }], today)).toBe("missed");
+    expect(
+      inductionOf(
+        [
+          { date: "2026-11-01", registerTaken: true, status: "absent" },
+          { date: "2026-12-10", registerTaken: false, status: null },
+        ],
+        today,
+      ),
+    ).toBe("missed_rescheduled");
+  });
+
+  it("reads the mock against the pass mark, and the outcome with dropping out", () => {
+    expect(mockOf(null, 50)).toBe("not_attempted");
+    expect(mockOf(49, 50)).toBe("needs_remediation");
+    expect(mockOf(50, 50)).toBe("ready");
+    expect(outcomeOf(null, false)).toBe("pending");
+    expect(outcomeOf("competent", false)).toBe("competent");
+    expect(outcomeOf("competent", true)).toBe("dropped_out");
+  });
+});
 
 const doneOf = (...keys: CohortStepKey[]) =>
   Object.fromEntries(COHORT_STEPS.map((step) => [step, keys.includes(step)])) as Record<CohortStepKey, boolean>;

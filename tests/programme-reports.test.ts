@@ -14,9 +14,10 @@
  */
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { withPlatformScope } from "@/db/client";
+import { withPlatformScope, withTenant } from "@/db/client";
 import {
   assessmentCriteria,
+  cohorts,
   competencies,
   competencyFrameworks,
   curriculumModules,
@@ -598,6 +599,8 @@ describe("how long a cohort is taking", () => {
       name: `Intake ${suffix()}`,
       startDate: "2026-01-05",
     });
+    // Activated, so its material opens to its learners (D99).
+    await withTenant(organisationId, (tx) => tx.update(cohorts).set({ activatedAt: new Date() }).where(eq(cohorts.id, cohort.id)));
 
     const [finisher, stopper] = learners;
     await addMember(author, cohort.id, finisher.userId);

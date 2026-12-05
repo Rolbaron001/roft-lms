@@ -32,6 +32,10 @@ import { Guide } from "@/components/ui";
 import { CohortNav } from "@/components/cohort-nav";
 import { eisaWindow } from "@/lib/cohort-journey";
 import { EisaDatesForm } from "./eisa/eisa-dates-form";
+import { cohortLifecycle } from "@/lib/cohort-lifecycle";
+import { LifecycleForm } from "./lifecycle-form";
+import { FlagMark, StageMark } from "@/components/lifecycle-bits";
+import { flagWords, gateHref, stageWords } from "@/components/lifecycle-words";
 import {
   AddMember,
   RemoveMember,
@@ -96,6 +100,9 @@ export async function CohortView({
   const is = (...parts: CohortPart[]) => parts.includes(part);
 
   const removal = is("overview") && canManage ? await cohortUsage(session, cohortId).catch(() => null) : null;
+  // Heidi's life cycle (D99): the stage, the gates, each learner's flags.
+  const life = is("overview", "learners", "induction", "today", "eisa") ? await cohortLifecycle(session, cohortId).catch(() => null) : null;
+  const flagOf = new Map((life?.learners ?? []).map((learner) => [learner.userId, learner]));
 
   // Only what this compartment shows is read.
   const choices = is("overview", "sessions") ? await sessionChoices(session, cohortId) : null;
@@ -196,7 +203,14 @@ export async function CohortView({
         <Link href={part === "overview" ? "/cohorts" : `/cohorts/${cohortId}`} className="text-sm text-[var(--muted)] hover:underline">
           {part === "overview" ? t("cohort.back", { cohorts: words.many("cohort") }) : t("cohortView.back", { cohort: detail.cohort.name })}
         </Link>
-        <h1 className="mt-2 text-xl font-semibold">{detail.cohort.name}</h1>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-semibold">{detail.cohort.name}</h1>
+          {life ? (
+            <Link href={`/tracker/${cohortId}`} className="hover:opacity-80">
+              <StageMark stage={life.stage} label={stageWords(t, life.stage)} />
+            </Link>
+          ) : null}
+        </div>
         <p className="mt-1 text-sm text-[var(--muted)]">
           {t("cohort.starts", { date: day(detail.cohort.startDate) })} · {learnerCount}
         </p>
@@ -291,6 +305,14 @@ export async function CohortView({
                         {member.email}
                         {member.leftAt ? t("cohort.leftOn", { date: day(member.leftAt) }) : ""}
                       </span>
+                      {!member.leftAt && flagOf.get(member.userId) ? (
+                        <span className="ml-3 text-xs">
+                          <FlagMark
+                            flag={flagOf.get(member.userId)!.flags.enrolment}
+                            label={flagWords(t, flagOf.get(member.userId)!.flags.enrolment)}
+                          />
+                        </span>
+                      ) : null}
                     </span>
                     {canManage && !member.leftAt ? (
                       <RemoveMember cohortId={cohortId} userId={member.userId} name={`${member.firstName} ${member.lastName}`} />
@@ -325,12 +347,99 @@ export async function CohortView({
           </Card>
         ) : null}
 
+        {/* The places the client booked, against those enrolled and submitted (D99, stage 2). */}
+        {is("learners") && life ? (
+          <Card section={{ id: "places", label: t("life.enrolTitle") }} title={t("life.enrolTitle")} description={t("life.enrolIntro")}>
+            <p className="text-sm tabular-nums">
+              {life.facts.qctoRequired
+                ? t("life.enrolCounts", {
+                    enrolled: life.counts.enrolled,
+                    expected: life.counts.expected,
+                    submitted: life.counts.qctoSubmitted,
+                    registered: life.counts.qctoRegistered,
+                  })
+                : t("life.enrolCountsNoQcto", { enrolled: life.counts.enrolled, expected: life.counts.expected })}
+            </p>
+            {canManage ? (
+              <LifecycleForm cohortId={cohortId} intent="expected" submit={t("life.save")} working={t("life.saving")} className="mt-3 flex flex-wrap items-end gap-3">
+                <label className="block space-y-1.5">
+                  <span className="block text-sm font-medium">{t("life.expected")}</span>
+                  <input
+                    name="expected"
+                    type="number"
+                    min={1}
+                    step={1}
+                    defaultValue={life.cohort.expectedLearners ?? ""}
+                    className="w-32 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                  />
+                  <span className="block text-xs text-[var(--muted)]">{t("life.expectedNote")}</span>
+                </label>
+              </LifecycleForm>
+            ) : null}
+          </Card>
+        ) : null}
+
         {/* The welcome, with each learner's link to set a password (D91). */}
         {/*
           Induction (D99, Heidi's fourth stage): the induction on the calendar,
           and the welcome that gives each learner access. Both already
           existed; here they are together, where the life cycle puts them.
         */}
+        {/*
+          Activation (D99, Heidi's stage 4): the gates, then the one button
+          that opens the material and sends the welcome and the invitation.
+          Until then the learners' material stays shut (lib/spine.ts).
+        */}
+        {is("induction") && life ? (
+          <Card section={{ id: "activate", label: t("life.activateTitle") }} title={t("life.activateTitle")} description={t("life.activateIntro")}>
+            {life.cohort.activatedAt ? (
+              <p className="text-sm">{t("life.activated", { date: day(life.cohort.activatedAt) })}</p>
+            ) : (
+              <>
+                <ul className="space-y-1.5 text-sm">
+                  {life.gates.map((gate) => (
+                    <li key={gate.key} className="flex flex-wrap items-center gap-3">
+                      <FlagMark tone={gate.ok ? "good" : "problem"} label={t(`life.gate.${gate.key}` as Parameters<typeof t>[0])} />
+                      {!gate.ok ? (
+                        <Link href={gateHref(cohortId, gate.key)} className="text-[var(--brand-primary)] hover:underline">
+                          {t("life.fix")} →
+                        </Link>
+                      ) : null}
+                    </li>
+                  ))}
+                  {life.facilitation.lectures > 0 ? (
+                    <li>
+                      <FlagMark
+                        tone={life.facilitation.missing.length === 0 ? "good" : "neutral"}
+                        label={t("life.plansAdvisory", { with: life.facilitation.withPlan, total: life.facilitation.lectures })}
+                      />
+                    </li>
+                  ) : null}
+                </ul>
+                {canManage ? (
+                  <LifecycleForm
+                    cohortId={cohortId}
+                    intent="activate"
+                    submit={t("life.activate")}
+                    working={t("life.saving")}
+                    disabled={!life.canActivate}
+                    className="mt-4 space-y-3"
+                  >
+                    <label className="block space-y-1.5">
+                      <span className="block text-sm font-medium">{t("life.activateMessage")}</span>
+                      <textarea
+                        name="message"
+                        rows={2}
+                        className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                      />
+                    </label>
+                  </LifecycleForm>
+                ) : null}
+              </>
+            )}
+          </Card>
+        ) : null}
+
         {is("induction") ? (
           <Card
             section={{ id: "induction", label: t("cohortNav.step.induction") }}
@@ -338,6 +447,21 @@ export async function CohortView({
             description={t("cohortView.inductionIntro")}
           >
             {sessionList(inductions, t("cohortView.noInductionHow"))}
+            {life && life.learners.some((learner) => !learner.left) && inductions.length > 0 ? (
+              <div className="mt-4 border-t border-[var(--border)] pt-4">
+                <p className="mb-2 text-sm font-medium">{t("life.inductionFlags")}</p>
+                <ul className="grid gap-1 text-sm sm:grid-cols-2">
+                  {life.learners
+                    .filter((learner) => !learner.left)
+                    .map((learner) => (
+                      <li key={learner.userId} className="flex items-center justify-between gap-3">
+                        <span>{learner.name}</span>
+                        <FlagMark flag={learner.flags.induction} label={flagWords(t, learner.flags.induction)} />
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            ) : null}
           </Card>
         ) : null}
 
@@ -360,6 +484,7 @@ export async function CohortView({
                   registrationCloses={detail.cohort.eisaRegistrationDate}
                   eisaDate={detail.cohort.eisaDate}
                   note={detail.cohort.eisaNote}
+                  mockPassMark={detail.cohort.mockPassMark}
                 />
               ) : (
               <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
@@ -389,6 +514,103 @@ export async function CohortView({
             <Card section={{ id: "mock", label: t("session.kind.mock_eisa") }} title={t("session.kind.mock_eisa")} description={t("cohortView.mockIntro")}>
               {sessionList(mocks, t("cohortView.noMockHow"))}
             </Card>
+
+            {/* Her stages 6 and 7: eligibility, the entries, then confirmation. */}
+            {life && life.learners.some((learner) => !learner.left) ? (
+              <Card section={{ id: "entries", label: t("life.entriesTitle") }} title={t("life.entriesTitle")} description={t("life.entriesIntro")}>
+                <LifecycleForm cohortId={cohortId} intent="entries" submit={t("life.entryApply")} working={t("life.saving")} disabled={!canManage}>
+                  <ul className="space-y-1 text-sm">
+                    {life.learners
+                      .filter((learner) => !learner.left)
+                      .map((learner) => (
+                        <li key={learner.userId} className="flex flex-wrap items-center justify-between gap-3">
+                          <label className="flex items-center gap-2">
+                            {canManage ? (
+                              <input type="checkbox" name="userId" value={learner.userId} defaultChecked={learner.flags.eligibility === "eligible"} />
+                            ) : null}
+                            {learner.name}
+                          </label>
+                          <span>
+                            <FlagMark flag={learner.flags.eligibility} label={flagWords(t, learner.flags.eligibility)} />
+                            {learner.eisaRegistrationOn ? (
+                              <span className="ml-2 text-xs text-[var(--muted)]">{day(learner.eisaRegistrationOn)}</span>
+                            ) : null}
+                          </span>
+                        </li>
+                      ))}
+                  </ul>
+                  {canManage ? (
+                    <div className="flex flex-wrap items-end gap-3 border-t border-[var(--border)] pt-3 text-sm">
+                      {(["submitted", "confirmed", "withdraw"] as const).map((status, index) => (
+                        <label key={status} className="flex items-center gap-1.5">
+                          <input type="radio" name="status" value={status} defaultChecked={index === 0} />
+                          {t(status === "submitted" ? "life.entrySubmitted" : status === "confirmed" ? "life.entryConfirmed" : "life.entryWithdraw")}
+                        </label>
+                      ))}
+                      <label className="flex items-center gap-1.5">
+                        {t("life.entryDate")}
+                        <input type="date" name="on" className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm" />
+                      </label>
+                    </div>
+                  ) : null}
+                </LifecycleForm>
+              </Card>
+            ) : null}
+
+            {/* Her mock tracker and the final outcome, one learner at a time. */}
+            {life && life.learners.some((learner) => !learner.left) ? (
+              <Card
+                section={{ id: "mock-outcomes", label: t("life.mockTitle") }}
+                title={t("life.mockTitle")}
+                description={t("life.mockIntro", { mark: life.cohort.mockPassMark })}
+              >
+                <ul className="divide-y divide-[var(--border)] text-sm">
+                  {life.learners
+                    .filter((learner) => !learner.left)
+                    .map((learner) => (
+                      <li key={learner.userId} className="py-2">
+                        {canManage ? (
+                          <LifecycleForm cohortId={cohortId} intent="learner" submit={t("life.save")} working={t("life.saving")} className="flex flex-wrap items-center gap-3">
+                            <input type="hidden" name="userId" value={learner.userId} />
+                            <span className="min-w-40 flex-1">{learner.name}</span>
+                            <label className="flex items-center gap-1.5">
+                              {t("life.score")}
+                              <input
+                                name="score"
+                                type="number"
+                                min={0}
+                                max={100}
+                                step={1}
+                                defaultValue={learner.mockScore ?? ""}
+                                className="w-20 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm"
+                              />
+                            </label>
+                            <FlagMark flag={learner.flags.mock} label={flagWords(t, learner.flags.mock)} />
+                            <label className="flex items-center gap-1.5">
+                              {t("life.outcome")}
+                              <select
+                                name="outcome"
+                                defaultValue={learner.finalOutcome ?? ""}
+                                className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm"
+                              >
+                                <option value="">{t("life.outcomeNone")}</option>
+                                <option value="competent">{t("life.flag.competent")}</option>
+                                <option value="not_yet_competent">{t("life.flag.not_yet_competent")}</option>
+                              </select>
+                            </label>
+                          </LifecycleForm>
+                        ) : (
+                          <span className="flex flex-wrap items-center gap-3">
+                            <span className="min-w-40 flex-1">{learner.name}</span>
+                            <FlagMark flag={learner.flags.mock} label={flagWords(t, learner.flags.mock)} />
+                            <FlagMark flag={learner.flags.outcome} label={flagWords(t, learner.flags.outcome)} />
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                </ul>
+              </Card>
+            ) : null}
           </>
         ) : null}
 
@@ -584,6 +806,37 @@ export async function CohortView({
                 opensAt: step.opensAt,
               }))}
             />
+          </Card>
+        ) : null}
+
+        {/* Her academic standing (D99, section 3): at risk and behind, from the assessment grid. */}
+        {is("today") && life && life.learners.some((learner) => !learner.left) ? (
+          <Card
+            section={{ id: "standing", label: t("life.standingTitle") }}
+            title={t("life.standingTitle")}
+            description={t("life.standingIntro")}
+          >
+            {life.counts.atRisk + life.counts.behind === 0 ? (
+              <p className="text-sm text-[var(--muted)]">{t("life.standingNone")}</p>
+            ) : (
+              <ul className="grid gap-1 text-sm sm:grid-cols-2">
+                {life.learners
+                  .filter((learner) => !learner.left && learner.flags.standing !== "on_track")
+                  .map((learner) => (
+                    <li key={learner.userId} className="flex items-center justify-between gap-3">
+                      <Link href={`/people/${learner.userId}`} className="hover:underline">
+                        {learner.name}
+                      </Link>
+                      <FlagMark flag={learner.flags.standing} label={flagWords(t, learner.flags.standing)} />
+                    </li>
+                  ))}
+              </ul>
+            )}
+            <p className="mt-3 text-sm">
+              <Link href={`/tracker/${cohortId}`} className="text-[var(--brand-primary)] hover:underline">
+                {t("life.deliveryTitle")} →
+              </Link>
+            </p>
           </Card>
         ) : null}
 

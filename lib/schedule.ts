@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import type { TenantDatabase } from "@/db/client";
-import { cohortMembers, cohorts, courses, stepReleases, studyUnits } from "@/db/schema";
+import { cohortMembers, cohorts, courses, curriculumModules, qualifications, stepReleases, studyUnits } from "@/db/schema";
 
 /**
  * Reading a cohort's schedule.
@@ -47,7 +47,34 @@ export async function cohortCourseIds(
 }
 
 /** The qualification a study unit's course belongs to, if it is one. */
-async function qualificationOfCourse(tx: TenantDatabase, courseId: string): Promise<string | null> {
+/**
+ * The qualification a cohort walks, by whichever link it has: the cohort's own
+ * qualification, or its course's, through the curriculum module the course
+ * teaches or the study unit it belongs to (the same links the tracker follows).
+ * Null for a programme that is not a qualification.
+ */
+export async function qualificationOfCohort(
+  tx: TenantDatabase,
+  cohort: { courseId: string | null; qualificationId: string | null },
+): Promise<{ id: string; title: string } | null> {
+  if (cohort.qualificationId) {
+    const [own] = await tx.select({ id: qualifications.id, title: qualifications.title }).from(qualifications).where(eq(qualifications.id, cohort.qualificationId));
+    if (own) return own;
+  }
+  if (!cohort.courseId) return null;
+  const [course] = await tx
+    .select({ moduleQualification: curriculumModules.qualificationId, unitQualification: studyUnits.qualificationId })
+    .from(courses)
+    .leftJoin(curriculumModules, eq(curriculumModules.id, courses.curriculumModuleId))
+    .leftJoin(studyUnits, eq(studyUnits.id, courses.studyUnitId))
+    .where(eq(courses.id, cohort.courseId));
+  const id = course?.moduleQualification ?? course?.unitQualification ?? null;
+  if (!id) return null;
+  const [found] = await tx.select({ id: qualifications.id, title: qualifications.title }).from(qualifications).where(eq(qualifications.id, id));
+  return found ?? null;
+}
+
+export async function qualificationOfCourse(tx: TenantDatabase, courseId: string): Promise<string | null> {
   const [row] = await tx
     .select({ id: studyUnits.qualificationId })
     .from(courses)
@@ -82,12 +109,12 @@ export async function scheduleForLearner(
   tx: TenantDatabase,
   courseId: string,
   userId: string,
-): Promise<{ cohortId: string; steps: Map<string, ScheduledStep>; openAll: boolean } | null> {
+): Promise<{ cohortId: string; steps: Map<string, ScheduledStep>; openAll: boolean; activated: boolean } | null> {
   // The learner's cohort for this course: one that walks the course itself,
   // or one that walks the whole qualification the course is a study unit of.
   const qualificationId = await qualificationOfCourse(tx, courseId);
   const [membership] = await tx
-    .select({ cohortId: cohortMembers.cohortId, startDate: cohorts.startDate, releaseMode: cohorts.releaseMode })
+    .select({ cohortId: cohortMembers.cohortId, startDate: cohorts.startDate, releaseMode: cohorts.releaseMode, activatedAt: cohorts.activatedAt })
     .from(cohortMembers)
     .innerJoin(cohorts, eq(cohorts.id, cohortMembers.cohortId))
     .where(
@@ -128,6 +155,7 @@ export async function scheduleForLearner(
   }
 
   // A cohort of independent learners has everything at once.
-  return { cohortId: membership.cohortId, steps, openAll: membership.releaseMode === "open" };
+  // Nothing opens until the cohort is activated (Heidi's life cycle, D99).
+  return { cohortId: membership.cohortId, steps, openAll: membership.releaseMode === "open", activated: membership.activatedAt !== null };
 }
 

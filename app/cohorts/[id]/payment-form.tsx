@@ -25,12 +25,15 @@ export function PaymentForm({
   invoicedAt,
   paymentReceivedAt,
   reference,
+  clientName,
   cohorts,
 }: {
   cohortId: string;
   invoicedAt: Date | null;
   paymentReceivedAt: Date | null;
   reference: string | null;
+  /** The client the places were booked by (D99). */
+  clientName?: string | null;
   /**
    * On the Payments page the cohort is chosen here (Heidi, 4 December 2026:
    * the payment is a finance record, not a step of the cohort). Choosing one
@@ -68,6 +71,14 @@ export function PaymentForm({
       ) : (
         <input type="hidden" name="cohortId" value={cohortId} />
       )}
+
+      {clientName !== undefined ? (
+        <label className="block max-w-md space-y-1.5">
+          <span className="block text-sm font-medium">{t("payments.client")}</span>
+          <input name="clientName" defaultValue={clientName ?? ""} className={`${field} w-full`} />
+          <span className="block text-xs text-[var(--muted)]">{t("payments.clientNote")}</span>
+        </label>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block space-y-1.5">

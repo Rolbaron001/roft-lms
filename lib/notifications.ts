@@ -9,6 +9,7 @@ import {
   cohortSessions,
   cohorts,
   assessmentSubmissions,
+  assessments,
   courses,
   enrolments,
   moderationQueue,
@@ -92,6 +93,17 @@ export type NotificationKind =
   | "cohort.announcement"
   /** To a learner: the cohort's welcome, with their link to set a password (D91, 3 December 2026). */
   | "cohort.welcome"
+  /**
+   * Heidi's life cycle (D99): a cohort activated, to learners who already
+   * have a password; the induction's calendar invitation; a mock EISA below
+   * the pass mark, to the facilitator; work 48 hours overdue, to the learner
+   * and facilitator; and the EISA's 90 days opening, to the administrators.
+   */
+  | "cohort.activated"
+  | "cohort.induction_invite"
+  | "cohort.mock_remediation"
+  | "assessment.overdue_48h"
+  | "cohort.eisa_window"
   /** A workplace coach's signed record, and a coach's message to staff (D52 (8) to (10)). */
   | "coach.record"
   | "coach.message";
@@ -515,10 +527,15 @@ export async function sweepTenant(
         opensAfterDays: stepReleases.opensAfterDays,
         dueAfterDays: stepReleases.dueAfterDays,
         userId: cohortMembers.userId,
+        cohortId: cohorts.id,
+        facilitatorId: cohorts.facilitatorId,
+        assessmentId: courseSteps.assessmentId,
+        purpose: assessments.purpose,
       })
       .from(stepReleases)
       .innerJoin(cohorts, eq(cohorts.id, stepReleases.cohortId))
       .innerJoin(courseSteps, eq(courseSteps.id, stepReleases.stepId))
+      .leftJoin(assessments, eq(assessments.id, courseSteps.assessmentId))
       .innerJoin(cohortMembers, eq(cohortMembers.cohortId, cohorts.id))
       .where(and(eq(cohorts.status, "running"), isNull(cohortMembers.leftAt)));
 
@@ -561,6 +578,84 @@ export async function sweepTenant(
             channels: ["in_app", "email"],
           });
           result.stepsDue += 1;
+        }
+
+        // Heidi's trigger 2 (D99): a formative or summative not handed in 48
+        // hours after it was due. The learner and the cohort's facilitator.
+        const graceOver = dayFrom(row.startDate, row.dueAfterDays + 2).toISOString().slice(0, 10);
+        if (graceOver === today && row.assessmentId && row.purpose) {
+          const [handedIn] = await tx
+            .select({ n: count() })
+            .from(assessmentSubmissions)
+            .where(
+              and(
+                eq(assessmentSubmissions.assessmentId, row.assessmentId),
+                eq(assessmentSubmissions.userId, row.userId),
+                inArray(assessmentSubmissions.status, ["submitted", "assessed", "moderated", "referred_back", "finalised"]),
+              ),
+            );
+          if (handedIn.n === 0) {
+            const [learner] = await tx.select({ firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.id, row.userId));
+            const who = learner ? `${learner.firstName} ${learner.lastName}` : "A learner";
+            const told = [
+              { userId: row.userId, subject: `${name} was due two days ago`, body: `${name} on ${row.cohortName} was due on ${writtenDay(dueAt)} and has not been handed in. Hand it in, or speak to your facilitator.`, link: "/" },
+              ...(row.facilitatorId
+                ? [{ userId: row.facilitatorId, subject: `${who}: ${name} not handed in`, body: `${who} has not handed in ${name} on ${row.cohortName}, due on ${writtenDay(dueAt)}.`, link: `/cohorts/${row.cohortId}/today` }]
+                : []),
+            ];
+            for (const person of told) {
+              await raise(tx, {
+                organisationId,
+                userId: person.userId,
+                kind: "assessment.overdue_48h",
+                subject: person.subject,
+                body: person.body,
+                linkPath: person.link,
+                entityType: "course_step",
+                entityId: row.stepId,
+                dedupeKey: `overdue_48h:${row.stepId}:${row.userId}:${person.userId}`,
+                channels: ["in_app", "email"],
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // --- Heidi's trigger 3 (D99): the EISA's 90 days are open -------------
+    //
+    // From 90 days before a cohort's EISA until it is sat, while any learner
+    // entered (or none yet) is not confirmed, the administrators are told once
+    // a week to submit the EISA registrations. Home carries the same alert.
+    const eisaFrom = today;
+    const eisaTo = dayFrom(today, 90).toISOString().slice(0, 10);
+    const eisaCohorts = await tx
+      .select({ id: cohorts.id, name: cohorts.name, eisaDate: cohorts.eisaDate })
+      .from(cohorts)
+      .where(and(inArray(cohorts.status, ["planned", "running"]), gte(cohorts.eisaDate, eisaFrom), lte(cohorts.eisaDate, eisaTo)));
+    if (eisaCohorts.length > 0) {
+      const admins = [...new Set([...(await usersWithRole(tx, "tenant_admin")), ...(await usersWithRole(tx, "skills_development_facilitator"))])];
+      for (const cohort of eisaCohorts) {
+        const entries = await tx
+          .select({ registration: cohortMembers.eisaRegistration })
+          .from(cohortMembers)
+          .where(and(eq(cohortMembers.cohortId, cohort.id), isNull(cohortMembers.leftAt)));
+        const entered = entries.filter((one) => one.registration !== null);
+        if (entered.length > 0 && entered.every((one) => one.registration === "confirmed")) continue;
+        const days = Math.round((Date.parse(`${cohort.eisaDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+        for (const userId of admins) {
+          await raise(tx, {
+            organisationId,
+            userId,
+            kind: "cohort.eisa_window",
+            subject: `Submit the EISA registrations for ${cohort.name}`,
+            body: `The EISA for ${cohort.name} is on ${writtenDay(cohort.eisaDate)}, in ${days} days, and its registrations are not all confirmed. Register the eligible learners with the quality partner.`,
+            linkPath: `/cohorts/${cohort.id}/eisa`,
+            entityType: "cohort",
+            entityId: cohort.id,
+            dedupeKey: `cohort.eisa_window:${cohort.id}:${week}:${userId}`,
+            channels: ["in_app", "email"],
+          });
         }
       }
     }
