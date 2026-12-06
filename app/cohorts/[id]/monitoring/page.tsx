@@ -6,6 +6,7 @@ import { CohortError } from "@/lib/cohorts";
 import type { MessageKey } from "@/lib/i18n/en";
 import { AppShell, Card } from "@/components/app-shell";
 import { FlagMark } from "@/components/lifecycle-bits";
+import { CohortNav } from "@/components/cohort-nav";
 
 /**
  * The monitoring-visit view (job sheet D86): the QCTO monitor's questions in
@@ -30,7 +31,7 @@ export default async function MonitoringVisitPage({ params }: { params: Promise<
 
   return (
     <AppShell tenant={tenant} session={session}>
-      <Link href={`/cohorts/${cohortId}#tracker`} className="text-sm text-[var(--muted)] hover:underline">
+      <Link href={`/cohorts/${cohortId}`} className="text-sm text-[var(--muted)] hover:underline">
         ← {visit.cohort.name}
       </Link>
       <h1 className="mt-2 text-xl font-semibold">{t("mon.title")}</h1>
@@ -41,6 +42,11 @@ export default async function MonitoringVisitPage({ params }: { params: Promise<
         {visit.gaps === 0 ? t("mon.summaryNone") : visit.gaps === 1 ? t("mon.summaryOne") : t("mon.summaryMany", { count: visit.gaps })}{" "}
         <span className="text-[var(--muted)]">{t("mon.reportsFiled", { count: visit.monitoringReports })}</span>
       </p>
+
+      {/* A sheet of EISA readiness and closeout (section 4.2, Tab 4). */}
+      <div className="mt-4">
+        <CohortNav cohortId={cohortId} current="monitoring" />
+      </div>
 
       <div className="mt-6">
         <Card description={t("mon.intro")}>

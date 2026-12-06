@@ -51,6 +51,21 @@ import {
   ScheduleEditor,
 } from "./cohort-controls";
 
+/** The assessment matrix's cell colours (section 4.2, Tab 3, of the lifecycle specification). */
+const GRID_TONE: Record<string, string> = {
+  not_started: "bg-[var(--border)]/50 text-[var(--muted)]",
+  draft: "bg-[var(--border)]/50 text-[var(--foreground)]",
+  submitted: "bg-[#dbe8f7] text-[#1d4f86]",
+  competent: "bg-[#e3f1ea] text-[#1f5c3f]",
+  not_yet_competent: "bg-[#f8e1e1] text-[#8a1f1f]",
+  remediation: "bg-[#f8e1e1] text-[#8a1f1f]",
+  redo: "bg-[#f8e1e1] text-[#8a1f1f]",
+  absent: "bg-[#fbefd9] text-[#7a4f10]",
+  absent_first_attempt: "bg-[#fbefd9] text-[#7a4f10]",
+  transferred: "bg-[var(--border)]/50 text-[var(--muted)]",
+  left: "bg-[var(--border)]/50 text-[var(--muted)]",
+};
+
 /** Which compartment of the cohort a page shows (job sheet D74). */
 export type CohortPart = "overview" | "learners" | "plan" | "sessions" | "induction" | "today" | "eisa" | "results";
 
@@ -269,23 +284,23 @@ export async function CohortView({
             </button>
           </form>
         ) : null}
-        {/* Delete while nothing has happened on it, or cancel (Roland, 2 December 2026). */}
-        {removal ? (
-          <div className="mt-3">
-            <RemoveCohort cohortId={cohortId} name={detail.cohort.name} holds={removal.holds} removes={removal.removes} cancelled={removal.cancelled} />
-          </div>
-        ) : null}
       </div>
 
       <CohortNav cohortId={cohortId} current={part === "today" ? "run" : part} />
 
       <div className="space-y-6">
         {/*
-          The overview is the cohort's tracker (D105): what is to be done, what
-          is done, what is outstanding, each with the way to it. The step tiles
-          remain only if the tracker could not be read.
+          The Summary sheet of Setup and enrolment (section 4.2, Tab 1): the
+          cohort's facts and its learners as rows. The step tiles remain only
+          if the lifecycle could not be read.
         */}
         {is("overview") && life ? <CohortTrack life={life} t={t} day={day} canManage={canManage} /> : null}
+        {/* Delete while nothing has happened on it, or cancel (Roland, 2 December 2026); at the foot, not above the work. */}
+        {removal ? (
+          <div>
+            <RemoveCohort cohortId={cohortId} name={detail.cohort.name} holds={removal.holds} removes={removal.removes} cancelled={removal.cancelled} />
+          </div>
+        ) : null}
         {is("overview") && !life ? (
           <ul className="grid gap-3 sm:grid-cols-2">
             {[
@@ -1043,6 +1058,46 @@ export async function CohortView({
               <p className="text-sm text-[var(--muted)]">{t("cohortView.nothingYet")}</p>
             ) : null}
 
+            {/* The matrix first, then attendance, as section 4.2, Tab 3. */}
+            {grid.assessments.length > 0 && grid.learners.length > 0 ? (
+              <Card section={{ id: "results", label: t("cohortNav.section.results") }} title={t("cohort.assessment")} description={t("cohort.assessmentIntro")}>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
+                        <th className="pb-2 pr-3">{words.one("learner")}</th>
+                        {grid.assessments.map((column) => (
+                          <th key={column.id} className="pb-2 pr-3">
+                            <span className="block">{column.title}</span>
+                            {column.dueOn ? <span className="block font-normal normal-case tabular-nums">{day(column.dueOn, { short: true })}</span> : null}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {grid.learners.map((row) => (
+                        <tr key={row.userId} className="border-t border-[var(--border)]">
+                          <td className="py-2 pr-3 whitespace-nowrap">
+                            {row.name}
+                            {row.leftAt ? <span className="ml-2 text-xs text-[var(--muted)]">{t("cohort.left")}</span> : null}
+                          </td>
+                          {row.cells.map((cell) => (
+                            <td key={cell.assessmentId} className="py-1 pr-1 whitespace-nowrap" title={cell.on ?? undefined}>
+                              {/* Coloured as section 4.2, Tab 3: grey not started, blue handed in, green competent, red not yet competent. */}
+                              <span className={`block rounded px-2 py-1 text-center text-xs font-medium ${GRID_TONE[cell.status] ?? GRID_TONE.not_started}`}>
+                                {cell.status === "not_started" ? "–" : (maybe(t, `cohort.grid.${cell.status}`) ?? cell.status)}
+                              </span>
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-3 text-xs text-[var(--muted)]">{t("cohort.absentNote")}</p>
+              </Card>
+            ) : null}
+
             {attendance.countable > 0 ? (
               <Card section={{ id: "attendance", label: t("cohortNav.section.attendance") }} title={t("cohort.attendance")} description={t("cohort.attendanceIntro")}>
                 <p className="mb-3 text-sm text-[var(--muted)]">
@@ -1078,42 +1133,6 @@ export async function CohortView({
                     </tbody>
                   </table>
                 </div>
-              </Card>
-            ) : null}
-
-            {grid.assessments.length > 0 && grid.learners.length > 0 ? (
-              <Card section={{ id: "results", label: t("cohortNav.section.results") }} title={t("cohort.assessment")} description={t("cohort.assessmentIntro")}>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
-                        <th className="pb-2 pr-3">{words.one("learner")}</th>
-                        {grid.assessments.map((column) => (
-                          <th key={column.id} className="pb-2 pr-3">
-                            <span className="block">{column.title}</span>
-                            {column.dueOn ? <span className="block font-normal normal-case tabular-nums">{day(column.dueOn, { short: true })}</span> : null}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {grid.learners.map((row) => (
-                        <tr key={row.userId} className="border-t border-[var(--border)]">
-                          <td className="py-2 pr-3 whitespace-nowrap">
-                            {row.name}
-                            {row.leftAt ? <span className="ml-2 text-xs text-[var(--muted)]">{t("cohort.left")}</span> : null}
-                          </td>
-                          {row.cells.map((cell) => (
-                            <td key={cell.assessmentId} className="py-2 pr-3 whitespace-nowrap" title={cell.on ?? undefined}>
-                              {cell.status === "not_started" ? "—" : (maybe(t, `cohort.grid.${cell.status}`) ?? cell.status)}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="mt-3 text-xs text-[var(--muted)]">{t("cohort.absentNote")}</p>
               </Card>
             ) : null}
 

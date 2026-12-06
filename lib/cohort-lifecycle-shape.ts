@@ -277,6 +277,74 @@ export function nextPoint<P extends PointLike>(track: P[], when: { eisaOpen: boo
 }
 
 /**
+ * The cohort's four tabs, as section 4.2 of the lifecycle specification lays
+ * out the single-cohort workspace (Roland, 6 December 2026: "Just do the 4.2
+ * spreadsheet version"). Each tab is a sheet made of the cohort's existing
+ * pages, so nothing a page did is lost; and each tracker point belongs to one
+ * tab, so a tab is ticked when its points are done.
+ */
+export type CohortTab = "setup" | "rollout" | "delivery" | "eisa";
+export type CohortSheet =
+  | "overview"
+  | "learners"
+  | "plan"
+  | "sessions"
+  | "induction"
+  | "file"
+  | "run"
+  | "results"
+  | "eisa"
+  | "monitoring"
+  | "archive";
+
+export const COHORT_TABS: { key: CohortTab; sheets: CohortSheet[] }[] = [
+  { key: "setup", sheets: ["overview", "learners"] },
+  { key: "rollout", sheets: ["plan", "sessions", "induction", "file"] },
+  { key: "delivery", sheets: ["run", "results"] },
+  { key: "eisa", sheets: ["eisa", "monitoring", "archive"] },
+];
+
+export const TRACK_TAB: Record<string, CohortTab> = {
+  payment: "setup",
+  learners: "setup",
+  leisaData: "setup",
+  leisaSubmitted: "setup",
+  calendar: "rollout",
+  sessions: "rollout",
+  inductionDated: "rollout",
+  activate: "rollout",
+  inductionHeld: "rollout",
+  learning: "delivery",
+  eisaDate: "eisa",
+  entries: "eisa",
+  mock: "eisa",
+  eisa: "eisa",
+  archive: "eisa",
+};
+
+/** The tab a sheet sits under. */
+export function tabOf(sheet: CohortSheet): CohortTab {
+  return COHORT_TABS.find((tab) => tab.sheets.includes(sheet))?.key ?? "setup";
+}
+
+/** Each tab's points done, of how many, and how many are overdue. */
+export function tabProgress<P extends PointLike>(track: P[]): Record<CohortTab, { done: number; total: number; overdue: number }> {
+  return Object.fromEntries(
+    COHORT_TABS.map(({ key }) => {
+      const points = track.filter((one) => TRACK_TAB[one.key] === key);
+      return [
+        key,
+        {
+          done: points.filter((one) => one.state === "done").length,
+          total: points.length,
+          overdue: points.filter((one) => one.state === "overdue").length,
+        },
+      ];
+    }),
+  ) as Record<CohortTab, { done: number; total: number; overdue: number }>;
+}
+
+/**
  * Whether each step of the bar is done, read from the tracker: a step is done
  * when every point under it is. A step with no points (the EISA, for training
  * that has none) is done once the cohort file is archived.

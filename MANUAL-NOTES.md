@@ -1523,18 +1523,29 @@ each of these out from its records; a person records only what it cannot know.
   amber has its EISA within 90 days and entries not confirmed; red has a
   session past its date with no register, or work past its due date not
   submitted.
-- **The cohort's tracker** is its Overview: every point of the cohort's life
-  in four parts (before it starts, while it runs, the EISA, closing). Each
-  point shows done, outstanding or overdue, its date from the calendar where it
-  has one, and a link to where it is done. The first point not done is marked
-  **Next**; the cohorts list shows the same one. Payment received; learners
-  enrolled; LEISA details complete and submitted (qualifications only);
-  learning plan dated; sessions on the calendar; induction dated, cohort
-  activated, induction held; learning delivered; EISA date set; entries
-  confirmed; mock written; outcomes recorded; cohort file archived. A point is
-  overdue once its date has passed, or when registers or work are late. Under
-  it, folded, each learner's six flags (downloadable as CSV) and the
-  **Monitoring visit**.
+- **A cohort is four tabs** (since 6 December 2026, following section 4.2 of
+  the lifecycle specification), each holding the cohort's pages as sheets:
+  - **Setup & enrolment:** Summary; Learners & LEISA.
+  - **Rollout & facilitation plan:** Calendar; Class sessions; Induction &
+    activation; Facilitation documents (the cohort file).
+  - **Delivery & assessment:** Today; Assessment matrix & attendance.
+  - **EISA readiness & closeout:** EISA; Monitoring visit; Archive.
+- Above the tabs, one line says the **next thing to do**, with a button to it;
+  the cohorts list shows the same one. Each tab shows how many of its points
+  are done ("3/5"), a tick when all are, and a red mark when one is overdue.
+  The points: payment received; learners enrolled; LEISA details complete and
+  submitted (qualifications only); learning plan dated; sessions on the
+  calendar; induction dated, cohort activated, induction held; learning
+  delivered; EISA date set; entries confirmed; mock written; outcomes
+  recorded; cohort file archived. A point is overdue once its date has passed,
+  or when registers or work are late.
+- **The Summary sheet** is one block of facts (client, payment, qualification,
+  start, enrolled, registered with the QCTO, EISA date, work assessed
+  competent), each open item with a link to where it is done, then every
+  learner as a row with their six flags (downloadable as CSV).
+- **The assessment matrix** has learners down the side and assessed work
+  across, each cell coloured: grey not started, blue handed in, green
+  competent, red not yet competent, amber absent.
 - **What is missing says where to go** (D102, D103): each activation item not
   in place, each gap on Places booked, and each cohort with no induction under
   Enrolment notification has a link to the form that puts it right, already
@@ -1548,7 +1559,7 @@ each of these out from its records; a person records only what it cannot know.
 
 ## 6ai3. The monitoring-visit view (5 December 2026)
 
-Job sheet D86. **A cohort's Overview, Monitoring visit** (under the tracker) answers the QCTO
+Job sheet D86. **A cohort's EISA readiness & closeout tab, Monitoring visit** answers the QCTO
 monitoring tool's questions in its order, each from the platform's records,
 with a link to the evidence: timetables and summatives planned; facilitation
 plans; learning material; the LEISA within 21 working days; enrolment
