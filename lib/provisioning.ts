@@ -714,6 +714,83 @@ export async function setTenantLeisaTarget(session: AuthenticatedSession, hours:
   clearTenantCache();
 }
 
+/** The provider's statutory identity, as the NLRD provider record and the LEISA use it. */
+export type ProviderDetails = {
+  accreditationNumber: string | null;
+  qualityAssurancePartner: string | null;
+  wardCode: string | null;
+  physicalAddress: { line1?: string; line2?: string; city?: string; province?: string; postalCode?: string } | null;
+};
+
+/** The provider's own statutory details, for its Settings page. */
+export async function providerDetails(session: AuthenticatedSession): Promise<ProviderDetails> {
+  assertSessionCan(session, "tenant:manage_settings");
+  return withTenant(session.organisationId, async (tx) => {
+    const [row] = await tx
+      .select({
+        accreditationNumber: organisations.accreditationNumber,
+        qualityAssurancePartner: organisations.qualityAssurancePartner,
+        wardCode: organisations.wardCode,
+        physicalAddress: organisations.physicalAddress,
+      })
+      .from(organisations)
+      .where(eq(organisations.id, session.organisationId));
+    return {
+      accreditationNumber: row?.accreditationNumber ?? null,
+      qualityAssurancePartner: row?.qualityAssurancePartner ?? null,
+      wardCode: row?.wardCode ?? null,
+      physicalAddress: row?.physicalAddress ?? null,
+    };
+  });
+}
+
+/**
+ * Records the provider's statutory details (6 December 2026). Until now they
+ * could be given only when the platform operator created the provider, so a
+ * statutory return held up by "The provider accreditation number is missing"
+ * had nowhere to be put right.
+ */
+export async function setProviderDetails(session: AuthenticatedSession, input: ProviderDetails) {
+  assertSessionCan(session, "tenant:manage_settings");
+  const clean = (value: string | null | undefined, max: number) => {
+    const text = (value ?? "").trim();
+    if (text.length > max) throw new z.ZodError([{ code: "custom", path: [], message: `Keep each entry to ${max} characters.` }]);
+    return text === "" ? null : text;
+  };
+  const address = input.physicalAddress
+    ? Object.fromEntries(Object.entries(input.physicalAddress).map(([key, value]) => [key, clean(value, 120) ?? undefined]).filter(([, value]) => value !== undefined))
+    : {};
+  const next = {
+    accreditationNumber: clean(input.accreditationNumber, 60),
+    qualityAssurancePartner: clean(input.qualityAssurancePartner, 120),
+    wardCode: clean(input.wardCode, 20),
+    physicalAddress: Object.keys(address).length > 0 ? address : null,
+  };
+
+  await withTenant(session.organisationId, async (tx) => {
+    const before = await tx
+      .select({
+        accreditationNumber: organisations.accreditationNumber,
+        qualityAssurancePartner: organisations.qualityAssurancePartner,
+        wardCode: organisations.wardCode,
+        physicalAddress: organisations.physicalAddress,
+      })
+      .from(organisations)
+      .where(eq(organisations.id, session.organisationId));
+    await tx.update(organisations).set({ ...next, updatedAt: new Date() }).where(eq(organisations.id, session.organisationId));
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      action: "tenant.provider_details_updated",
+      entityType: "organisation",
+      entityId: session.organisationId,
+      before: before[0] ?? null,
+      after: next,
+    });
+  });
+  clearTenantCache();
+}
+
 /**
  * Facilitator and assessor as one role (Heidi, 13 November 2026; D50).
  * Switching it on gives everyone who holds one of the pair the other as well,

@@ -5,6 +5,9 @@ import {
   ALTERNATE_ID_TYPES,
   CITIZEN_RESIDENT_CODES,
   DISABILITY_RATING_CODES,
+  DISABILITY_STATUS_CODES,
+  EQUITY_CODES,
+  GENDER_CODES,
   HOME_LANGUAGE_CODES,
   IMMIGRANT_STATUS_CODES,
   PROVINCE_CODES,
@@ -134,21 +137,34 @@ function Choice({
  * they speak at home, and gets a list of languages rather than a list of codes.
  * The code is what is submitted and is never shown.
  *
- * What the platform already knows is shown but not asked again - name, identity
- * number, date of birth, the programme, the induction date. A form that asks
- * somebody their own name is a form they stop trusting, and every one of those
- * is already on the record and inherited from the cohort.
+ * What the platform already knows is filled in, not asked again: name,
+ * identity number, date of birth and the rest are in their fields already,
+ * for the learner to correct if something has changed (D104). The programme
+ * and induction date are inherited from the cohort.
  */
+/** What the platform already holds on the person, filled into the form (D104). */
+export type FormPerson = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  nationalId: string | null;
+  /** YYYY-MM-DD. */
+  dateOfBirth: string | null;
+  gender: string | null;
+  equityCode: string | null;
+  disabilityCode: string | null;
+};
+
 export function EnrolmentForm({
   learnerId,
   profile,
-  disabilityCode,
+  person,
   popiaAgreedAt,
   readOnlyReason,
 }: {
   learnerId: string;
   profile: FormProfile;
-  disabilityCode: string | null;
+  person: FormPerson;
   popiaAgreedAt: Date | null;
   readOnlyReason: string | null;
 }) {
@@ -162,7 +178,7 @@ export function EnrolmentForm({
   // Kept in state because the rating below appears only when a difficulty is
   // recorded. Asking everybody how much difficulty they have with a disability
   // they do not have is the sort of question that makes a form feel careless.
-  const [disability] = useState(disabilityCode ?? "");
+  const [disability, setDisability] = useState(person.disabilityCode ?? "");
   const needsRating = ratingRequiredFor(disability);
 
   return (
@@ -173,7 +189,30 @@ export function EnrolmentForm({
         <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
           {t("enrolForm.about")}
         </h2>
+        {/*
+          What is already on record, filled in rather than shown apart, so the
+          learner reads it once and changes what has changed (Roland, 6
+          December 2026). The email is how they sign in, so it is shown only.
+        */}
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("enrolForm.firstName")} name="firstName" value={person.firstName} />
+          <Field label={t("enrolForm.lastName")} name="lastName" value={person.lastName} />
+          <Field label={t("enrolForm.idNumber")} name="nationalId" value={person.nationalId} hint={t("enrolForm.idHint")} />
+          <Field label={t("enrolForm.birth")} name="dateOfBirth" value={person.dateOfBirth} type="date" />
+          <Choice label={t("enrolForm.gender")} name="gender" value={person.gender} options={GENDER_CODES} />
+          <Choice label={t("enrolForm.population")} name="equityCode" value={person.equityCode} options={EQUITY_CODES} />
+          <Choice
+            label={t("enrolForm.disability")}
+            name="disabilityCode"
+            value={person.disabilityCode}
+            options={DISABILITY_STATUS_CODES}
+            onChange={setDisability}
+          />
+          <div className="space-y-1.5">
+            <span className="block text-sm font-medium">{t("enrolForm.email")}</span>
+            <p className="py-2 text-sm">{person.email}</p>
+            <span className="block text-xs text-[var(--muted)]">{t("enrolForm.emailHint")}</span>
+          </div>
           <Field label={t("enrolForm.title")} name="title" value={profile.title} hint={t("enrolForm.titleHint")} />
           <Field
             label={t("enrolForm.middle")}

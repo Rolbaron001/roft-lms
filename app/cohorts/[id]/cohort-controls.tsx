@@ -283,10 +283,13 @@ export function ScheduleEditor({
   cohortId,
   startDate,
   steps,
+  stepsHref,
 }: {
   cohortId: string;
   startDate: string;
   steps: EditableStep[];
+  /** Where the course's steps are added (D102). */
+  stepsHref?: string;
 }) {
   const t = useT();
   const [state, act, pending] = useActionState<CohortActionState, FormData>(
@@ -331,7 +334,19 @@ export function ScheduleEditor({
   }
 
   if (steps.length === 0) {
-    return <p className="text-sm text-[var(--muted)]">{t("cohortCtl.noSteps")}</p>;
+    return (
+      <p className="text-sm text-[var(--muted)]">
+        {t("cohortCtl.noSteps")}
+        {stepsHref ? (
+          <>
+            {" "}
+            <a href={stepsHref} className="font-medium text-[var(--brand-primary)] underline underline-offset-2">
+              {t("cohortCtl.addSteps")} →
+            </a>
+          </>
+        ) : null}
+      </p>
+    );
   }
 
   return (

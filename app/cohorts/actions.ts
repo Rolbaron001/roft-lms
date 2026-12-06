@@ -36,6 +36,7 @@ import {
 import {
   acceptSittingDeclaration,
   createSitting,
+  setSittingInvigilator,
   setSittingStatus,
   acknowledgeScript,
   admitCandidate,
@@ -641,6 +642,22 @@ export async function createSittingAction(
       }),
     "Sitting set up. It stays scheduled until you open it.",
     [`/cohorts/${cohortId}/sessions/${sessionId}`, `/cohorts/${cohortId}`],
+  ));
+}
+
+/** Recording or changing a sitting's invigilator after it was set up (D102). */
+export async function setSittingInvigilatorAction(
+  _previous: CohortActionState,
+  formData: FormData,
+): Promise<CohortActionState> {
+  const session = await requirePermission("session:manage");
+  const cohortId = field(formData, "cohortId");
+  const sessionId = field(formData, "sessionId");
+
+  return said(run(
+    () => setSittingInvigilator(session, field(formData, "sittingId"), field(formData, "invigilatorId") || null),
+    "Invigilator saved.",
+    [`/cohorts/${cohortId}/sessions/${sessionId}`, `/cohorts/${cohortId}/monitoring`],
   ));
 }
 

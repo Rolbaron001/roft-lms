@@ -60,6 +60,19 @@ const optionalText = (max: number) =>
   z.string().trim().max(max).optional().or(z.literal(""));
 
 export const enrolmentFormInput = z.object({
+  /*
+   * What the platform already held, shown in the form filled in so the learner
+   * can correct anything that has changed (Roland, 6 December 2026, D104).
+   * Left out of a post, each stays as it is; a name is never blanked.
+   */
+  firstName: optionalText(100),
+  lastName: optionalText(100),
+  nationalId: optionalText(13),
+  dateOfBirth: optionalText(10),
+  gender: optionalText(10),
+  equityCode: optionalText(10),
+  disabilityCode: optionalText(10),
+
   // The learner's own, which they may correct.
   title: optionalText(20),
   middleName: optionalText(100),
@@ -112,6 +125,9 @@ const CODED: [keyof EnrolmentFormInput, CodedField][] = [
   ["immigrantStatus", "immigrantStatus"],
   ["provinceCode", "provinceCode"],
   ["alternateIdType", "alternateIdType"],
+  ["gender", "genderCode"],
+  ["equityCode", "equityCode"],
+  ["disabilityCode", "disabilityStatusCode"],
 ];
 
 /**
@@ -130,6 +146,12 @@ function codeProblems(input: EnrolmentFormInput): string[] {
     if (value && !isValidCode(list, value)) {
       problems.push(`${field} is not one of the codes the QCTO accepts.`);
     }
+  }
+  if (input.nationalId && !/^\d{13}$/.test(input.nationalId.trim())) {
+    problems.push("The identity number has 13 digits. For any other document, use the section for those without a South African identity number.");
+  }
+  if (input.dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(input.dateOfBirth.trim())) {
+    problems.push("Give the date of birth as a date.");
   }
 
   return problems;
@@ -379,6 +401,20 @@ export async function saveEnrolmentForm(
         ? { confirmedAt: new Date(), confirmedById: session.userId }
         : {}),
     };
+
+    // The details held on the person, where the form sent them (D104).
+    const sent = (key: keyof EnrolmentFormInput) => parsed[key] !== undefined;
+    const person: Partial<typeof users.$inferInsert> = {};
+    if (value("firstName")) person.firstName = value("firstName")!;
+    if (value("lastName")) person.lastName = value("lastName")!;
+    if (sent("nationalId")) person.nationalId = value("nationalId");
+    if (sent("dateOfBirth")) person.dateOfBirth = value("dateOfBirth") ? new Date(`${value("dateOfBirth")}T00:00:00`) : null;
+    if (sent("gender")) person.gender = value("gender");
+    if (sent("equityCode")) person.equityCode = value("equityCode");
+    if (sent("disabilityCode")) person.disabilityCode = value("disabilityCode");
+    if (Object.keys(person).length > 0) {
+      await tx.update(users).set(person).where(eq(users.id, learnerId));
+    }
 
     const [saved] = await tx
       .insert(learnerProfiles)

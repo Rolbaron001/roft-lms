@@ -9,8 +9,11 @@ import {
 } from "@/lib/enrolment-form";
 import { labelFor } from "@/lib/learner-codes";
 import { AppShell } from "@/components/app-shell";
-import { Card } from "@/components/ui";
 import { EnrolmentForm } from "./enrolment-form";
+
+/** A stored date of birth as YYYY-MM-DD, read in local time as it was stored. */
+const isoDay = (value: Date) =>
+  `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
 
 /**
  * The learner's enrolment form.
@@ -87,13 +90,19 @@ export default async function EnrolmentFormPage({
       </div>
 
       {/*
-        Shown as fact rather than as empty fields. Roland's instruction was that
-        the learner inherits cohort details automatically, and asking somebody
-        for a date the platform already holds is how a form loses its reader.
+        Folded away (Roland, 6 December 2026, D104): the form itself comes
+        first. What is on record is filled into the form's fields; what is
+        still missing opens on demand. A disagreement in the identity number
+        stays open, because it needs acting on.
       */}
-      <div className="mb-6">
-        <Card title={t("enrolForm.onRecord")} description={t("enrolForm.onRecordNote")}>
-          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+      <div className="mb-6 space-y-2">
+        <details className="group rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span>
+            {t("enrolForm.onRecord")}
+            <span className="font-normal text-[var(--muted)]">· {t("enrolForm.onRecordFolded")}</span>
+          </summary>
+          <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
             {known.map(([label, value]) => (
               <div key={label} className="grid grid-cols-[9rem_1fr] gap-2">
                 <dt className="text-sm text-[var(--muted)]">{label}</dt>
@@ -120,8 +129,10 @@ export default async function EnrolmentFormPage({
             </div>
           ) : null}
 
+        </details>
+
           {disagreements.length > 0 ? (
-            <div className="mt-4 rounded-md border border-[var(--danger)]/30 bg-[var(--danger)]/5 px-3 py-2">
+            <div className="rounded-md border border-[var(--danger)]/30 bg-[var(--danger)]/5 px-3 py-2">
               <p className="text-sm font-medium text-[var(--danger)]">
                 {t("enrolForm.doesNotAdd")}
               </p>
@@ -135,38 +146,32 @@ export default async function EnrolmentFormPage({
               <p className="mt-2 text-xs text-[var(--muted)]">{t("enrolForm.idNote")}</p>
             </div>
           ) : null}
-        </Card>
-      </div>
 
-      {view.outstanding.length > 0 ? (
-        <div className="mb-6">
-          <Card
-            title={t("enrolForm.stillToAnswer", { count: view.outstanding.length })}
-            description={t("enrolForm.stillNote")}
-          >
-            <ul className="space-y-1.5">
+        {view.outstanding.length > 0 ? (
+          <details className="group rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+            <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span>
+              {t("enrolForm.stillToAnswer", { count: view.outstanding.length })}
+              <span className="font-normal text-[var(--muted)]">· {t("enrolForm.stillNote")}</span>
+            </summary>
+            <ul className="mt-3 space-y-1.5">
               {view.outstanding.map((item) => (
                 <li key={item.field} className="text-sm">
                   <span className="font-medium">{item.field}</span>
-                  <span className="block text-xs text-[var(--muted)]">
-                    {item.why}
-                  </span>
+                  <span className="block text-xs text-[var(--muted)]">{item.why}</span>
                 </li>
               ))}
             </ul>
-          </Card>
-        </div>
-      ) : (
-        <div className="mb-6">
-          <Card title={t("enrolForm.complete")} description={t("enrolForm.completeNote")}>
-            <p className="text-sm text-[var(--muted)]">
-              {t("enrolForm.confirmed", {
-                date: view.profile.confirmedAt ? longDate(view.profile.confirmedAt) : t("enrolForm.recently"),
-              })}
-            </p>
-          </Card>
-        </div>
-      )}
+          </details>
+        ) : (
+          <p className="rounded-lg border border-[var(--success)]/30 bg-[var(--success)]/5 px-4 py-3 text-sm">
+            <span className="font-medium">{t("enrolForm.complete")}.</span>{" "}
+            {t("enrolForm.confirmed", {
+              date: view.profile.confirmedAt ? longDate(view.profile.confirmedAt) : t("enrolForm.recently"),
+            })}
+          </p>
+        )}
+      </div>
 
       {/*
         The printable copy. Heidi named the enrolment form as evidence a QCTO
@@ -185,7 +190,16 @@ export default async function EnrolmentFormPage({
       <EnrolmentForm
         learnerId={learnerId}
         profile={view.profile}
-        disabilityCode={view.learner.disabilityCode}
+        person={{
+          firstName: view.learner.firstName,
+          lastName: view.learner.lastName,
+          email: view.learner.email,
+          nationalId: view.learner.nationalId,
+          dateOfBirth: view.learner.dateOfBirth ? isoDay(view.learner.dateOfBirth) : null,
+          gender: view.learner.gender,
+          equityCode: view.learner.equityCode,
+          disabilityCode: view.learner.disabilityCode,
+        }}
         popiaAgreedAt={view.learner.consentGivenAt}
         readOnlyReason={null}
       />

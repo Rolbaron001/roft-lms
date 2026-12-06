@@ -161,7 +161,12 @@ export function Sitting({
         ) : sitting.venue ? (
           <p className="mt-2 text-sm">{t("room.venue", { venue: sitting.venue })}</p>
         ) : (
-          <p className="mt-2 text-sm text-[var(--muted)]">{t("room.noLink")}</p>
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            {t("room.noLink")}{" "}
+            <a href="#held" className="font-medium text-[var(--brand-primary)] hover:underline">
+              {t("room.addLink")} →
+            </a>
+          </p>
         )}
 
         {sitting.permittedMaterials ? (

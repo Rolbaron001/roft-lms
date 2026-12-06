@@ -18,6 +18,8 @@ import { CapabilitiesForm } from "./capabilities-form";
 import { ClockForm } from "./clock-form";
 import { DateForm } from "./date-form";
 import { LeisaTargetForm } from "./leisa-target-form";
+import { ProviderDetailsForm } from "./provider-details-form";
+import { providerDetails } from "@/lib/provisioning";
 import { ClassroomForm } from "./classroom-form";
 import { MeetingAccounts } from "./meeting-accounts";
 import { RolesForm } from "./roles-form";
@@ -118,6 +120,7 @@ export default async function SettingsPage({
     ? await namingConventionFor(session)
     : null;
   const questionnaire = canManageSettings ? await activeQuestionnaire(session) : null;
+  const provider = canManageSettings ? await providerDetails(session) : null;
   const checklist = canManageSettings ? await providerChecklist(session) : null;
   const sso = canManageSettings ? await ssoSettingsFor(session) : [];
   const ssoCallbacks = await Promise.all(SSO_KINDS.map((kind) => callbackAddress(kind)));
@@ -248,6 +251,12 @@ export default async function SettingsPage({
             timeZone={tenant.timezone}
             device={(await pageDates()).settings.device}
           />
+        </div>
+      ) : null}
+
+      {provider ? (
+        <div id="provider" data-settings-section={t("providerDetails.title")} className="mt-6 scroll-mt-24">
+          <ProviderDetailsForm current={provider} />
         </div>
       ) : null}
 

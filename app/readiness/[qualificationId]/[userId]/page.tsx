@@ -278,12 +278,28 @@ export default async function LearnerReadinessPage({
                       ) : (
                         <p className="mt-2" style={{ color: "var(--danger)" }}>
                           {t("ready.noRecord", { record })}
+                          {session.permissions.includes("workplace:manage") ? (
+                            <>
+                              {" "}
+                              <Link href="/workplace/setup#logbook" className="font-medium text-[var(--brand-primary)] hover:underline">
+                                {t("ready.openOne", { record })} →
+                              </Link>
+                            </>
+                          ) : null}
                         </p>
                       )}
                     </div>
                   ) : module.totalCount === 0 ? (
                     <p className="mt-3 text-sm" style={{ color: "var(--danger)" }}>
                       {t("ready.noCriteria")}
+                      {session.permissions.includes("qualification:manage") ? (
+                        <>
+                          {" "}
+                          <Link href={`/qualifications/${qualificationId}#curriculum`} className="font-medium text-[var(--brand-primary)] hover:underline">
+                            {t("ready.addCriteria")} →
+                          </Link>
+                        </>
+                      ) : null}
                     </p>
                   ) : (
                     <div className="mt-4 space-y-4">

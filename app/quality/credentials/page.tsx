@@ -57,6 +57,15 @@ export default async function CredentialsPage() {
                     <td className="py-2 pr-4 text-xs">{row.expiresOn ? dates.day(row.expiresOn) : "—"}</td>
                     <td className="py-2 text-xs font-medium" style={{ color: tone[row.state] }}>
                       {t(`credentials.state.${row.state}`)}
+                      {/* Where the registration is entered (D102). */}
+                      {row.state === "missing" || row.state === "expired" || row.state === "expiring" ? (
+                        <>
+                          {" "}
+                          <Link href={`/people/${row.userId}#details`} className="font-medium text-[var(--brand-primary)] underline underline-offset-2">
+                            {t("fix.go")} →
+                          </Link>
+                        </>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

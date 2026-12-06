@@ -1044,6 +1044,15 @@ export default async function QualificationPage({
                             ) : (
                               <p className="text-sm" style={{ color: "var(--danger)" }}>
                                 {t("qualPage.neverAchieved")}
+                                {/* Where criteria are added (D102). */}
+                                {canManage ? (
+                                  <>
+                                    {" "}
+                                    <Link href={`/qualifications/${qualification.parentQualificationId ?? id}/edit?open=${curriculumModule.id}#module-${curriculumModule.id}`} className="font-medium underline underline-offset-2">
+                                      {t("qualPage.addCriteria")} →
+                                    </Link>
+                                  </>
+                                ) : null}
                               </p>
                             )}
                           </div>

@@ -13,6 +13,13 @@ export type FormState = { error?: string; notice?: string };
 
 /** Every text field on the form, read off the posted data by name. */
 const TEXT_FIELDS = [
+  "firstName",
+  "lastName",
+  "nationalId",
+  "dateOfBirth",
+  "gender",
+  "equityCode",
+  "disabilityCode",
   "title",
   "middleName",
   "alternateId",

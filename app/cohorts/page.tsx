@@ -12,6 +12,9 @@ import { extensionState } from "@/lib/extensions";
 import { vocabulary } from "@/lib/terms";
 import { eligibleStaff, programmeStaffFor } from "@/lib/programme-staff";
 import { AssignedNote } from "@/components/assigned-note";
+import { lifecycleOverview } from "@/lib/cohort-lifecycle";
+import { ALERT_EDGE, StageMark } from "@/components/lifecycle-bits";
+import { stageWords } from "@/components/lifecycle-words";
 
 /**
  * The cohorts a provider is running.
@@ -36,6 +39,17 @@ export default async function CohortsPage({ searchParams }: { searchParams: Prom
   const learnersOnly = !(session.permissions.includes("user:invite") && session.permissions.includes("user:manage_roles"));
   const extension = canInvite ? await said(await extensionState(session)) : null;
   const cohorts = await listCohorts(session);
+  // What the separate tracker page used to show (D105, 6 December 2026): each
+  // cohort's stage, where it stands, and the next thing due, with the four
+  // figures across the top. The detail is on each cohort's own tracker.
+  const overview = await lifecycleOverview(session);
+  const lifeOf = new Map(overview.cohorts.map((one) => [one.cohort.id, one]));
+  const kpis = [
+    { key: "life.kpi.active" as const, value: overview.kpis.activeCohorts },
+    { key: "life.kpi.pendingQcto" as const, value: overview.kpis.pendingQcto },
+    { key: "life.kpi.eisaAlerts" as const, value: overview.kpis.eisaAlerts },
+    { key: "life.kpi.atRisk" as const, value: overview.kpis.atRisk },
+  ];
 
   // Only fetched for somebody who can actually start one: listCourses asks for
   // a permission a read-only viewer of this page does not necessarily hold.
@@ -104,39 +118,80 @@ export default async function CohortsPage({ searchParams }: { searchParams: Prom
 
       {cohorts.length === 0 ? (
         <EmptyState title={t("cohorts.noneTitle", { cohorts: words.lowerMany("cohort") })}>
-          {t("cohorts.none", { cohort: words.lowerOne("cohort"), course: words.lowerOne("course") })}
+          {canManage
+            ? t("cohorts.none", { cohort: words.lowerOne("cohort"), course: words.lowerOne("course") })
+            : t("cohorts.noneAssigned", { cohorts: words.lowerMany("cohort"), cohort: words.lowerOne("cohort") })}
         </EmptyState>
       ) : (
-        <ul className="space-y-2">
-          {cohorts.map((cohort) => (
-            <li
-              key={cohort.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-3"
-            >
-              <span className="text-sm">
-                <span className="font-medium">{cohort.name}</span>
-                {cohort.code ? (
-                  <span className="ml-2 font-mono text-xs text-[var(--muted)]">{cohort.code}</span>
-                ) : null}
-                <span className="block text-xs text-[var(--muted)]">
-                  {t("cohorts.starts", { course: cohort.courseTitle, date: day(cohort.startDate) })}
-                </span>
-              </span>
-              <span className="flex items-center gap-3">
-                <StatusBadge
-                  status={cohort.status}
-                  label={maybe(t, `cohortStatus.${cohort.status}`) ?? undefined}
-                />
-                <Link
-                  href={`/cohorts/${cohort.id}`}
-                  className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-medium"
+        <>
+          {overview.cohorts.length > 0 ? (
+            <ul className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {kpis.map((kpi) => (
+                <li key={kpi.key} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+                  <span className="block text-2xl font-semibold tabular-nums">{kpi.value}</span>
+                  <span className="mt-0.5 block text-sm text-[var(--muted)]">{t(kpi.key)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <ul className="space-y-2">
+            {cohorts.map((cohort) => {
+              const life = lifeOf.get(cohort.id);
+              return (
+                <li
+                  key={cohort.id}
+                  className={`flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-3 ${life?.alert ? ALERT_EDGE[life.alert] : ""}`}
                 >
-                  {t("common.open")}
-                </Link>
-              </span>
-            </li>
-          ))}
-        </ul>
+                  <span className="text-sm">
+                    <Link href={`/cohorts/${cohort.id}`} className="font-medium hover:underline">
+                      {cohort.name}
+                    </Link>
+                    {cohort.code ? (
+                      <span className="ml-2 font-mono text-xs text-[var(--muted)]">{cohort.code}</span>
+                    ) : null}
+                    <span className="block text-xs text-[var(--muted)]">
+                      {t("cohorts.starts", { course: cohort.courseTitle, date: day(cohort.startDate) })}
+                      {life ? ` · ${t("life.enrolment")}: ${life.counts.enrolled}/${life.counts.expected}` : ""}
+                      {life?.cohort.clientName ? ` · ${life.cohort.clientName}` : ""}
+                    </span>
+                    {life ? (() => {
+                      // The same next step as the cohort's own tracker, so the two never disagree.
+                      const next = life.nextPoint;
+                      const overdue = life.track.filter((one) => one.state === "overdue").length;
+                      return next ? (
+                        <span className="mt-1 block text-xs">
+                          <span className="text-[var(--muted)]">{t("life.nextHead")}: </span>
+                          <Link href={next.href} className="font-medium text-[var(--brand-primary)] hover:underline">
+                            {t(`track.do.${next.key}` as Parameters<typeof t>[0])}
+                          </Link>
+                          {overdue > 0 ? <span className="ml-2 font-medium text-[var(--danger)]">{t("track.overdueCount", { count: overdue })}</span> : null}
+                        </span>
+                      ) : null;
+                    })() : null}
+                  </span>
+                  <span className="flex items-center gap-3">
+                    {life ? (
+                      <Link href={`/cohorts/${cohort.id}#tracker`} className="hover:opacity-80">
+                        <StageMark stage={life.stage} label={stageWords(t, life.stage)} />
+                      </Link>
+                    ) : (
+                      <StatusBadge
+                        status={cohort.status}
+                        label={maybe(t, `cohortStatus.${cohort.status}`) ?? undefined}
+                      />
+                    )}
+                    <Link
+                      href={`/cohorts/${cohort.id}`}
+                      className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-medium"
+                    >
+                      {t("common.open")}
+                    </Link>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
 
       {canInvite ? (

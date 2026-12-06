@@ -17,7 +17,8 @@ import {
 import { assertSessionCan, type AuthenticatedSession } from "./session";
 import { CohortError } from "./cohorts";
 import { cohortGrid } from "./tracker";
-import { cohortLeisa } from "./statutory-notification";
+import { cache } from "react";
+import { cohortLeisa, notificationDue } from "./statutory-notification";
 import { qualificationOfCohort } from "./schedule";
 import { cohortsWithin, inReach, reachWithin } from "./staff-scope";
 import {
@@ -28,6 +29,7 @@ import {
   enrolmentOf,
   inductionOf,
   mockOf,
+  nextPoint,
   outcomeOf,
   stageOf,
   standingOf,
@@ -71,6 +73,38 @@ export type LifecycleLearner = {
 export type Milestone =
   | { key: "payment" | "learners" | "qcto" | "plan" | "sessions" | "activate" | "induction" | "eisaDates" | "register" | "mock" | "outcomes" | "archive" | "none" }
   | { key: "eisa"; days: number; date: string };
+
+/**
+ * One point on the cohort's tracker (Roland, 6 December 2026, D105): what is
+ * supposed to be done, in the order it is done, each with its date from the
+ * calendar where it has one, whether it is done, still to do or overdue, and
+ * where it is done. Words are left to the page: `key` and `detail` are codes.
+ */
+export type TrackPoint = {
+  key:
+    | "payment"
+    | "learners"
+    | "leisaData"
+    | "calendar"
+    | "sessions"
+    | "inductionDated"
+    | "activate"
+    | "inductionHeld"
+    | "leisaSubmitted"
+    | "learning"
+    | "eisaDate"
+    | "entries"
+    | "mock"
+    | "eisa"
+    | "archive";
+  state: "done" | "todo" | "overdue";
+  /** The date it falls on, or was done on (YYYY-MM-DD). */
+  date: string | null;
+  /** A second date, for a span (the learning: start to end). */
+  until?: string | null;
+  detail?: { code: string; values?: Record<string, string | number> };
+  href: string;
+};
 
 export type CohortLifecycle = {
   cohort: {
@@ -122,7 +156,14 @@ export type CohortLifecycle = {
   overdueSessions: number;
   missedWork: number;
   next: Milestone;
+  /** The tracker: every point from payment to archive, in order (D105). */
+  track: TrackPoint[];
+  /** The one next thing, the same on the tracker, the step bar and the cohorts list. */
+  nextPoint: TrackPoint | null;
 };
+
+/** The LEISA's deadline for a cohort's learners, where the reader may see it. */
+type LeisaDue = { dueOn: string | null } | null;
 
 const percent = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : null);
 const SESSION_KINDS_WITH_REGISTERS = ["induction", "lecture", "revision", "summative", "mock_eisa", "workplace_induction"] as const;
@@ -233,6 +274,7 @@ function assemble(
   facts: Awaited<ReturnType<typeof gather>>,
   grid: Awaited<ReturnType<typeof cohortGrid>> | null,
   dataMissing: Set<string>,
+  leisaDue: LeisaDue = null,
 ): CohortLifecycle {
   const { cohort, members, active, qcto, sessions, marks, plans, today } = facts;
   const row = cohort.row;
@@ -386,7 +428,100 @@ function assemble(
     }
   })();
 
+  // ---- The tracker (D105): every point in order, its date, its state, where it is done.
+  const id = row.id;
+  const isoOf = (value: Date | null) => (value ? value.toISOString().slice(0, 10) : null);
+  const point = (
+    key: TrackPoint["key"],
+    done: boolean,
+    href: string,
+    extra: { date?: string | null; until?: string | null; due?: string | null; attention?: boolean; detail?: TrackPoint["detail"] } = {},
+  ): TrackPoint => ({
+    key,
+    state: done ? "done" : extra.attention || (extra.due && extra.due < today) ? "overdue" : "todo",
+    date: extra.date ?? extra.due ?? null,
+    until: extra.until,
+    detail: extra.detail,
+    href,
+  });
+  const firstInduction = [...inductions].sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+  const inductionHeld = inductions.some((one) => registerTaken.has(one.id));
+  const mocks = sessions.filter((one) => one.kind === "mock_eisa" && one.status !== "cancelled").sort((a, b) => a.date.localeCompare(b.date));
+  const ended = Boolean(row.endDate && row.endDate < today) || row.status === "finished";
+  const track: TrackPoint[] = [
+    point("payment", stageFacts.paid, `/payments?cohort=${id}`, { date: isoOf(row.paymentReceivedAt) }),
+    point("learners", stageFacts.learners > 0 && stageFacts.learners >= (row.expectedLearners ?? 0), `/cohorts/${id}/learners#add-learners`, {
+      detail: { code: "track.d.enrolled", values: { enrolled: counts.enrolled, expected: counts.expected } },
+    }),
+    ...(facts.qctoRequired
+      ? [
+          point("leisaData", current.length > 0 && counts.pendingData === 0, `/cohorts/${id}/learners#leisa`, {
+            detail: counts.pendingData > 0 ? { code: "track.d.pendingData", values: { count: counts.pendingData } } : undefined,
+          }),
+        ]
+      : []),
+    point("calendar", stageFacts.planned, `/cohorts/${id}/plan`),
+    point("sessions", sessions.length > 0, `/cohorts/${id}/sessions?kind=lecture#add-session`, {
+      detail: sessions.length > 0 ? { code: "track.d.sessions", values: { count: sessions.length } } : undefined,
+    }),
+    point("inductionDated", Boolean(firstInduction), `/cohorts/${id}/sessions?kind=induction#add-session`, { date: firstInduction?.date ?? null }),
+    point("activate", stageFacts.activated, `/cohorts/${id}/induction#activate`, {
+      date: isoOf(row.activatedAt),
+      due: stageFacts.activated ? null : (firstInduction?.date ?? row.startDate),
+    }),
+    point("inductionHeld", inductionHeld, firstInduction ? `/cohorts/${id}/sessions/${firstInduction.id}` : `/cohorts/${id}/induction`, {
+      due: firstInduction?.date ?? null,
+      detail: inductionHeld && current.length > 0 ? { code: "track.d.attended", values: { count: counts.inductionAttended, total: current.length } } : undefined,
+    }),
+    ...(facts.qctoRequired
+      ? [
+          point("leisaSubmitted", current.length > 0 && counts.qctoSubmitted >= current.length, `/statutory/notify#draft`, {
+            due: leisaDue?.dueOn ?? null,
+            detail: { code: "track.d.submitted", values: { submitted: counts.qctoSubmitted, total: current.length, registered: counts.qctoRegistered } },
+          }),
+        ]
+      : []),
+    point("learning", ended, `/cohorts/${id}/today`, {
+      date: row.startDate,
+      until: row.endDate,
+      attention: stageFacts.activated && (overdueSessions > 0 || missedWork > 0 || counts.atRisk > 0),
+      detail:
+        overdueSessions > 0
+          ? { code: "track.d.registers", values: { count: overdueSessions } }
+          : missedWork > 0
+            ? { code: "track.d.missedWork", values: { count: missedWork } }
+            : counts.atRisk + counts.behind > 0
+              ? { code: "track.d.standing", values: { atRisk: counts.atRisk, behind: counts.behind } }
+              : percent(cells.filter((cell) => cell.status === "competent").length, cells.length) !== null
+                ? { code: "track.d.progress", values: { percent: percent(cells.filter((cell) => cell.status === "competent").length, cells.length)! } }
+                : undefined,
+    }),
+    // The EISA's points only where there is one: a qualification, or a date
+    // recorded. Training with no external assessment is not held by them.
+    ...(facts.qctoRequired || row.eisaDate
+      ? [
+          point("eisaDate", Boolean(row.eisaDate), `/cohorts/${id}/eisa#eisa-dates`, { date: row.eisaDate }),
+          point("entries", entriesConfirmed && counts.entered >= counts.eligible, `/cohorts/${id}/eisa#entries`, {
+            due: row.eisaRegistrationDate,
+            detail: row.eisaDate ? { code: "track.d.entries", values: { eligible: counts.eligible, entered: counts.entered, confirmed: counts.confirmed } } : undefined,
+          }),
+          point("mock", counts.entered > 0 && counts.mockDone >= counts.entered, mocks.length > 0 ? `/cohorts/${id}/eisa#mock-outcomes` : `/cohorts/${id}/sessions?kind=mock_eisa#add-session`, {
+            date: mocks[0]?.date ?? null,
+            detail: counts.needsRemediation > 0 ? { code: "track.d.remediation", values: { count: counts.needsRemediation } } : undefined,
+          }),
+          point("eisa", current.length > 0 && counts.outcomes >= current.length, `/cohorts/${id}/eisa#mock-outcomes`, {
+            date: row.eisaDate,
+            attention: eisa.sat && counts.outcomes < current.length,
+            detail: counts.outcomes > 0 ? { code: "track.d.outcomes", values: { outcomes: counts.outcomes, competent: counts.competent, total: current.length } } : undefined,
+          }),
+        ]
+      : []),
+    point("archive", facts.archived, `/cohorts/${id}/archive`),
+  ];
+
   return {
+    track,
+    nextPoint: nextPoint(track, { eisaOpen: eisa.due || eisa.sat, ended }),
     cohort: {
       id: row.id,
       name: row.name,
@@ -428,6 +563,12 @@ function assemble(
   };
 }
 
+/**
+ * The same, worked out once per page however many parts of it ask (React's
+ * `cache`): the step bar and the page body both read it.
+ */
+export const cohortLifecycleOnce = cache((session: AuthenticatedSession, cohortId: string) => cohortLifecycle(session, cohortId));
+
 /** One cohort's life cycle. */
 export async function cohortLifecycle(session: AuthenticatedSession, cohortId: string, today = new Date().toISOString().slice(0, 10)): Promise<CohortLifecycle> {
   assertSessionCan(session, "enrolment:read_all");
@@ -442,7 +583,17 @@ export async function cohortLifecycle(session: AuthenticatedSession, cohortId: s
       if (who) dataMissing.add(who.userId);
     }
   }
-  return assemble(facts, grid, dataMissing);
+  // The QCTO's deadline: 21 working days from the induction, the earliest still open.
+  const leisaDue = facts.qctoRequired
+    ? await notificationDue(session, today)
+        .then((rows) => {
+          const open = rows.filter((one) => one.cohortId === cohortId && one.dueOn && one.state !== "notified").map((one) => one.dueOn!).sort();
+          const any = rows.filter((one) => one.cohortId === cohortId && one.dueOn).map((one) => one.dueOn!).sort();
+          return { dueOn: open[0] ?? any[0] ?? null };
+        })
+        .catch(() => null)
+    : null;
+  return assemble(facts, grid, dataMissing, leisaDue);
 }
 
 /**

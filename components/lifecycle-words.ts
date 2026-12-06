@@ -1,5 +1,6 @@
 import type { MessageKey } from "@/lib/i18n/en";
 import type { Milestone } from "@/lib/cohort-lifecycle";
+import { addLearnersHref, addSessionHref, calendarHref, leisaHref, paymentHref } from "./where-to-fix";
 
 type T = (key: MessageKey, values?: Record<string, string | number>) => string;
 
@@ -45,11 +46,14 @@ export function milestoneHref(cohortId: string, next: Milestone) {
 
 /** Where each activation gate is put right. */
 export function gateHref(cohortId: string, key: string) {
+  // Straight to the form that closes the gap (D102), not to the page near it.
   return key === "payment"
-    ? `/payments?cohort=${cohortId}`
+    ? paymentHref(cohortId)
     : key === "plan"
-      ? `/cohorts/${cohortId}/plan`
+      ? calendarHref(cohortId)
       : key === "sessions"
-        ? `/cohorts/${cohortId}/sessions`
-        : `/cohorts/${cohortId}/learners`;
+        ? addSessionHref(cohortId, "lecture")
+        : key === "qcto"
+          ? leisaHref(cohortId)
+          : addLearnersHref(cohortId);
 }

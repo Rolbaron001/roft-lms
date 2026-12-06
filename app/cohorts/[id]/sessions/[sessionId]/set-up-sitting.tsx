@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import {
   createSittingAction,
+  setSittingInvigilatorAction,
   setSittingStatusAction,
   type CohortActionState,
 } from "@/app/cohorts/actions";
@@ -232,5 +233,60 @@ export function SittingStatus({
       {state.error ? <p className="w-full text-sm text-[var(--danger)]">{state.error}</p> : null}
       {state.done ? <p className="w-full text-sm text-[var(--muted)]">{state.done}</p> : null}
     </div>
+  );
+}
+
+/**
+ * Who invigilates, recorded or changed after the sitting was set up
+ * (6 December 2026, D102). The monitoring visit links here when a sitting has
+ * no invigilator.
+ */
+export function SittingInvigilator({
+  cohortId,
+  sessionId,
+  sittingId,
+  current,
+  invigilators,
+}: {
+  cohortId: string;
+  sessionId: string;
+  sittingId: string;
+  current: string | null;
+  invigilators: SittingOption[];
+}) {
+  const t = useT();
+  const [state, action, saving] = useActionState<CohortActionState, FormData>(
+    setSittingInvigilatorAction,
+    {},
+  );
+
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3 border-b border-[var(--border)] pb-3">
+      <input type="hidden" name="cohortId" value={cohortId} />
+      <input type="hidden" name="sessionId" value={sessionId} />
+      <input type="hidden" name="sittingId" value={sittingId} />
+      <label className="text-sm">
+        <span className="text-[var(--muted)]">{t("sitting.invigilator")}</span>
+        {/* Keyed on the saved value: the form resets after saving, and the
+            new default must be the one just saved. */}
+        <select key={current ?? "none"} name="invigilatorId" defaultValue={current ?? ""} className={`${inputClass} mt-1 block`}>
+          <option value="">{t("sitting.nobodyYet")}</option>
+          {invigilators.map((row) => (
+            <option key={row.id} value={row.id}>
+              {row.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="submit"
+        disabled={saving}
+        className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs transition hover:border-[var(--brand-accent)] disabled:opacity-60"
+      >
+        {t("sitting.saveInvigilator")}
+      </button>
+      {state.error ? <p className="w-full text-sm text-[var(--danger)]">{state.error}</p> : null}
+      {state.done ? <p className="w-full text-sm text-[var(--muted)]">{state.done}</p> : null}
+    </form>
   );
 }

@@ -449,6 +449,7 @@ export async function listNotifications(session: AuthenticatedSession) {
         acknowledgementReference:
           statutoryNotifications.acknowledgementReference,
         cohortName: cohorts.name,
+        cohortId: statutoryNotifications.cohortId,
       })
       .from(statutoryNotifications)
       .leftJoin(cohorts, eq(cohorts.id, statutoryNotifications.cohortId))

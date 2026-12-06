@@ -46,7 +46,7 @@ export type MonitoringAnswer = {
   /** What the platform holds: a phrase code and its numbers. */
   holds: { code: string; values?: Record<string, number | string> }[];
   /** What is missing: a phrase code and its numbers. */
-  gaps: { code: string; values?: Record<string, number | string> }[];
+  gaps: { code: string; values?: Record<string, number | string>; /** Where it is put right (D102). */ href?: string }[];
   /** Where the evidence is. */
   href: string;
 };
@@ -125,6 +125,7 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
   const inductions = held.sessions.filter((one) => one.kind === "induction");
   const inductionHeld = inductions.some((one) => held.registered.has(one.id));
   const answers: MonitoringAnswer[] = [];
+  const base = `/cohorts/${cohortId}`;
   const answer = (
     key: MonitoringAnswer["key"],
     href: string,
@@ -139,8 +140,8 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
     `/cohorts/${cohortId}/sessions`,
     [{ code: "mon.hold.sessions", values: { count: held.sessions.length, summatives: summatives.length } }],
     [
-      ...(held.sessions.length === 0 ? [{ code: "mon.gap.noSessions" }] : []),
-      ...(held.sessions.length > 0 && summatives.length === 0 ? [{ code: "mon.gap.noSummatives" }] : []),
+      ...(held.sessions.length === 0 ? [{ code: "mon.gap.noSessions", href: `${base}/sessions?kind=lecture#add-session` }] : []),
+      ...(held.sessions.length > 0 && summatives.length === 0 ? [{ code: "mon.gap.noSummatives", href: `${base}/sessions?kind=summative#add-session` }] : []),
     ],
   );
 
@@ -149,7 +150,7 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
     "plans",
     `/cohorts/${cohortId}/file`,
     [{ code: "mon.hold.plans", values: { with: life.facilitation.withPlan, total: life.facilitation.lectures } }],
-    life.facilitation.missing.length > 0 ? [{ code: "mon.gap.plans", values: { count: life.facilitation.missing.length } }] : [],
+    life.facilitation.missing.length > 0 ? [{ code: "mon.gap.plans", values: { count: life.facilitation.missing.length }, href: `${base}/file#facilitationPlans` }] : [],
   );
 
   // 3. Learning material available to the learners.
@@ -157,7 +158,7 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
     "material",
     `/cohorts/${cohortId}/plan`,
     [{ code: "mon.hold.material", values: { count: detail.steps.length } }],
-    detail.steps.length === 0 ? [{ code: "mon.gap.material" }] : [],
+    detail.steps.length === 0 ? [{ code: "mon.gap.material", href: `${base}/plan` }] : [],
   );
 
   // 4. The enrolled learners in the QCTO's template, within 21 working days.
@@ -176,9 +177,9 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
       [{ code: "mon.hold.leisaSubmitted", values: { submitted: life.counts.qctoSubmitted, total: life.counts.enrolled } }],
       [
         ...(late > 0 ? [{ code: "mon.gap.leisaLate", values: { count: late } }] : []),
-        ...(overdue > 0 ? [{ code: "mon.gap.leisaOverdue", values: { count: overdue } }] : []),
-        ...(noInduction > 0 ? [{ code: "mon.gap.leisaNoInduction", values: { count: noInduction } }] : []),
-        ...(life.counts.pendingData > 0 ? [{ code: "mon.gap.leisaData", values: { count: life.counts.pendingData } }] : []),
+        ...(overdue > 0 ? [{ code: "mon.gap.leisaOverdue", values: { count: overdue }, href: "/statutory/notify#draft" }] : []),
+        ...(noInduction > 0 ? [{ code: "mon.gap.leisaNoInduction", values: { count: noInduction }, href: `${base}/sessions?kind=induction#add-session` }] : []),
+        ...(life.counts.pendingData > 0 ? [{ code: "mon.gap.leisaData", values: { count: life.counts.pendingData }, href: `${base}/learners#leisa` }] : []),
       ],
     );
   }
@@ -193,7 +194,7 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
     "documents",
     `/cohorts/${cohortId}/learners`,
     [{ code: "mon.hold.documents", values: { complete: withRoute - missingDocs, total: ids.length } }],
-    missingDocs > 0 ? [{ code: "mon.gap.documents", values: { count: missingDocs } }] : [],
+    missingDocs > 0 ? [{ code: "mon.gap.documents", values: { count: missingDocs }, href: `${base}/file#learnerDocs` }] : [],
     withRoute < ids.length,
   );
 
@@ -202,7 +203,7 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
     "registers",
     `/cohorts/${cohortId}/sessions`,
     [{ code: "mon.hold.registers", values: { with: past.length - noRegister.length, total: past.length } }],
-    noRegister.length > 0 ? [{ code: "mon.gap.registers", values: { count: noRegister.length } }] : [],
+    noRegister.length > 0 ? [{ code: "mon.gap.registers", values: { count: noRegister.length }, href: `${base}/file#attendance` }] : [],
   );
 
   // 7. The orientation, with its attendance.
@@ -210,7 +211,11 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
     "induction",
     `/cohorts/${cohortId}/induction`,
     inductionHeld ? [{ code: "mon.hold.induction", values: { percent: life.attendance.induction ?? 0 } }] : [],
-    inductions.length === 0 ? [{ code: "mon.gap.noInduction" }] : !inductionHeld && inductions.some((one) => one.date < today) ? [{ code: "mon.gap.inductionRegister" }] : [],
+    inductions.length === 0
+      ? [{ code: "mon.gap.noInduction", href: `${base}/sessions?kind=induction#add-session` }]
+      : !inductionHeld && inductions.some((one) => one.date < today)
+        ? [{ code: "mon.gap.inductionRegister", href: `${base}/sessions/${inductions[0].id}` }]
+        : [],
     !inductionHeld,
   );
 
@@ -222,7 +227,7 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
     "records",
     `/cohorts/${cohortId}`,
     held.assigned ? [{ code: "mon.hold.facilitator" }] : [],
-    held.assigned ? [] : [{ code: "mon.gap.facilitator" }],
+    held.assigned ? [] : [{ code: "mon.gap.facilitator", href: `${base}#facilitator` }],
   );
 
   // 10. Ongoing assessment; summatives assessed and recorded.
@@ -233,19 +238,23 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
       { code: "mon.hold.assessment", values: { progress: life.progress ?? 0 } },
       ...(life.awaitingMarking > 0 ? [{ code: "mon.hold.awaiting", values: { count: life.awaitingMarking } }] : []),
     ],
-    life.missedWork > 0 ? [{ code: "mon.gap.missedWork", values: { count: life.missedWork } }] : [],
+    life.missedWork > 0 ? [{ code: "mon.gap.missedWork", values: { count: life.missedWork }, href: `${base}/today` }] : [],
   );
 
   // 11. EISA readiness: the entries, and invigilators who are not the facilitators.
   const selfInvigilated = held.sittings.filter((row) => row.invigilatorId && held.facilitators.has(row.invigilatorId)).length;
   const noInvigilator = held.sittings.filter((row) => !row.invigilatorId).length;
+  // Each links to the first sitting it names, where the invigilator is recorded.
+  const sittingHref = (rows: typeof held.sittings) => (rows[0] ? `${base}/sessions/${rows[0].sessionId}#sitting` : undefined);
   answer(
     "eisa",
     `/cohorts/${cohortId}/eisa`,
     [{ code: "mon.hold.eisa", values: { entered: life.counts.entered, confirmed: life.counts.confirmed, eligible: life.counts.eligible } }],
     [
-      ...(selfInvigilated > 0 ? [{ code: "mon.gap.invigilator", values: { count: selfInvigilated } }] : []),
-      ...(noInvigilator > 0 ? [{ code: "mon.gap.noInvigilator", values: { count: noInvigilator } }] : []),
+      ...(selfInvigilated > 0
+        ? [{ code: "mon.gap.invigilator", values: { count: selfInvigilated }, href: sittingHref(held.sittings.filter((row) => row.invigilatorId && held.facilitators.has(row.invigilatorId))) }]
+        : []),
+      ...(noInvigilator > 0 ? [{ code: "mon.gap.noInvigilator", values: { count: noInvigilator }, href: sittingHref(held.sittings.filter((row) => !row.invigilatorId)) }] : []),
     ],
     !life.cohort.eisaDate,
   );

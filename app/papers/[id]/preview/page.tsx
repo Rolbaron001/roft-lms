@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GuideForm } from "./guide-form";
 import { notFound, redirect } from "next/navigation";
 import { pageT, requireSession, requireTenant } from "@/lib/request";
 import { asPaperReader, guestMayOpenPaper } from "@/lib/guest";
@@ -243,6 +244,8 @@ export default async function PaperPreviewPage({
                         {t("preview.noGuide")}
                       </p>
                     )}
+                    {/* Written here, where the gap is seen (D102). Not for a question the platform marks itself. */}
+                    {item.markedBy === "assessor" ? <GuideForm paperId={id} itemId={item.id} current={item.markingGuide ?? null} /> : null}
                   </div>
                   )}
                 </li>

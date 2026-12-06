@@ -381,12 +381,12 @@ export async function adminDashboard(
   // the learner's cohort results, or the tracker.
   const resultsOf = (userId: string) => {
     const cohortId = members.find((row) => row.userId === userId)?.cohortId;
-    return cohortId ? `/cohorts/${cohortId}/results#results` : "/tracker";
+    return cohortId ? `/cohorts/${cohortId}/results#results` : "/cohorts";
   };
   const assessHref = can("assessment:assess")
     ? queues.assess.n === 1 && queues.firstSubmission ? `/assess/${queues.firstSubmission.id}` : "/assess"
-    : queues.assess.n === 1 && queues.firstSubmission ? resultsOf(queues.firstSubmission.userId) : "/tracker";
-  const moderateHref = can("assessment:moderate") ? "/moderate" : "/tracker";
+    : queues.assess.n === 1 && queues.firstSubmission ? resultsOf(queues.firstSubmission.userId) : "/cohorts";
+  const moderateHref = can("assessment:moderate") ? "/moderate" : "/cohorts";
   if (queues.assess.n) {
     const href = assessHref;
     urgent.push({ key: "toAssess", count: queues.assess.n, href, on: queues.assess.oldest ? iso(queues.assess.oldest) : null, tone: "warning" });
@@ -428,7 +428,7 @@ export async function adminDashboard(
     urgent.push({
       key: "eisaEntries",
       count: unconfirmed.length,
-      href: cohortCount === 1 ? `/cohorts/${first.cohortId}/eisa#entries` : "/tracker",
+      href: cohortCount === 1 ? `/cohorts/${first.cohortId}/eisa#entries` : "/cohorts",
       on: first.eisaDate,
       tone: "warning",
     });

@@ -7,7 +7,7 @@ import { withTenant } from "@/db/client";
 import { users } from "@/db/schema";
 import { recordAudit } from "@/lib/audit";
 import { requireSession } from "@/lib/request";
-import { mayViewAs, VIEW_AS_COOKIE } from "@/lib/view-as";
+import { mayViewAs, viewable, viewAsValue, VIEW_AS_COOKIE } from "@/lib/view-as";
 
 /**
  * Starts seeing the platform as one of the provider's people (lib/view-as.ts).
@@ -21,7 +21,7 @@ export async function startViewAsAction(formData: FormData): Promise<void> {
 
   const person = await withTenant(session.organisationId, async (tx) => {
     const [row] = await tx.select({ id: users.id, status: users.status, firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.id, userId));
-    if (!row || row.status !== "active") return null;
+    if (!row || !viewable(row.status)) return null;
     await recordAudit(tx, {
       organisationId: session.organisationId,
       actorId: session.userId,
@@ -36,7 +36,7 @@ export async function startViewAsAction(formData: FormData): Promise<void> {
   }, { ownSitting: true });
   if (!person) redirect(`/people/${userId}`);
 
-  (await cookies()).set(VIEW_AS_COOKIE, person.id, {
+  (await cookies()).set(VIEW_AS_COOKIE, viewAsValue(person.id, formData.get("as") === "learner"), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

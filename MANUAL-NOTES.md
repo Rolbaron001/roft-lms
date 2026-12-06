@@ -591,7 +591,16 @@ person going through it question by question.
   programme.
 - **What it depends on:** the induction scheduled as a class session of the
   kind Induction; each learner's enrolment form completed; the provider's
-  accreditation number in Settings; the qualification's SAQA ID.
+  accreditation number in Settings, under **Provider details** (with the
+  quality assurance partner, ward code and address, which the statutory
+  files also print); the qualification's SAQA ID.
+- **The learner's enrolment form** (D104, 6 December 2026) opens with every
+  answer the platform already holds filled in (name, identity number, date of
+  birth, gender, population group, disability, and anything read from the
+  LEISA or an earlier form), for the learner to change what has changed. The
+  summaries "What is already on record" and "Still to answer" are folded at
+  the top. An identity number must be 13 digits. A learner's email address is
+  shown but changed only by the provider.
 - Drafting there covers every learner not yet notified. The workbook is then
   downloaded, uploaded to the QCTO and recorded as sent on the enrolment
   notification page.
@@ -804,6 +813,10 @@ person going through it question by question.
   Every look is recorded in the audit trail.
 - **What it depends on:** at least one active person in the role; a role
   with nobody in it has no button.
+- **From a cohort** (D106, 6 December 2026): beside the cohort's name, choose
+  one of its learners and **View as this learner** to see how a learner finds
+  their way through the platform. A learner invited and not yet signed in can
+  be viewed too; a suspended one cannot.
 
 ## 6z. Quality Assurer, Instructional Designer and Guest (17 November 2026)
 
@@ -1502,14 +1515,31 @@ each of these out from its records; a person records only what it cannot know.
   quality partner, confirmed, or withdrawn; **Mock EISA and outcomes**, one row
   per learner. A mock score below the pass mark tells the cohort's facilitator
   (or, with none, the administrators) to schedule a revision session.
-- **Tracker:** four figures across the top (active cohorts, learners awaiting
-  QCTO registration, EISAs within 90 days with entries not confirmed, learners
-  at risk), then every cohort with its stage, client, enrolment against places
-  booked and the next thing to do. A row edged amber has its EISA within 90
-  days and entries not confirmed; red has a session past its date with no
-  register, or work past its due date not submitted. Each cohort's name opens
-  its own tracker page: the EISA countdown, every learner's flags (downloadable
-  as CSV), the delivery figures and the lectures without a facilitation plan.
+- **Cohorts list** (since 6 December 2026, D105; there is no separate Tracker
+  page): four figures across the top (active cohorts, learners awaiting QCTO
+  registration, EISAs within 90 days with entries not confirmed, learners at
+  risk), then every cohort with its stage, client, enrolment against places
+  booked, the next thing to do and how many items are overdue. A row edged
+  amber has its EISA within 90 days and entries not confirmed; red has a
+  session past its date with no register, or work past its due date not
+  submitted.
+- **The cohort's tracker** is its Overview: every point of the cohort's life
+  in four parts (before it starts, while it runs, the EISA, closing). Each
+  point shows done, outstanding or overdue, its date from the calendar where it
+  has one, and a link to where it is done. The first point not done is marked
+  **Next**; the cohorts list shows the same one. Payment received; learners
+  enrolled; LEISA details complete and submitted (qualifications only);
+  learning plan dated; sessions on the calendar; induction dated, cohort
+  activated, induction held; learning delivered; EISA date set; entries
+  confirmed; mock written; outcomes recorded; cohort file archived. A point is
+  overdue once its date has passed, or when registers or work are late. Under
+  it, folded, each learner's six flags (downloadable as CSV) and the
+  **Monitoring visit**.
+- **What is missing says where to go** (D102, D103): each activation item not
+  in place, each gap on Places booked, and each cohort with no induction under
+  Enrolment notification has a link to the form that puts it right, already
+  set to the right kind (for example "Add the induction" opens Class sessions
+  with Induction chosen).
 - **Reminders the platform sends by email:** at activation, the welcome and
   the induction invitation; 48 hours after a due date with nothing submitted,
   the learner and the facilitator; weekly from 90 days before the EISA while
@@ -1518,7 +1548,7 @@ each of these out from its records; a person records only what it cannot know.
 
 ## 6ai3. The monitoring-visit view (5 December 2026)
 
-Job sheet D86. **Tracker, a cohort, Monitoring visit** answers the QCTO
+Job sheet D86. **A cohort's Overview, Monitoring visit** (under the tracker) answers the QCTO
 monitoring tool's questions in its order, each from the platform's records,
 with a link to the evidence: timetables and summatives planned; facilitation
 plans; learning material; the LEISA within 21 working days; enrolment
@@ -1530,6 +1560,29 @@ provider must: file facilitation plans against their lecture in the cohort
 file; take a register at every session; record an invigilator other than the
 cohort's facilitators on invigilated sittings; file assessor reports and
 programme feedback in the cohort file.
+
+Each gap has **Put it right →**, which opens the place it is fixed. A
+sitting's invigilator can be named or changed after the sitting is set up:
+on the session's page, under the supervised sitting, **Save invigilator**
+(6 December 2026).
+
+## 6ai4. Every gap says where it is fixed (6 December 2026)
+
+Wherever the platform says something is missing, it links to the screen that
+fixes it, and the link lands on the form. A provider needs nothing in place
+for this; it is how to find things. The places that were added for it:
+
+- **Provider details** in Settings: accreditation number, quality assurance
+  partner, ward code and address. The statutory checks link here.
+- **A question's marking guide**, on the paper's preview (Capture, open the
+  paper): **Add the marking guide** under any question an assessor marks.
+  Refused once anyone has handed the paper in, so the guide an assessor marked
+  against is the one on record.
+- **A module's assessment criteria**: from the qualification page, "Add its
+  criteria" opens that module in the curriculum editor.
+- **Viewing as a learner from a cohort** shows the learner's side even for
+  someone who also holds a staff role; from People, a person is seen with all
+  their roles.
 
 ## 7a. Enrolling a list into a cohort (18 November 2026)
 

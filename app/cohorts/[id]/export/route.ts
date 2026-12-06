@@ -8,8 +8,8 @@ import { flagWords } from "@/components/lifecycle-words";
  * included (job sheet D99, Heidi's section 4.2). Built when downloaded, so it
  * matches the records at that moment.
  */
-export async function GET(_request: Request, context: { params: Promise<{ cohortId: string }> }) {
-  const { cohortId } = await context.params;
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const { id: cohortId } = await context.params;
   const session = await requirePermission("enrolment:read_all");
   const { t } = await pageLocale();
   const life = await cohortLifecycle(session, cohortId);

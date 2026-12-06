@@ -124,7 +124,17 @@ export default async function CohortFilePage({ params }: { params: Promise<{ id:
                 <p className="font-medium">{t("cohortFile.stillMissing")}</p>
                 <ul className="mt-1 list-disc pl-5">
                   {folder.missing.slice(0, 12).map((text) => (
-                    <li key={text}>{missing(text)}</li>
+                    <li key={text}>
+                      {missing(text)}
+                      {folder.fixes[text] ? (
+                        <>
+                          {" "}
+                          <Link href={folder.fixes[text]} className="font-medium underline underline-offset-2">
+                            {t("fix.go")} →
+                          </Link>
+                        </>
+                      ) : null}
+                    </li>
                   ))}
                 </ul>
                 {folder.missing.length > 12 ? <p className="mt-1">{t("cohortFile.andMore", { count: folder.missing.length - 12 })}</p> : null}

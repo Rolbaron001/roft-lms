@@ -269,6 +269,18 @@ export function Planner({ plan, canManage, canSchedule, locale }: { plan: Cohort
               {noDue.map((step) => (
                 <p key={step.id} className="text-[#7a4f10]">{t("planner.noDue", { item: `${step.unitCode} ${step.label}` })}</p>
               ))}
+              {/* Where "released by hand" happens (D102). Dating one is done on the plan itself. */}
+              {notPlanned.length > 0 ? (
+                <p className="text-[var(--muted)]">
+                  {t("planner.howToPlan")}{" "}
+                  <a href="#release" className="font-medium text-[var(--brand-primary)] underline underline-offset-2">
+                    {t("planner.giveDays")} →
+                  </a>{" "}
+                  <Link href={`/cohorts/${plan.cohort.id}/today#release`} className="font-medium text-[var(--brand-primary)] underline underline-offset-2">
+                    {t("planner.releaseByHand")} →
+                  </Link>
+                </p>
+              ) : null}
             </section>
           ) : null}
         </aside>

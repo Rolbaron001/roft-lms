@@ -171,6 +171,50 @@ export async function createSitting(
   });
 }
 
+/**
+ * Recording or changing who invigilates a sitting after it was set up
+ * (6 December 2026, D102): the monitoring visit reported sittings with no
+ * invigilator, and the only place to name one was the form that created the
+ * sitting. Null clears it.
+ */
+export async function setSittingInvigilator(
+  session: AuthenticatedSession,
+  sittingId: string,
+  invigilatorId: string | null,
+) {
+  assertSessionCan(session, "session:manage");
+  const parsed = z.string().uuid().nullable().parse(invigilatorId);
+
+  return withTenant(session.organisationId, async (tx) => {
+    const [sitting] = await tx
+      .select({ id: invigilatedSittings.id, invigilatorId: invigilatedSittings.invigilatorId })
+      .from(invigilatedSittings)
+      .where(eq(invigilatedSittings.id, sittingId));
+    if (!sitting) throw new InvigilationError("Sitting not found.", "not_found");
+
+    if (parsed) {
+      const [person] = await tx.select({ id: users.id }).from(users).where(eq(users.id, parsed));
+      if (!person) throw new InvigilationError("That person is not on the platform.", "not_found");
+    }
+
+    await tx
+      .update(invigilatedSittings)
+      .set({ invigilatorId: parsed, updatedAt: new Date() })
+      .where(eq(invigilatedSittings.id, sittingId));
+
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      actorRole: session.roles[0],
+      action: "sitting.invigilator_set",
+      entityType: "invigilated_sitting",
+      entityId: sittingId,
+      before: { invigilatorId: sitting.invigilatorId },
+      after: { invigilatorId: parsed },
+    });
+  });
+}
+
 export async function setSittingStatus(
   session: AuthenticatedSession,
   sittingId: string,
@@ -691,6 +735,7 @@ export async function sittingRegister(
         deliveryMode: cohortSessions.deliveryMode,
         cameraRequired: invigilatedSittings.cameraRequired,
         arriveBeforeMinutes: invigilatedSittings.arriveBeforeMinutes,
+        invigilatorId: invigilatedSittings.invigilatorId,
       })
       .from(invigilatedSittings)
       .innerJoin(

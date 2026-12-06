@@ -14,7 +14,7 @@ import { mailDomainFor } from "@/lib/mail";
 import { AppShell, StatusBadge } from "@/components/app-shell";
 import { PersonEditor } from "./person-editor";
 import { PageNav } from "@/components/page-nav";
-import { mayViewAs } from "@/lib/view-as";
+import { mayViewAs, viewable } from "@/lib/view-as";
 import { startViewAsAction } from "../view-as-actions";
 import { EyeIcon } from "@/components/eye-icon";
 import { EnrolmentDocuments } from "./documents";
@@ -193,7 +193,7 @@ export default async function PersonPage({
           <div className="flex items-center gap-3">
             {/* "View as" (lib/view-as.ts): the platform exactly as this person
                 sees it, read-only, for an administrator checking it works. */}
-            {mayViewAs(session) && person.id !== session.userId && person.status === "active" ? (
+            {mayViewAs(session) && person.id !== session.userId && viewable(person.status) ? (
               <form action={startViewAsAction} data-own-sitting>
                 <input type="hidden" name="userId" value={person.id} />
                 {/* Prominent on purpose (job sheet D21, Roland, 8 October:

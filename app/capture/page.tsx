@@ -71,7 +71,7 @@ export default async function CapturePage() {
         </p>
         {session.permissions.includes("tenant:manage_settings") ? (
           <Link
-            href="/settings"
+            href="/settings#filenames"
             className="mt-2 inline-block text-xs underline underline-offset-2"
           >
             {t("capture.changeNaming")}

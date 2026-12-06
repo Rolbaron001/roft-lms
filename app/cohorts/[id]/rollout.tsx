@@ -39,6 +39,7 @@ export function Rollout({
   canManage,
   canRegister,
   choices,
+  initialKind,
 }: {
   cohortId: string;
   /** The provider's clock. Every time in the timetable is on it. */
@@ -48,10 +49,12 @@ export function Rollout({
   canRegister: boolean;
   /** The cohort's study units and workbooks, for the form (D17). */
   choices: SessionChoices;
+  /** The kind the add form starts on, when a link sent the reader here to add one (D103). */
+  initialKind?: string;
 }) {
   const t = useT();
   const { day } = useDay();
-  const [kind, setKind] = useState<string>("lecture");
+  const [kind, setKind] = useState<string>(initialKind && (KINDS as readonly string[]).includes(initialKind) ? initialKind : "lecture");
   const [unitId, setUnitId] = useState<string>(choices.units.length === 1 ? choices.units[0].id : "");
   const offered = choices.workbooks.filter((book) => !unitId || book.studyUnitId === unitId);
   const [state, action, pending] = useActionState<CohortActionState, FormData>(
@@ -137,7 +140,7 @@ export function Rollout({
       )}
 
       {canManage ? (
-        <form action={action} className="grid gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-3">
+        <form id="add-session" action={action} className="grid scroll-mt-28 gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-3">
           <input type="hidden" name="cohortId" value={cohortId} />
 
           <label className="block space-y-1.5">

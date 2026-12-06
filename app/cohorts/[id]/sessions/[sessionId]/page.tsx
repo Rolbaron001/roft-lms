@@ -9,7 +9,7 @@ import { sessionRegister, SchedulingError } from "@/lib/scheduling";
 import { Card } from "@/components/ui";
 import { RegisterForm } from "./register-form";
 import { Sitting } from "./sitting";
-import { SetUpSitting, SittingStatus } from "./set-up-sitting";
+import { SetUpSitting, SittingInvigilator, SittingStatus } from "./set-up-sitting";
 import { withTenant } from "@/db/client";
 import { PlanNotes } from "./plan-notes";
 import { HeldForm } from "./held-form";
@@ -106,7 +106,7 @@ export default async function SessionRegisterPage({
     session.permissions.includes("session:manage") && supervisable;
 
   const options =
-    supervised || !canSetUp
+    !canSetUp
       ? { assessments: [], invigilators: [] }
       : await withTenant(session.organisationId, async (tx) => {
           const [cohort] = await tx
@@ -194,7 +194,7 @@ export default async function SessionRegisterPage({
 
       {notes && notes.status === "scheduled" && notes.deliveryMode !== "in_person" && session.permissions.includes("session:manage") ? (
         <div className="mt-6">
-          <Card title={t("heldBy.title")} description={t("heldBy.intro")}>
+          <Card section={{ id: "held", label: t("heldBy.title") }} title={t("heldBy.title")} description={t("heldBy.intro")}>
             <HeldForm
               cohortId={id}
               sessionId={sessionId}
@@ -209,14 +209,21 @@ export default async function SessionRegisterPage({
 
       {supervised ? (
         <div className="mt-6">
-          <Card title={t("register.supervised")} description={t("register.supervisedIntro")}>
+          <Card section={{ id: "sitting", label: t("register.supervised") }} title={t("register.supervised")} description={t("register.supervisedIntro")}>
             {canSetUp ? (
-              <div className="mb-4">
+              <div className="mb-4 space-y-3">
                 <SittingStatus
                   cohortId={id}
                   sessionId={sessionId}
                   sittingId={supervised.sitting.id}
                   status={supervised.sitting.status}
+                />
+                <SittingInvigilator
+                  cohortId={id}
+                  sessionId={sessionId}
+                  sittingId={supervised.sitting.id}
+                  current={supervised.sitting.invigilatorId}
+                  invigilators={options.invigilators}
                 />
               </div>
             ) : null}

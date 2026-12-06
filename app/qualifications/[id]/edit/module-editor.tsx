@@ -54,12 +54,16 @@ export type EditableModule = {
 export function ModuleEditor({
   qualificationId,
   module,
+  startOpen = false,
 }: {
   qualificationId: string;
   module: EditableModule;
+  startOpen?: boolean;
 }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  // Arriving from a gap on the qualification page (D102), the module named in
+  // the address opens by itself.
+  const [open, setOpen] = useState(startOpen);
   const kinds = ELEMENT_KINDS_BY_COMPONENT[module.component] ?? [];
   const takesCriteria = module.component !== "workplace";
   const kindName = (kind: string) => maybe(t, `elementKind.${kind}`) ?? kind.replace(/_/g, " ");
@@ -68,7 +72,7 @@ export function ModuleEditor({
   const total = weighted.reduce((sum, topic) => sum + (topic.weightPercent ?? 0), 0);
 
   return (
-    <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+    <section id={`module-${module.id}`} className="scroll-mt-24 rounded-lg border border-[var(--border)] bg-[var(--surface)]">
       <button
         type="button"
         onClick={() => setOpen(!open)}

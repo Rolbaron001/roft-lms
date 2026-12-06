@@ -221,3 +221,73 @@ export function stageOf(facts: StageFacts): CohortStage {
 export function canActivate(facts: StageFacts): boolean {
   return !facts.cancelled && !facts.archived && !facts.activated && activationGates(facts).every((gate) => gate.ok);
 }
+
+/** A tracker point, as far as choosing the next one needs it (lib/cohort-lifecycle.ts has the whole type). */
+type PointLike = { key: string; state: "done" | "todo" | "overdue" };
+
+/** The cohort step bar's steps (lib/cohort-journey.ts), named here so this file still imports nothing. */
+type StepKey = "learners" | "plan" | "sessions" | "induction" | "run" | "eisa" | "archive";
+
+/**
+ * Which step of the cohort's bar each tracker point belongs to. The payment
+ * belongs to none: it is a finance record, not a step of the cohort (Heidi,
+ * 4 December 2026), though activation waits for it.
+ */
+export const TRACK_STEP: Record<string, StepKey | null> = {
+  payment: null,
+  learners: "learners",
+  leisaData: "learners",
+  leisaSubmitted: "learners",
+  calendar: "plan",
+  sessions: "sessions",
+  inductionDated: "induction",
+  activate: "induction",
+  inductionHeld: "induction",
+  learning: "run",
+  eisaDate: "eisa",
+  entries: "eisa",
+  mock: "eisa",
+  eisa: "eisa",
+  archive: "archive",
+};
+
+/**
+ * The one next thing for a cohort, shared by its tracker, its step bar and the
+ * cohorts list so that they never disagree (Roland, 6 December 2026).
+ *
+ * Anything overdue comes first. Otherwise the first point still to do, in
+ * order, leaving aside three that are not yet due: the learning while it runs
+ * (a state, not a task), the EISA's entries, mock and outcomes until its 90
+ * days have begun, and the archive until the cohort has ended. With nothing
+ * else left, the learning itself.
+ */
+export function nextPoint<P extends PointLike>(track: P[], when: { eisaOpen: boolean; ended: boolean }): P | null {
+  const overdue = track.find((one) => one.state === "overdue");
+  if (overdue) return overdue;
+  const waiting = (one: P) =>
+    one.key === "learning" ||
+    (!when.eisaOpen && !when.ended && (one.key === "entries" || one.key === "mock" || one.key === "eisa")) ||
+    (!when.ended && one.key === "archive");
+  return (
+    track.find((one) => one.state === "todo" && !waiting(one)) ??
+    track.find((one) => one.state === "todo" && one.key === "learning") ??
+    track.find((one) => one.state === "todo") ??
+    null
+  );
+}
+
+/**
+ * Whether each step of the bar is done, read from the tracker: a step is done
+ * when every point under it is. A step with no points (the EISA, for training
+ * that has none) is done once the cohort file is archived.
+ */
+export function stepsDone<P extends PointLike>(track: P[]): Record<StepKey, boolean> {
+  const steps: StepKey[] = ["learners", "plan", "sessions", "induction", "run", "eisa", "archive"];
+  const archived = track.some((one) => one.key === "archive" && one.state === "done");
+  return Object.fromEntries(
+    steps.map((step) => {
+      const points = track.filter((one) => TRACK_STEP[one.key] === step);
+      return [step, points.length > 0 ? points.every((one) => one.state === "done") : archived];
+    }),
+  ) as Record<StepKey, boolean>;
+}

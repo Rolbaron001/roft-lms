@@ -193,7 +193,7 @@ export function AdminDashboardView({ data, t, day }: { data: AdminDashboard; t: 
               </div>
             )}
             <p className="mt-3 text-sm">
-              <Link href="/tracker" className={link}>{t("dash.tracker")} →</Link>
+              <Link href="/cohorts" className={link}>{t("dash.tracker")} →</Link>
             </p>
           </Card>
         </div>

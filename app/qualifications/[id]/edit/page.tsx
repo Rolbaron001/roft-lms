@@ -28,10 +28,14 @@ import { ReclassifyForm } from "./reclassify-form";
  */
 export default async function EditCurriculumPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ open?: string }>;
 }) {
   const { id } = await params;
+  // The module a gap on the qualification page sent you to (D102).
+  const { open } = await searchParams;
   const tenant = await requireTenant();
   const session = await requirePermission("qualification:manage");
   const t = await pageT();
@@ -59,7 +63,14 @@ export default async function EditCurriculumPage({
     .filter((one) => one.id !== id && one.kind === "full")
     .map((one) => ({ id: one.id, title: one.title }));
 
-  const faults = problems.filter((problem) => problem.severity === "problem");
+  // A part qualification or skills programme draws its modules from its
+  // parent, so "no modules yet, add them" is wrong here: its modules, topics
+  // and criteria are edited on the parent's curriculum (6 December 2026, D102).
+  const parentId = curriculum.qualification.parentQualificationId ?? null;
+  const parentTitle = parentId ? everyQualification.find((one) => one.id === parentId)?.title ?? null : null;
+  const faults = problems.filter(
+    (problem) => problem.severity === "problem" && !(parentId && problem.where === "This qualification"),
+  );
   const notes = problems.filter((problem) => problem.severity === "note");
 
   return (
@@ -80,6 +91,23 @@ export default async function EditCurriculumPage({
           {t("buildCurr.fromDocument")}
         </Link>
       </div>
+
+      {parentId ? (
+        <div className="mb-6 rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
+          <p>{t("buildCurr.fromParent", { parent: parentTitle ?? "" })}</p>
+          <p className="mt-2 flex flex-wrap gap-4">
+            <Link
+              href={`/qualifications/${parentId}/edit${open ? `?open=${open}#module-${open}` : ""}`}
+              className="font-medium text-[var(--brand-primary)] underline underline-offset-2"
+            >
+              {t("buildCurr.editParent")} →
+            </Link>
+            <Link href={`/qualifications/${id}/modules`} className="font-medium text-[var(--brand-primary)] underline underline-offset-2">
+              {t("qualPage.chooseModules")} →
+            </Link>
+          </p>
+        </div>
+      ) : null}
 
       {readiness.ready ? (
         <p className="mb-6 rounded-md border border-[var(--success)]/40 bg-[var(--success)]/5 px-4 py-3 text-sm">
@@ -151,6 +179,7 @@ export default async function EditCurriculumPage({
         {curriculum.modules.map((module) => (
           <ModuleEditor
             key={module.id}
+            startOpen={open === module.id}
             qualificationId={id}
             module={{
               id: module.id,

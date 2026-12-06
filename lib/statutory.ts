@@ -43,6 +43,8 @@ export type ValidationIssue = {
   subject: string;
   field: string;
   message: string;
+  /** Where it is put right (D102): the person's details, the qualification, Settings. */
+  href?: string;
 };
 
 export type PersonRecord = {
@@ -143,6 +145,7 @@ export async function buildNlrdDataset(
         field: "accreditation number",
         message:
           "The provider accreditation number is missing.",
+        href: "/settings#provider",
       });
     }
 
@@ -154,6 +157,7 @@ export async function buildNlrdDataset(
         field: "ward code",
         message:
           "No municipal ward code recorded.",
+        href: "/settings#provider",
       });
     }
 
@@ -166,6 +170,7 @@ export async function buildNlrdDataset(
 
     const people: PersonRecord[] = learners.map((learner) => {
       const name = `${learner.firstName} ${learner.lastName}`;
+      const personHref = `/people/${learner.id}#details`;
 
       if (!learner.nationalId) {
         issues.push({
@@ -174,6 +179,7 @@ export async function buildNlrdDataset(
           subject: name,
           field: "national ID",
           message: "No identity number recorded.",
+          href: personHref,
         });
       } else {
         const check = validateSouthAfricanId(learner.nationalId);
@@ -184,6 +190,7 @@ export async function buildNlrdDataset(
             subject: name,
             field: "national ID",
             message: check.reason,
+            href: personHref,
           });
         }
       }
@@ -195,6 +202,7 @@ export async function buildNlrdDataset(
           subject: name,
           field: "equity code",
           message: "No equity code recorded; the NLRD flags missing equity data.",
+          href: personHref,
         });
       }
 
@@ -205,6 +213,7 @@ export async function buildNlrdDataset(
           subject: name,
           field: "disability code",
           message: "No disability status recorded.",
+          href: personHref,
         });
       }
 
@@ -230,6 +239,7 @@ export async function buildNlrdDataset(
         firstName: users.firstName,
         lastName: users.lastName,
         saqaId: qualifications.saqaId,
+        qualificationId: qualifications.id,
         qualificationTitle: qualifications.title,
         registrationEndDate: qualifications.registrationEndDate,
         createdAt: enrolments.createdAt,
@@ -259,6 +269,7 @@ export async function buildNlrdDataset(
           field: "SAQA qualification ID",
           message:
             "The qualification has no SAQA ID, so the enrolment cannot be filed against it.",
+          href: `/qualifications/${row.qualificationId}`,
         });
       }
 
@@ -330,6 +341,7 @@ export async function buildNlrdDataset(
           code: curriculumModules.code,
           title: curriculumModules.title,
           credits: curriculumModules.credits,
+          qualificationId: curriculumModules.qualificationId,
         })
         .from(courses)
         .innerJoin(
@@ -384,6 +396,7 @@ export async function buildNlrdDataset(
           field: "assessor registration",
           message:
             "The assessor has no registration number recorded.",
+          href: `/people/${judgement.assessorId}#details`,
         });
       }
 
@@ -394,6 +407,7 @@ export async function buildNlrdDataset(
           subject: `${name}: ${module.code}`,
           field: "moderator registration",
           message: "The moderator has no registration number recorded.",
+          href: `/people/${judgement.moderatorId}#details`,
         });
       }
 
@@ -404,6 +418,7 @@ export async function buildNlrdDataset(
           subject: `${name}: ${module.code}`,
           field: "credits",
           message: "The curriculum module has no credit value recorded.",
+          href: module.qualificationId ? `/qualifications/${module.qualificationId}#curriculum` : undefined,
         });
       }
 

@@ -7,9 +7,12 @@ import {
   enrolmentOf,
   inductionOf,
   mockOf,
+  nextPoint,
   outcomeOf,
   stageOf,
   standingOf,
+  stepsDone,
+  TRACK_STEP,
   type StageFacts,
 } from "@/lib/cohort-lifecycle-shape";
 
@@ -165,5 +168,43 @@ describe("the cohort's steps follow the learner's life cycle (D96, D99)", () => 
     expect(eisaWindow("2027-03-04", "2026-12-04")).toEqual({ due: true, sat: false });
     expect(eisaWindow("2026-12-04", "2026-12-04")).toEqual({ due: true, sat: false });
     expect(eisaWindow("2026-12-03", "2026-12-04")).toEqual({ due: false, sat: true });
+  });
+});
+
+describe("one next thing for the tracker, the step bar and the cohorts list (6 December 2026)", () => {
+  type P = { key: string; state: "done" | "todo" | "overdue" };
+  const track = (states: Record<string, P["state"]>): P[] => Object.entries(states).map(([key, state]) => ({ key, state }));
+  const running = { eisaOpen: false, ended: false };
+
+  it("puts anything overdue first", () => {
+    const points = track({ payment: "todo", learners: "done", inductionHeld: "overdue", learning: "todo" });
+    expect(nextPoint(points, running)?.key).toBe("inductionHeld");
+  });
+
+  it("otherwise takes the first to do, payment included", () => {
+    expect(nextPoint(track({ payment: "todo", learners: "todo", calendar: "todo" }), running)?.key).toBe("payment");
+  });
+
+  it("leaves the EISA's entries, mock and outcomes, and the archive, until they are due", () => {
+    const points = track({ learners: "done", eisaDate: "done", entries: "todo", mock: "todo", eisa: "todo", learning: "todo", archive: "todo" });
+    expect(nextPoint(points, running)?.key).toBe("learning");
+    expect(nextPoint(points, { eisaOpen: true, ended: false })?.key).toBe("entries");
+    expect(nextPoint(track({ eisa: "done", learning: "done", archive: "todo" }), { eisaOpen: false, ended: true })?.key).toBe("archive");
+  });
+
+  it("asks for the EISA date while the cohort runs", () => {
+    expect(nextPoint(track({ learning: "todo", eisaDate: "todo", entries: "todo" }), running)?.key).toBe("eisaDate");
+  });
+
+  it("ticks a step of the bar only when every point under it is done", () => {
+    const done = stepsDone(track({ learners: "done", leisaData: "todo", calendar: "done", sessions: "done", archive: "todo" }));
+    expect(done.learners).toBe(false);
+    expect(done.plan).toBe(true);
+    expect(done.sessions).toBe(true);
+    // No EISA points (training without one): done only once archived.
+    expect(done.eisa).toBe(false);
+    expect(stepsDone(track({ archive: "done" })).eisa).toBe(true);
+    // The payment is no step of the bar.
+    expect(TRACK_STEP.payment).toBeNull();
   });
 });

@@ -70,6 +70,48 @@ export class PaperError extends Error {
 // Authoring
 // ---------------------------------------------------------------------------
 
+/**
+ * Writes or corrects one question's marking guide, from the paper's preview
+ * (6 December 2026). The preview said "No marking guide. Add one before the
+ * paper is used" and there was nowhere to add it short of capturing the paper
+ * again. Refused once any learner has handed the paper in, so the guidance
+ * never changes under work already marked by it.
+ */
+export async function setItemMarkingGuide(session: AuthenticatedSession, itemId: string, guide: string) {
+  assertSessionCan(session, "assessment:author");
+  const text = guide.trim();
+  if (text.length > 4000) throw new PaperError("Keep the marking guide to 4,000 characters.", "invalid");
+
+  return withTenant(session.organisationId, async (tx) => {
+    const [item] = await tx
+      .select({ id: assessmentItems.id, assessmentId: assessmentItems.assessmentId, before: assessmentItems.markingGuide })
+      .from(assessmentItems)
+      .where(eq(assessmentItems.id, itemId));
+    if (!item) throw new PaperError("No such question.", "not_found");
+
+    const handedIn = await tx
+      .select({ id: assessmentSubmissions.id })
+      .from(assessmentSubmissions)
+      .where(and(eq(assessmentSubmissions.assessmentId, item.assessmentId), inArray(assessmentSubmissions.status, ["submitted", "assessed", "moderated", "referred_back", "finalised"])))
+      .limit(1);
+    if (handedIn.length > 0) {
+      throw new PaperError("A learner has already handed this paper in, so its marking guide stays as it was marked by. Capture a new version to change it.", "closed");
+    }
+
+    await tx.update(assessmentItems).set({ markingGuide: text === "" ? null : text }).where(eq(assessmentItems.id, itemId));
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      action: "assessment.marking_guide_set",
+      entityType: "assessment_item",
+      entityId: itemId,
+      before: { markingGuide: item.before },
+      after: { markingGuide: text === "" ? null : text },
+    });
+    return { assessmentId: item.assessmentId };
+  });
+}
+
 export async function addPaper(
   session: AuthenticatedSession,
   input: {

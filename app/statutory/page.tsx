@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { pageT, requireCapability, requirePermission, said } from "@/lib/request";
 import type { MessageKey } from "@/lib/i18n";
 import { buildNlrdDataset, buildWspAtr } from "@/lib/statutory";
@@ -104,6 +105,11 @@ export default async function StatutoryPage() {
                   <span className="capitalize">{issue.entity}</span> ·{" "}
                   {issue.field}: {issue.message}
                 </p>
+                {issue.href ? (
+                  <Link href={issue.href} className="mt-1 inline-block font-medium text-[var(--brand-primary)] hover:underline">
+                    {t("fix.go")} →
+                  </Link>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -119,7 +125,13 @@ export default async function StatutoryPage() {
           <ul className="mt-4 space-y-1.5">
             {warnings.slice(0, 25).map((issue, index) => (
               <li key={index} className="text-sm">
-                <span className="font-medium">{issue.subject}</span>{" "}
+                {issue.href ? (
+                  <Link href={issue.href} className="font-medium hover:underline">
+                    {issue.subject}
+                  </Link>
+                ) : (
+                  <span className="font-medium">{issue.subject}</span>
+                )}{" "}
                 <span className="text-[var(--muted)]">· {issue.field}</span>
               </li>
             ))}

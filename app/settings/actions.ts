@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireSession, said } from "@/lib/request";
-import { updateOwnBranding, setTenantClassroom, setTenantCombinedRoles, setTenantDateStyle, setTenantLeisaTarget, setTenantTimeZone } from "@/lib/provisioning";
+import { updateOwnBranding, setProviderDetails, setTenantClassroom, setTenantCombinedRoles, setTenantDateStyle, setTenantLeisaTarget, setTenantTimeZone } from "@/lib/provisioning";
 import { FeedbackError, saveQuestionnaire } from "@/lib/feedback";
 import { PreAssessmentError, saveChecklist } from "@/lib/pre-assessment";
 import { modelsAvailableTo, setMyExtension } from "@/lib/extensions";
@@ -224,6 +224,35 @@ export async function updateLeisaTargetAction(_previous: ClockState, formData: F
   }
   revalidatePath("/cohorts", "layout");
   return said({ notice: typed === "" ? "Saved. Only the regulator's limit is shown." : "Saved. Each cohort's LEISA now shows your target beside the regulator's limit." });
+}
+
+/** The provider's statutory details: accreditation, quality partner, ward, address. */
+export async function updateProviderDetailsAction(_previous: ClockState, formData: FormData): Promise<ClockState> {
+  const session = await requireSession();
+  const text = (name: string) => String(formData.get(name) ?? "");
+  try {
+    await setProviderDetails(session, {
+      accreditationNumber: text("accreditationNumber"),
+      qualityAssurancePartner: text("qualityAssurancePartner"),
+      wardCode: text("wardCode"),
+      physicalAddress: {
+        line1: text("line1"),
+        line2: text("line2"),
+        city: text("city"),
+        province: text("province"),
+        postalCode: text("postalCode"),
+      },
+    });
+  } catch (error) {
+    if (error instanceof PermissionDeniedError) return said({ error: "Your role does not allow that." });
+    if (error && typeof error === "object" && "issues" in error) {
+      return said({ error: (error as { issues: { message: string }[] }).issues.map((issue) => issue.message).join(" ") });
+    }
+    console.error(error);
+    return said({ error: "That could not be saved. Try again." });
+  }
+  revalidatePath("/", "layout");
+  return said({ notice: "Saved. Statutory returns and the LEISA now use these details." });
 }
 
 /** The LMS classroom's settings (job sheet D41). */

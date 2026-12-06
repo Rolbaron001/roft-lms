@@ -10,6 +10,7 @@ import {
 import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui";
 import { PageNav } from "@/components/page-nav";
+import { addSessionHref, leisaHref } from "@/components/where-to-fix";
 import { recipientsFor } from "@/lib/qcto-recipients";
 import {
   AcknowledgeForm,
@@ -113,14 +114,31 @@ export default async function NotifyPage() {
             title={t("enrolNotify.noInduction", { count: noInduction.length })}
             description={t("enrolNotify.noInductionNote")}
           >
-            <ul className="space-y-1">
-              {noInduction.map((row) => (
-                <li key={row.userId} className="text-sm">
-                  {row.firstName} {row.lastName}
-                  <span className="text-[var(--muted)]"> · {row.cohortName}</span>
-                </li>
-              ))}
-            </ul>
+            {/* Grouped by cohort, each with the way to date its induction (D103). */}
+            <div className="space-y-4">
+              {[...new Set(noInduction.map((row) => row.cohortId))].map((cohortId) => {
+                const rows = noInduction.filter((row) => row.cohortId === cohortId);
+                return (
+                  <div key={cohortId ?? "none"}>
+                    <p className="flex flex-wrap items-baseline gap-x-3 text-sm">
+                      <span className="font-medium">{rows[0].cohortName ?? t("enrolNotify.noCohort")}</span>
+                      {cohortId ? (
+                        <Link href={addSessionHref(cohortId, "induction")} className="font-medium text-[var(--brand-primary)] hover:underline">
+                          {t("fix.addSession", { kind: t("session.kind.induction") })} →
+                        </Link>
+                      ) : (
+                        <Link href="#own-induction" className="font-medium text-[var(--brand-primary)] hover:underline">
+                          {t("enrolNotify.ownInduction")} →
+                        </Link>
+                      )}
+                    </p>
+                    <p className="mt-0.5 text-sm text-[var(--muted)]">
+                      {rows.map((row) => `${row.firstName} ${row.lastName}`).join(", ")}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
           </Card>
         </div>
       ) : null}
@@ -185,6 +203,12 @@ export default async function NotifyPage() {
                           <p className="mt-1 text-xs text-[var(--muted)]">
                             {t("statutory.more", { count: problems.length - 8 })}
                           </p>
+                        ) : null}
+                        {/* Where the missing details are filled in (D102). */}
+                        {row.cohortId ? (
+                          <Link href={leisaHref(row.cohortId)} className="mt-1 inline-block text-sm font-medium text-[var(--brand-primary)] hover:underline">
+                            {t("life.places.goData")} →
+                          </Link>
                         ) : null}
                       </div>
                     ) : null}

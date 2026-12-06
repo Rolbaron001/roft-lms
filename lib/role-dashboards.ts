@@ -246,7 +246,7 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
   const markHref = (submissionId: string, userId: string) => {
     if (can(session, "assessment:assess")) return `/assess/${submissionId}/mark`;
     const cohortId = cohortOfLearner(userId);
-    return cohortId ? `/cohorts/${cohortId}/results#results` : "/tracker";
+    return cohortId ? `/cohorts/${cohortId}/results#results` : "/cohorts";
   };
   const sessionHref = (row: { id: string; cohortId: string }) => `/cohorts/${row.cohortId}/sessions/${row.id}`;
   const todays = data.upcoming.filter((row) => row.date === today);
@@ -336,7 +336,7 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
           tone: riskKind(row.reason) === "behavioural" ? "danger" : "warning",
           href: can(session, "user:read") ? `/people/${row.userId}` : `/cohorts/${row.cohortId}/results#attendance`,
         })),
-        more: { label: t("dash.tracker"), href: "/tracker" },
+        more: { label: t("dash.tracker"), href: "/cohorts" },
       },
       {
         id: "coming-up",

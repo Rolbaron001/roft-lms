@@ -55,14 +55,14 @@ export default async function WorkplaceSetupPage() {
         </div>
       ) : null}
 
-      <section className="mb-8">
+      <section id="agreement" className="mb-8 scroll-mt-28">
         <h2 className="mb-2 font-semibold">{t("wpSetup.agreement")}</h2>
         <Card>
           <AgreementForm learners={learners} coaches={coaches} />
         </Card>
       </section>
 
-      <section className="mb-8">
+      <section id="logbook" className="mb-8 scroll-mt-28">
         <h2 className="mb-2 font-semibold">{t("wpSetup.logbook")}</h2>
         <Card>
           <LogbookForm agreements={agreements} modules={modules} />

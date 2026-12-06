@@ -31,7 +31,12 @@ export function InviteForm({
         <div className="mt-4 rounded-md border-2 border-[var(--success)]/40 bg-[var(--success)]/5 p-4">
           <p className="text-sm font-medium">{t("people.added")}</p>
           <p className="mt-2 font-mono text-lg font-semibold">{state.password}</p>
-          <p className="mt-2 text-xs text-[var(--muted)]">{t("people.noMail")}</p>
+          <p className="mt-2 text-xs text-[var(--muted)]">
+            {t("people.noMail")}{" "}
+            <a href="/settings#mail" className="font-medium text-[var(--brand-primary)] hover:underline">
+              {t("people.mailSettings")} →
+            </a>
+          </p>
         </div>
       ) : null}
 

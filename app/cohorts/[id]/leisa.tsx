@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { draftAction, type NotifyState } from "@/app/statutory/notify/actions";
 import { useDay, useT } from "@/components/i18n";
+import { addLearnersHref } from "@/components/where-to-fix";
 
 /**
  * The LEISA on the cohort (job sheet D19, Heidi and Roland, 8 October 2026:
@@ -39,7 +40,15 @@ export function CohortLeisa({
   const targetOn = targetHours && inductionOn ? addDays(inductionOn, Math.ceil(targetHours / 24)) : null;
   const targetPassed = targetOn !== null && targetOn < new Date().toISOString().slice(0, 10);
 
-  if (learners.length === 0) return <p className="text-sm text-[var(--muted)]">{t("leisa.noLearners")}</p>;
+  if (learners.length === 0)
+    return (
+      <p className="text-sm text-[var(--muted)]">
+        {t("leisa.noLearners")}{" "}
+        <Link href={addLearnersHref(cohortId)} className="font-medium text-[var(--brand-primary)] hover:underline">
+          {t("track.do.learners")} →
+        </Link>
+      </p>
+    );
 
   return (
     <div className="space-y-4 text-sm">

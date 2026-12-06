@@ -11,7 +11,7 @@ import { withPlatformScope } from "@/db/client";
 import { organisations, userRoles, users } from "@/db/schema";
 import { permissionsFor, type Role } from "@/lib/rbac";
 import type { AuthenticatedSession } from "@/lib/session";
-import { mayViewAs, viewAsSession } from "@/lib/view-as";
+import { mayViewAs, readViewAs, viewAsSession, viewAsValue } from "@/lib/view-as";
 
 let organisationId: string;
 let otherOrganisationId: string;
@@ -45,11 +45,14 @@ beforeAll(async () => {
       await tx.insert(userRoles).values({ organisationId: orgId, userId: user.id, role });
       return user.id;
     };
+    const assessorId = await person(a, `assessor@${slug}.test`, "assessor");
+    // Staff who are also learners on a cohort.
+    await tx.insert(userRoles).values({ organisationId: a, userId: assessorId, role: "learner" });
     return {
       a,
       b,
       admin: await person(a, `admin@${slug}.test`, "tenant_admin"),
-      assessor: await person(a, `assessor@${slug}.test`, "assessor"),
+      assessor: assessorId,
       learner: await person(a, `learner@${slug}.test`, "learner"),
       stranger: await person(b, `stranger@${slug}.test`, "learner"),
     };
@@ -87,6 +90,24 @@ describe("seeing the platform as somebody else", () => {
     expect(mayViewAs(seen)).toBe(false);
     // Row-level security hides another provider's people altogether.
     expect(await viewAsSession(admin, strangerId)).toBeNull();
+  });
+
+  it("includes a learner invited and not yet signed in, never a suspended one (D106)", async () => {
+    const setStatus = (status: "invited" | "suspended" | "active") =>
+      withPlatformScope("view-as test status", (tx) => tx.update(users).set({ status }).where(eq(users.id, learnerId)));
+    await setStatus("invited");
+    expect((await viewAsSession(admin, learnerId))?.userId).toBe(learnerId);
+    await setStatus("suspended");
+    expect(await viewAsSession(admin, learnerId)).toBeNull();
+    await setStatus("active");
+  });
+
+  it("from a cohort, shows a person who is also staff as the learner", async () => {
+    expect(readViewAs(viewAsValue(assessor.userId, true))).toEqual({ userId: assessor.userId, asLearner: true });
+    const asLearner = await viewAsSession(admin, viewAsValue(assessor.userId, true));
+    expect(asLearner?.roles).toEqual(["learner"]);
+    const asThemselves = await viewAsSession(admin, viewAsValue(assessor.userId, false));
+    expect(asThemselves?.roles).toContain("assessor");
   });
 
   it("is read-only at the door and in the database", () => {

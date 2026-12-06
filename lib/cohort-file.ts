@@ -207,6 +207,8 @@ export type FolderView = {
   items: FolderItem[];
   /** What it should hold and does not. */
   missing: string[];
+  /** Where each missing thing is put right, by its entry in `missing` (D102). */
+  fixes: Record<string, string>;
 };
 
 export type CohortFileView = {
@@ -326,25 +328,35 @@ export async function cohortFileView(session: AuthenticatedSession, cohortId: st
     const written = (row: (typeof sessions)[number]) => Boolean(row.agenda || row.proceedings);
     const inductions = sessions.filter((row) => row.kind === "induction");
     const qualificationHref = qualificationId ? `/qualifications/${qualificationId}` : undefined;
+    // Each gap names where it is put right (Roland, 6 December 2026, D102).
+    const fixes: Record<string, string> = {};
+    const gap = (text: string, href?: string) => {
+      if (href) fixes[text] = href;
+      return text;
+    };
 
-    const folders: FolderView[] = [
+    const built: Omit<FolderView, "fixes">[] = [
       {
         key: "qualificationDocs",
         count: qualificationDocs.length,
         items: qualificationDocs.map((doc) => ({ label: doc.title, href: `/api/programme-documents/${doc.id}` })),
-        missing: qualificationKinds.filter((kind) => !qualificationDocs.some((doc) => doc.kind === kind)).map((kind) => `doc:${kind}`),
+        missing: qualificationKinds
+          .filter((kind) => !qualificationDocs.some((doc) => doc.kind === kind))
+          .map((kind) => gap(`doc:${kind}`, qualificationHref && `${qualificationHref}#documents`)),
       },
       {
         key: "learningMaterial",
         count: guides.length,
         items: guides.map((doc) => ({ label: doc.title, href: `/api/programme-documents/${doc.id}` })),
-        missing: courseRows.filter((row) => row.studyUnitId && !guides.some((doc) => doc.studyUnitId === row.studyUnitId)).map((row) => `guide:${row.code ?? ""}`),
+        missing: courseRows
+          .filter((row) => row.studyUnitId && !guides.some((doc) => doc.studyUnitId === row.studyUnitId))
+          .map((row) => gap(`guide:${row.code ?? ""}`, qualificationHref && `${qualificationHref}#documents`)),
       },
       {
         key: "leisa",
         count: notifications.length,
         items: notifications.map((row) => ({ label: row.title, href: "/statutory/notify#submissions", note: row.status })),
-        missing: notifications.length === 0 && memberIds.length ? ["leisa"] : [],
+        missing: notifications.length === 0 && memberIds.length ? [gap("leisa", `${base}/learners#leisa`)] : [],
       },
       {
         key: "induction",
@@ -353,7 +365,10 @@ export async function cohortFileView(session: AuthenticatedSession, cohortId: st
           ...inductions.map((row) => ({ label: sessionLabel(row), href: `${base}/sessions/${row.id}`, note: `register:${marks.filter((mark) => mark.sessionId === row.id).length}/${memberIds.length}` })),
           ...fileItems("induction"),
         ],
-        missing: [...(inductions.length ? [] : ["inductionSession"]), ...(files.some((file) => file.kind === "induction_pack") ? [] : ["inductionPack"])],
+        missing: [
+          ...(inductions.length ? [] : [gap("inductionSession", `${base}/sessions?kind=induction#add-session`)]),
+          ...(files.some((file) => file.kind === "induction_pack") ? [] : [gap("inductionPack", `${base}/file#add`)]),
+        ],
       },
       {
         key: "learnerDocs",
@@ -363,7 +378,9 @@ export async function cohortFileView(session: AuthenticatedSession, cohortId: st
           href: `/people/${member.userId}#documents`,
           note: `documents:${enrolmentDocs.filter((doc) => doc.userId === member.userId).length}`,
         })),
-        missing: members.filter((member) => !enrolmentDocs.some((doc) => doc.userId === member.userId)).map((member) => `nodocs:${fullName(member)}`),
+        missing: members
+          .filter((member) => !enrolmentDocs.some((doc) => doc.userId === member.userId))
+          .map((member) => gap(`nodocs:${fullName(member)}`, `/people/${member.userId}#documents`)),
       },
       {
         key: "attendance",
@@ -372,7 +389,9 @@ export async function cohortFileView(session: AuthenticatedSession, cohortId: st
           ...held.map((row) => ({ label: sessionLabel(row), href: `${base}/sessions/${row.id}`, note: `register:${marks.filter((mark) => mark.sessionId === row.id).length}/${memberIds.length}` })),
           ...fileItems("attendance"),
         ],
-        missing: held.filter((row) => !marks.some((mark) => mark.sessionId === row.id)).map((row) => `register:${sessionLabel(row)}`),
+        missing: held
+          .filter((row) => !marks.some((mark) => mark.sessionId === row.id))
+          .map((row) => gap(`register:${sessionLabel(row)}`, `${base}/sessions/${row.id}`)),
       },
       {
         key: "facilitationPlans",
@@ -391,7 +410,7 @@ export async function cohortFileView(session: AuthenticatedSession, cohortId: st
         // A lecture held with neither a plan written here nor one filed.
         missing: lectures
           .filter((row) => row.scheduledDate <= today && !written(row) && !plans.some((plan) => plan.sessionId === row.id))
-          .map((row) => `plan:${sessionLabel(row)}`),
+          .map((row) => gap(`plan:${sessionLabel(row)}`, `${base}/sessions/${row.id}/plan`)),
       },
       {
         key: "learnerEvidence",
@@ -449,7 +468,7 @@ export async function cohortFileView(session: AuthenticatedSession, cohortId: st
 
     return {
       cohort: { id: cohort.id, name: cohort.name, qualificationId },
-      folders: folders.map((folder) => (folder.key === "qualificationDocs" && !qualificationHref ? { ...folder, missing: [] } : folder)),
+      folders: built.map((folder) => ({ ...(folder.key === "qualificationDocs" && !qualificationHref ? { ...folder, missing: [] } : folder), fixes })),
       sessions: sessions.map((row) => ({ id: row.id, label: sessionLabel(row), kind: row.kind, date: row.scheduledDate })),
       units: courseRows.filter((row) => row.studyUnitId).map((row) => ({ id: row.studyUnitId!, code: row.code ?? "", title: row.title ?? "" })),
     };

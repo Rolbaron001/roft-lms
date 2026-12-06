@@ -32,10 +32,15 @@ import { Guide } from "@/components/ui";
 import { CohortNav } from "@/components/cohort-nav";
 import { eisaWindow } from "@/lib/cohort-journey";
 import { EisaDatesForm } from "./eisa/eisa-dates-form";
-import { cohortLifecycle } from "@/lib/cohort-lifecycle";
+import { cohortLifecycleOnce } from "@/lib/cohort-lifecycle";
 import { LifecycleForm } from "./lifecycle-form";
+import { CohortTrack } from "./cohort-track";
+import { mayViewAs } from "@/lib/view-as";
+import { startViewAsAction } from "@/app/people/view-as-actions";
+import { EyeIcon } from "@/components/eye-icon";
 import { FlagMark, StageMark } from "@/components/lifecycle-bits";
 import { flagWords, gateHref, stageWords } from "@/components/lifecycle-words";
+import { addLearnersHref, addSessionHref, leisaHref, submitLeisaHref } from "@/components/where-to-fix";
 import {
   AddMember,
   RemoveMember,
@@ -71,10 +76,13 @@ export async function CohortView({
   id,
   part,
   children,
+  addKind,
 }: {
   id: string;
   part: CohortPart;
   children?: React.ReactNode;
+  /** The kind of session the add form starts on (D103). */
+  addKind?: string;
 }) {
   const tenant = await requireTenant();
   const session = await requirePermission("enrolment:read_all");
@@ -101,7 +109,7 @@ export async function CohortView({
 
   const removal = is("overview") && canManage ? await cohortUsage(session, cohortId).catch(() => null) : null;
   // Heidi's life cycle (D99): the stage, the gates, each learner's flags.
-  const life = is("overview", "learners", "induction", "today", "eisa") ? await cohortLifecycle(session, cohortId).catch(() => null) : null;
+  const life = is("overview", "learners", "induction", "today", "eisa") ? await cohortLifecycleOnce(session, cohortId).catch(() => null) : null;
   const flagOf = new Map((life?.learners ?? []).map((learner) => [learner.userId, learner]));
 
   // Only what this compartment shows is read.
@@ -172,12 +180,12 @@ export async function CohortView({
         ? t("cohortView.eisaDue", { date: day(detail.cohort.eisaDate) })
         : t("cohortView.eisaOn", { date: day(detail.cohort.eisaDate) });
   // Sessions of one kind, each a way into its own page; or how to add one.
-  const sessionList = (rows: typeof rollout, empty: string) =>
+  const sessionList = (rows: typeof rollout, empty: string, kind: string) =>
     rows.length === 0 ? (
       <p className="text-sm text-[var(--muted)]">
         {empty}{" "}
-        <Link href={`/cohorts/${cohortId}/sessions`} className="text-[var(--brand-primary)] hover:underline">
-          {t("cohortNav.step.sessions")} →
+        <Link href={addSessionHref(cohortId, kind)} className="font-medium text-[var(--brand-primary)] hover:underline">
+          {t("fix.addSession", { kind: t(`session.kind.${kind}` as Parameters<typeof t>[0]) })} →
         </Link>
       </p>
     ) : (
@@ -206,7 +214,7 @@ export async function CohortView({
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-semibold">{detail.cohort.name}</h1>
           {life ? (
-            <Link href={`/tracker/${cohortId}`} className="hover:opacity-80">
+            <Link href={`/cohorts/${cohortId}#tracker`} className="hover:opacity-80">
               <StageMark stage={life.stage} label={stageWords(t, life.stage)} />
             </Link>
           ) : null}
@@ -218,7 +226,7 @@ export async function CohortView({
           <p className="mt-1 text-sm text-[var(--muted)]">{t("cohort.walksQualification", { qualification: detail.qualificationTitle })}</p>
         ) : null}
         {choices ? (
-          <p className="mt-1 text-sm text-[var(--muted)]">
+          <p id="facilitator" className="mt-1 scroll-mt-28 text-sm text-[var(--muted)]">
             <CohortFacilitator
               cohortId={cohortId}
               current={detail.cohort.facilitatorId ?? null}
@@ -228,6 +236,39 @@ export async function CohortView({
           </p>
         ) : null}
         {!scheduled ? <p className="mt-1 text-sm text-[var(--muted)]">{t("cohort.openAll")}</p> : null}
+        {/*
+          View as a learner (Roland, 6 December 2026, D106): the platform as one
+          of this cohort's learners sees it, read-only, through the same
+          safeguards as the People page (lib/view-as.ts).
+        */}
+        {mayViewAs(session) && active.length > 0 ? (
+          <form action={startViewAsAction} data-own-sitting className="mt-3 flex flex-wrap items-center gap-2">
+            <input type="hidden" name="as" value="learner" />
+            <label className="sr-only" htmlFor="view-as-learner">
+              {t("viewAs.learnerPick")}
+            </label>
+            <select
+              id="view-as-learner"
+              name="userId"
+              defaultValue={active[0].userId}
+              className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm"
+            >
+              {active.map((member) => (
+                <option key={member.userId} value={member.userId}>
+                  {member.firstName} {member.lastName}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-semibold text-white shadow-sm"
+              style={{ background: "var(--brand-primary)" }}
+            >
+              <EyeIcon />
+              {t("viewAs.learner")}
+            </button>
+          </form>
+        ) : null}
         {/* Delete while nothing has happened on it, or cancel (Roland, 2 December 2026). */}
         {removal ? (
           <div className="mt-3">
@@ -239,8 +280,13 @@ export async function CohortView({
       <CohortNav cohortId={cohortId} current={part === "today" ? "run" : part} />
 
       <div className="space-y-6">
-        {/* The overview: one line per step, each a way in. */}
-        {is("overview") ? (
+        {/*
+          The overview is the cohort's tracker (D105): what is to be done, what
+          is done, what is outstanding, each with the way to it. The step tiles
+          remain only if the tracker could not be read.
+        */}
+        {is("overview") && life ? <CohortTrack life={life} t={t} day={day} canManage={canManage} /> : null}
+        {is("overview") && !life ? (
           <ul className="grid gap-3 sm:grid-cols-2">
             {[
               { key: "learners" as const, href: "learners", state: learnerCount },
@@ -324,7 +370,7 @@ export async function CohortView({
 
             {/* A list of learners straight into this cohort (job sheet D52 (6)), the LEISA included (D72). */}
             {canManage && (session.permissions.includes("user:invite") || session.permissions.includes("learner:create")) ? (
-              <div className="mt-4 border-t border-[var(--border)] pt-4">
+              <div id="add-learners" className="mt-4 scroll-mt-28 border-t border-[var(--border)] pt-4">
                 <p className="text-sm font-medium">{t("cohort.addFromSheet")}</p>
                 <p className="mb-2 text-xs text-[var(--muted)]">{t("cohort.addFromSheetIntro")}</p>
                 <RosterForm extension={null} cohortId={cohortId} learnersOnly />
@@ -360,6 +406,38 @@ export async function CohortView({
                   })
                 : t("life.enrolCountsNoQcto", { enrolled: life.counts.enrolled, expected: life.counts.expected })}
             </p>
+            {/* What is still missing, each with where it is done (D102). */}
+            {(() => {
+              const toFill = Math.max(0, life.counts.expected - life.counts.enrolled);
+              const missing = life.facts.qctoRequired ? life.counts.pendingData : 0;
+              const toSubmit = life.facts.qctoRequired ? Math.max(0, life.counts.enrolled - life.counts.qctoSubmitted - missing) : 0;
+              const steps = [
+                toFill > 0 ? { key: "fill", text: t("life.places.toFill", { count: toFill }), href: addLearnersHref(cohortId), go: t("life.places.goFill") } : null,
+                missing > 0 ? { key: "data", text: t("life.places.missing", { count: missing }), href: leisaHref(cohortId), go: t("life.places.goData") } : null,
+                toSubmit > 0 ? { key: "submit", text: t("life.places.toSubmit", { count: toSubmit }), href: submitLeisaHref(), go: t("life.places.goSubmit") } : null,
+              ].filter((one): one is { key: string; text: string; href: string; go: string } => one !== null);
+              return steps.length > 0 ? (
+                <ul className="mt-3 space-y-1 text-sm">
+                  {steps.map((step) => (
+                    <li key={step.key} className="flex flex-wrap items-baseline gap-x-3">
+                      <span>{step.text}</span>
+                      {canManage ? (
+                        <Link href={step.href} className="font-medium text-[var(--brand-primary)] hover:underline">
+                          {step.go} →
+                        </Link>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : life.cohort.activatedAt ? null : (
+                <p className="mt-3 text-sm">
+                  {t("life.places.ready")}{" "}
+                  <Link href={`/cohorts/${cohortId}/induction#activate`} className="font-medium text-[var(--brand-primary)] hover:underline">
+                    {t("track.do.activate")} →
+                  </Link>
+                </p>
+              );
+            })()}
             {canManage ? (
               <LifecycleForm cohortId={cohortId} intent="expected" submit={t("life.save")} working={t("life.saving")} className="mt-3 flex flex-wrap items-end gap-3">
                 <label className="block space-y-1.5">
@@ -402,7 +480,7 @@ export async function CohortView({
                       <FlagMark tone={gate.ok ? "good" : "problem"} label={t(`life.gate.${gate.key}` as Parameters<typeof t>[0])} />
                       {!gate.ok ? (
                         <Link href={gateHref(cohortId, gate.key)} className="text-[var(--brand-primary)] hover:underline">
-                          {t("life.fix")} →
+                          {t(`life.gateDo.${gate.key}` as Parameters<typeof t>[0])} →
                         </Link>
                       ) : null}
                     </li>
@@ -446,7 +524,7 @@ export async function CohortView({
             title={t("cohortView.inductionTitle")}
             description={t("cohortView.inductionIntro")}
           >
-            {sessionList(inductions, t("cohortView.noInductionHow"))}
+            {sessionList(inductions, t("cohortView.noInductionHow"), "induction")}
             {life && life.learners.some((learner) => !learner.left) && inductions.length > 0 ? (
               <div className="mt-4 border-t border-[var(--border)] pt-4">
                 <p className="mb-2 text-sm font-medium">{t("life.inductionFlags")}</p>
@@ -512,7 +590,7 @@ export async function CohortView({
               </p>
             </Card>
             <Card section={{ id: "mock", label: t("session.kind.mock_eisa") }} title={t("session.kind.mock_eisa")} description={t("cohortView.mockIntro")}>
-              {sessionList(mocks, t("cohortView.noMockHow"))}
+              {sessionList(mocks, t("cohortView.noMockHow"), "mock_eisa")}
             </Card>
 
             {/* Her stages 6 and 7: eligibility, the entries, then confirmation. */}
@@ -700,6 +778,7 @@ export async function CohortView({
               <ScheduleEditor
                 cohortId={cohortId}
                 startDate={detail.cohort.startDate}
+                stepsHref={detail.courseIds[0] ? `/courses/${detail.courseIds[0]}/steps` : undefined}
                 steps={detail.steps.map((step) => ({
                   id: step.id,
                   title: step.title,
@@ -760,6 +839,7 @@ export async function CohortView({
               canManage={canSchedule}
               canRegister={canRegister}
               choices={choices}
+              initialKind={addKind}
             />
           </Card>
         ) : null}
@@ -833,8 +913,8 @@ export async function CohortView({
               </ul>
             )}
             <p className="mt-3 text-sm">
-              <Link href={`/tracker/${cohortId}`} className="text-[var(--brand-primary)] hover:underline">
-                {t("life.deliveryTitle")} →
+              <Link href={`/cohorts/${cohortId}#tracker`} className="text-[var(--brand-primary)] hover:underline">
+                {t("track.title")} →
               </Link>
             </p>
           </Card>

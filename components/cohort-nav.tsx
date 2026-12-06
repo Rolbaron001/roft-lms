@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { pageT, requireSession } from "@/lib/request";
 import { ADMINISTER_STEPS, COHORT_STEPS, PLAN_STEPS, cohortJourney, type CohortStepKey } from "@/lib/cohort-journey";
+import { cohortLifecycleOnce } from "@/lib/cohort-lifecycle";
+import { stepsDone, TRACK_STEP } from "@/lib/cohort-lifecycle-shape";
 import { HintText, hintId } from "./hint";
 import { AttentionMascot } from "./tenant-illustration";
 
@@ -24,8 +26,18 @@ export type CohortPage = CohortStepKey | "overview" | "results" | "file";
 export async function CohortNav({ cohortId, current }: { cohortId: string; current: CohortPage }) {
   const t = await pageT();
   const session = await requireSession();
-  const journey = await cohortJourney(session, cohortId);
   const base = `/cohorts/${cohortId}`;
+  // Ticks and the next thing come from the cohort's tracker (D105), so the bar,
+  // the tracker and the cohorts list always agree (Roland, 6 December 2026).
+  // The older reading stands in only if the tracker cannot be read.
+  const life = await cohortLifecycleOnce(session, cohortId).catch(() => null);
+  const journey = life
+    ? {
+        done: stepsDone(life.track),
+        running: Boolean(life.cohort.activatedAt) && !life.facts.archived && !life.facts.cancelled,
+      }
+    : await cohortJourney(session, cohortId);
+  const point = life?.nextPoint ?? null;
   const canArchive = session.permissions.includes("records:manage");
   const guided = session.guidance !== false;
 
@@ -43,8 +55,8 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
     { key: "results", href: `${base}/results` },
     { key: "file", href: `${base}/file` },
   ];
-  const next = journey.next;
-  const nextHref = next ? href[next] : null;
+  const next: CohortStepKey | null = life ? (point ? TRACK_STEP[point.key] : null) : (journey as Awaited<ReturnType<typeof cohortJourney>>).next;
+  const nextHref = point ? point.href : next ? href[next] : null;
 
   return (
     <nav aria-label={t("cohortNav.label")} className="mb-6 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
@@ -116,7 +128,19 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
       </div>
 
       {/* The one next thing, with the mascot, and its button (D74, D77). */}
-      {guided && next ? (
+      {guided && point ? (
+        // The tracker's next point, in words, with the button straight to where it is done.
+        <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-3">
+          <AttentionMascot height={44} />
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="font-semibold">{t("cohortNav.next")}</span> {t(`track.why.${point.key}` as Parameters<typeof t>[0])}
+            {point.state === "overdue" ? <span className="ml-2 text-xs font-semibold text-[var(--danger)]">{t("track.overdue")}</span> : null}
+          </p>
+          <Link href={point.href} className="rounded-md px-3 py-1.5 text-sm font-medium text-white" style={{ background: "var(--brand-primary)" }}>
+            {t(`track.do.${point.key}` as Parameters<typeof t>[0])} →
+          </Link>
+        </div>
+      ) : guided && !life && next ? (
         <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-3">
           <AttentionMascot height={44} />
           <p className="min-w-0 flex-1 text-sm">

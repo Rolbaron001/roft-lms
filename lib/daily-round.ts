@@ -106,8 +106,8 @@ const ADMIN: { key: AdminDashboard["urgent"][number]["key"] | "setup"; title: Me
   { key: "leisa", title: "round.admin.leisa", home: "/statutory/notify" },
   { key: "setup", title: "round.admin.setup", home: "/cohorts" },
   { key: "registers", title: "round.admin.registers", home: "/cohorts" },
-  { key: "toAssess", title: "round.admin.toAssess", home: "/tracker" },
-  { key: "toModerate", title: "round.admin.toModerate", home: "/tracker" },
+  { key: "toAssess", title: "round.admin.toAssess", home: "/cohorts" },
+  { key: "toModerate", title: "round.admin.toModerate", home: "/cohorts" },
   { key: "logbooks", title: "round.admin.logbooks", home: "/workplace" },
 ];
 

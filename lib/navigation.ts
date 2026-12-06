@@ -148,7 +148,8 @@ export const NAV: NavSection[] = [
       { href: "/cohorts", label: "Cohorts", term: "cohort", permission: "enrolment:read_all" },
       // A finance record, not a step of the cohort (Heidi, 4 December 2026).
       { href: "/payments", label: "Payments", permission: "enrolment:read_all" },
-      { href: "/tracker", label: "Tracker", permission: "enrolment:read_all" },
+      // No "Tracker" entry: each cohort's tracker is on its own overview, and
+      // the cohorts list carries stage and next step (Roland, 6 December 2026, D105).
       // Reached by learners, coaches and staff alike, so it is gated on any
       // one of the three permissions rather than a single role's.
       {

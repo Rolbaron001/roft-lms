@@ -174,9 +174,10 @@ export default async function PeoplePage({
                     ) : person.missingForStatutory.length === 0 ? (
                       <span className="text-[var(--success)]">{t("people.complete")}</span>
                     ) : (
-                      <span className="text-[var(--brand-accent)]">
-                        {t("people.missing", { fields: person.missingForStatutory.join(", ") })}
-                      </span>
+                      // Straight to where the details are filled in (D102).
+                      <Link href={`/people/${person.id}#details`} className="text-[var(--brand-accent)] underline-offset-2 hover:underline">
+                        {t("people.missing", { fields: person.missingForStatutory.join(", ") })} →
+                      </Link>
                     )}
                   </td>
                   <td className="py-2.5">

@@ -44,7 +44,7 @@ export default async function AiImportPage() {
 
       {!extension.registered ? (
         <Card title={t("imports.noExtension")} description={t("imports.noExtensionNote")}>
-          <Link href="/settings" className="text-sm underline">
+          <Link href="/settings#extension" className="text-sm underline">
             {t("imports.switchOn")}
           </Link>
         </Card>
