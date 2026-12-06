@@ -30,6 +30,7 @@ import {
   inductionOf,
   mockOf,
   nextPoint,
+  stepsToNext,
   outcomeOf,
   stageOf,
   standingOf,
@@ -160,6 +161,8 @@ export type CohortLifecycle = {
   track: TrackPoint[];
   /** The one next thing, the same on the tracker, the step bar and the cohorts list. */
   nextPoint: TrackPoint | null;
+  /** Everything open up to and including the next point, in the order it is done (6 December 2026). */
+  nextSteps: TrackPoint[];
 };
 
 /** The LEISA's deadline for a cohort's learners, where the reader may see it. */
@@ -519,9 +522,11 @@ function assemble(
     point("archive", facts.archived, `/cohorts/${id}/archive`),
   ];
 
+  const upNext = nextPoint(track, { eisaOpen: eisa.due || eisa.sat, ended });
   return {
     track,
-    nextPoint: nextPoint(track, { eisaOpen: eisa.due || eisa.sat, ended }),
+    nextPoint: upNext,
+    nextSteps: stepsToNext(track, upNext),
     cohort: {
       id: row.id,
       name: row.name,

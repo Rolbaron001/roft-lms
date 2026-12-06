@@ -12,6 +12,7 @@ import {
   stageOf,
   standingOf,
   stepsDone,
+  stepsToNext,
   TRACK_STEP,
   type StageFacts,
 } from "@/lib/cohort-lifecycle-shape";
@@ -206,5 +207,21 @@ describe("one next thing for the tracker, the step bar and the cohorts list (6 D
     expect(stepsDone(track({ archive: "done" })).eisa).toBe(true);
     // The payment is no step of the bar.
     expect(TRACK_STEP.payment).toBeNull();
+  });
+
+  it("lists what is open up to the next point, in order, as numbered steps (6 December 2026)", () => {
+    // Roland's Intake 2: activation overdue, with no payment and no learners.
+    const points = track({ payment: "todo", learners: "todo", leisaData: "todo", calendar: "done", sessions: "todo", inductionDated: "todo", activate: "overdue", inductionHeld: "todo", learning: "todo" });
+    const next = nextPoint(points, running);
+    expect(next?.key).toBe("activate");
+    expect(stepsToNext(points, next).map((one) => one.key)).toEqual(["payment", "learners", "leisaData", "sessions", "inductionDated", "activate"]);
+  });
+
+  it("is one step when nothing before the next is open, and leaves out the learning unless it is next", () => {
+    const ready = track({ payment: "done", activate: "todo", learning: "todo" });
+    expect(stepsToNext(ready, nextPoint(ready, running)).map((one) => one.key)).toEqual(["activate"]);
+    const late = track({ payment: "done", learning: "todo", entries: "overdue" });
+    expect(stepsToNext(late, nextPoint(late, running)).map((one) => one.key)).toEqual(["entries"]);
+    expect(stepsToNext(late, null)).toEqual([]);
   });
 });

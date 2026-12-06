@@ -277,6 +277,22 @@ export function nextPoint<P extends PointLike>(track: P[], when: { eisaOpen: boo
 }
 
 /**
+ * What has to be done to get past the next point, in the order it is done
+ * (Roland, 6 December 2026: "make whatever needs to be done clear, if there is
+ * more than one thing put them in numbered steps"). Every point still open up
+ * to and including the next one, so "Activate the cohort, overdue" on a cohort
+ * with no payment and no learners reads 1. record the payment, 2. add the
+ * learners ... and then activate. The learning while it runs is a state, not a
+ * step, so it is listed only when it is itself the next thing.
+ */
+export function stepsToNext<P extends PointLike>(track: P[], next: P | null): P[] {
+  if (!next) return [];
+  const until = track.findIndex((one) => one.key === next.key);
+  if (until < 0) return [next];
+  return track.slice(0, until + 1).filter((one) => one.state !== "done" && (one.key !== "learning" || one.key === next.key));
+}
+
+/**
  * The cohort's four tabs, as section 4.2 of the lifecycle specification lays
  * out the single-cohort workspace (Roland, 6 December 2026: "Just do the 4.2
  * spreadsheet version"). Each tab is a sheet made of the cohort's existing

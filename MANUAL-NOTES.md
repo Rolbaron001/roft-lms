@@ -1530,8 +1530,10 @@ each of these out from its records; a person records only what it cannot know.
     activation; Facilitation documents (the cohort file).
   - **Delivery & assessment:** Today; Assessment matrix & attendance.
   - **EISA readiness & closeout:** EISA; Monitoring visit; Archive.
-- Above the tabs, one line says the **next thing to do**, with a button to it;
-  the cohorts list shows the same one. Each tab shows how many of its points
+- Above the tabs, one line says the **next thing to do**, with a button to it.
+  When more than one thing is open before it, they are listed as **numbered
+  steps in the order they are done**, each with a link to where it is done;
+  step 1 has the button. The cohorts list shows step 1. Each tab shows how many of its points
   are done ("3/5"), a tick when all are, and a red mark when one is overdue.
   The points: payment received; learners enrolled; LEISA details complete and
   submitted (qualifications only); learning plan dated; sessions on the

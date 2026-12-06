@@ -1465,6 +1465,7 @@ export const staff = {
   "cohortView.runningNow": "Cohorts running now",
   "cohortView.runningNowIntro": "Select one to open its day-to-day work.",
   "cohortNav.next": "Next:",
+  "cohortNav.stepsHead": "To do next, in this order ({count} steps):",
   "cohortNav.goThere": "Go to this step →",
   // Job sheet D74: each step its own page, with a hint on hover and a button
   // to the one next thing.

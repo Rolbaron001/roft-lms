@@ -25,6 +25,7 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
   const base = `/cohorts/${cohortId}`;
   const life = await cohortLifecycleOnce(session, cohortId).catch(() => null);
   const point = life?.nextPoint ?? null;
+  const steps = life?.nextSteps ?? [];
   const progress = life ? tabProgress(life.track) : null;
   const guided = session.guidance !== false;
   const canArchive = session.permissions.includes("records:manage");
@@ -47,7 +48,44 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
   return (
     <nav aria-label={t("cohortNav.label")} className="mb-6">
       {/* The one next thing, the same as the cohorts list names (D105). */}
-      {guided && point ? (
+      {/* More than one thing to do: numbered, in the order they are done, each with its link (Roland, 6 December 2026). */}
+      {guided && steps.length > 1 ? (
+        <div className="mb-3 flex gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+          <AttentionMascot height={36} />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold">{t("cohortNav.stepsHead", { count: steps.length })}</p>
+            <ol className="mt-1.5 space-y-1.5">
+              {steps.map((one, index) => (
+                <li key={one.key} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span
+                    aria-hidden
+                    className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
+                      index === 0 ? "bg-[var(--brand-primary)] text-white" : "border border-[var(--border)]"
+                    }`}
+                  >
+                    {index + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    {t(`track.why.${one.key}` as Parameters<typeof t>[0])}
+                    {one.state === "overdue" ? <span className="ml-2 text-xs font-semibold text-[var(--danger)]">{t("track.overdue")}</span> : null}
+                  </span>
+                  <Link
+                    href={one.href}
+                    className={
+                      index === 0
+                        ? "rounded-md px-3 py-1 text-sm font-medium text-white"
+                        : "text-sm font-medium text-[var(--brand-primary)] hover:underline"
+                    }
+                    style={index === 0 ? { background: "var(--brand-primary)" } : undefined}
+                  >
+                    {t(`track.do.${one.key}` as Parameters<typeof t>[0])} →
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      ) : guided && point ? (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2">
           <AttentionMascot height={36} />
           <p className="min-w-0 flex-1 text-sm">
@@ -61,7 +99,8 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
       ) : null}
 
       {/* The four tabs, each with how far it has got. */}
-      <ol className="flex flex-wrap gap-1 border-b border-[var(--border)]" role="list">
+      {/* Each tab a box of its own, the open one joined to its sheets below (Roland, 6 December: "make the tabs a bit more apparent"). */}
+      <ol className="grid grid-cols-2 gap-1.5 border-b-2 border-[var(--brand-primary)] md:grid-cols-4" role="list">
         {COHORT_TABS.map((tab, index) => {
           const here = tab.key === open;
           const state = progress?.[tab.key];
@@ -72,10 +111,10 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
               <Link
                 href={first}
                 aria-current={here ? "page" : undefined}
-                className={`-mb-px flex items-center gap-2 rounded-t-md border px-3 py-2 text-sm ${
+                className={`flex h-full items-center gap-2 rounded-t-lg border-2 border-b-0 px-3 py-2.5 text-sm leading-tight ${
                   here
-                    ? "border-[var(--border)] border-b-[var(--surface)] bg-[var(--surface)] font-semibold"
-                    : "border-transparent text-[var(--muted)] hover:text-[var(--foreground)]"
+                    ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] font-semibold text-white"
+                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--brand-primary)]/50 hover:bg-[var(--brand-primary)]/5"
                 }`}
               >
                 <span
@@ -84,15 +123,19 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
                     done
                       ? "bg-[var(--success)] text-white"
                       : state && state.overdue > 0
-                        ? "border-2 border-[var(--danger)] text-[var(--danger)]"
-                        : "border border-[var(--border)]"
+                        ? here
+                          ? "bg-white text-[var(--danger)]"
+                          : "border-2 border-[var(--danger)] text-[var(--danger)]"
+                        : here
+                          ? "border border-white/80 text-white"
+                          : "border border-[var(--border)]"
                   }`}
                 >
                   {done ? "✓" : state && state.overdue > 0 ? "!" : index + 1}
                 </span>
                 <span>{t(`cohortTab.${tab.key}`)}</span>
                 {state && state.total > 0 && !done ? (
-                  <span className="text-xs font-normal tabular-nums text-[var(--muted)]">
+                  <span className={`text-xs font-normal tabular-nums ${here ? "text-white/80" : "text-[var(--muted)]"}`}>
                     {state.done}/{state.total}
                   </span>
                 ) : null}
@@ -103,7 +146,7 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
       </ol>
 
       {/* The open tab's sheets. */}
-      <p className="flex flex-wrap gap-x-1 gap-y-1 rounded-b-lg border border-t-0 border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-sm">
+      <p className="flex flex-wrap gap-x-1 gap-y-1 rounded-b-lg border-2 border-t-0 border-[var(--brand-primary)] bg-[var(--surface)] px-2 py-1.5 text-sm">
         {COHORT_TABS.find((tab) => tab.key === open)!.sheets.map((sheet) => {
           const href = sheetHref[sheet];
           if (!href) return null;

@@ -155,8 +155,8 @@ export default async function CohortsPage({ searchParams }: { searchParams: Prom
                       {life?.cohort.clientName ? ` · ${life.cohort.clientName}` : ""}
                     </span>
                     {life ? (() => {
-                      // The same next step as the cohort's own tracker, so the two never disagree.
-                      const next = life.nextPoint;
+                      // Step 1 of what the cohort's own page lists, so the two never disagree.
+                      const next = life.nextSteps[0] ?? life.nextPoint;
                       const overdue = life.track.filter((one) => one.state === "overdue").length;
                       return next ? (
                         <span className="mt-1 block text-xs">
