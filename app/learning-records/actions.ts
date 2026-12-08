@@ -79,7 +79,7 @@ export async function removeStoreAction(): Promise<StoreState> {
     return said({ error: storeProblem(error) });
   }
   revalidatePath("/learning-records");
-  return said({ notice: "Disconnected, and its key forgotten." });
+  return said({ notice: "Disconnected and its key forgotten." });
 }
 
 export async function importStatementsAction(

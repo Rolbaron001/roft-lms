@@ -676,13 +676,13 @@ async function warnAboutLibraryDuplicates(
 
   if (alreadyHeld.length > 0) {
     warnings.push(
-      `${alreadyHeld.length} of these documents ${alreadyHeld.length === 1 ? "is" : "are"} already in the library, byte for byte, so ${alreadyHeld.length === 1 ? "it" : "they"} will not be filed again: ${alreadyHeld.slice(0, 6).join(", ")}${alreadyHeld.length > 6 ? `, and ${alreadyHeld.length - 6} more` : ""}.`,
+      `${alreadyHeld.length} of these documents ${alreadyHeld.length === 1 ? "is" : "are"} already in the library, byte for byte, so ${alreadyHeld.length === 1 ? "it" : "they"} will not be filed again: ${alreadyHeld.slice(0, 6).join(", ")}${alreadyHeld.length > 6 ? ` and ${alreadyHeld.length - 6} more` : ""}.`,
     );
   }
 
   if (willReplace.length > 0) {
     warnings.push(
-      `${willReplace.length} ${willReplace.length === 1 ? "document has" : "documents have"} changed since the version the library holds and will become the current one, with the version held kept as superseded: ${willReplace.slice(0, 6).join(", ")}${willReplace.length > 6 ? `, and ${willReplace.length - 6} more` : ""}.`,
+      `${willReplace.length} ${willReplace.length === 1 ? "document has" : "documents have"} changed since the version the library holds and will become the current one, with the version held kept as superseded: ${willReplace.slice(0, 6).join(", ")}${willReplace.length > 6 ? ` and ${willReplace.length - 6} more` : ""}.`,
     );
   }
 }
@@ -770,7 +770,7 @@ function documentsFor(
   const unrecognised = documents.filter((row) => row.kind === "other").length;
   if (unrecognised > 0) {
     warnings.push(
-      `${unrecognised} ${unrecognised === 1 ? "document was" : "documents were"} not recognised by name and will be filed as "other". They are listed below with the reasoning, and can be re-filed afterwards.`,
+      `${unrecognised} ${unrecognised === 1 ? "document was" : "documents were"} not recognised by name and will be filed as "other". They are listed below with the reasoning and can be re-filed afterwards.`,
     );
   }
 

@@ -1292,8 +1292,8 @@ export async function verificationOf(
               key: `paper:${paperId}`,
               where: `${unit.code}, "${assessment.title}"${guideId ? " and its assessor guide" : ""}`,
               fix: guideId
-                ? "Add what is missing to the assessor guide, upload the corrected guide on the Programme map or the documents page, and select Build again. A single answer can also be entered on the paper (the link)."
-                : "This paper has no assessor guide. Add its guide to the programme's documents, or choose it on the Programme map, and select Build again.",
+                ? "Add what is missing to the assessor guide, upload the corrected guide on the Programme map or the documents page and select Build again. A single answer can also be entered on the paper (the link)."
+                : "This paper has no assessor guide. Add its guide to the programme's documents or choose it on the Programme map, then select Build again.",
               acceptable: false,
               marks: mismatched && mismatched.sections.length > 0 && mismatched.documentId ? { paperId, sections: mismatched.sections } : undefined,
             });
@@ -1310,7 +1310,7 @@ export async function verificationOf(
         href: `/capture/${job.id}`,
         key: `capture:${job.sha256}`,
         where: job.filename,
-        fix: "Open it (the link), answer what it asks, and commit it.",
+        fix: "Open it (the link), answer what it asks and commit it.",
         acceptable: false,
       });
     }

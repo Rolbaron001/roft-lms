@@ -50,7 +50,7 @@ export const staff = {
   "assessing.empty": "Nothing is waiting. Submissions appear here when learners hand them in.",
   "assessing.back": "← Waiting to be assessed",
   "assessing.onScreen":
-    "This was answered on screen. {link}: the answers, marking guidance and matrix are shown together, and the criteria are proposed once it is marked.",
+    "This was answered on screen. {link}: the answers, marking guidance and matrix are shown together and the criteria are proposed once it is marked.",
   "assessing.markIt": "Mark it question by question",
   "assessing.ownWork": "This is your own submission. Another assessor must assess it.",
   "assessing.answered": "What the learner answered",
@@ -105,18 +105,18 @@ export const staff = {
   "marking.marks": "Marks",
   "marking.overrides": "(overrides the matrix)",
   "marking.told": "What the learner is told",
-  "marking.toldHint": "What was strong, and what was missing.",
+  "marking.toldHint": "What was strong and what was missing.",
   "marking.saveMark": "Save this mark",
   "marking.return": "Return this workbook",
   "marking.returnIntro":
     "Feedback only. Tell the learner what to revise before the summative. No competence is recorded.",
-  "marking.returnHint": "What was sound, and what to revise before the summative.",
+  "marking.returnHint": "What was sound and what to revise before the summative.",
   "marking.concern": "Criteria the weak answers cluster around",
   "marking.returning": "Returning…",
   "marking.returnButton": "Return to the learner",
   "marking.markEveryFirst": "Mark every question first.",
   "marking.sectionComment": "Your comment on {section}",
-  "marking.sectionHint": "What went well here, and what to do differently next time.",
+  "marking.sectionHint": "What went well here and what to do differently next time.",
   "marking.updateComment": "Update comment",
   "marking.saveComment": "Save comment",
   "marking.learnerSees": "The learner sees this with their feedback.",
@@ -163,7 +163,7 @@ export const staff = {
   "sample.back": "Waiting for moderation",
   "sample.title": "All assessed decisions",
   "sample.intro":
-    "Every assessor's decision on the programmes you moderate, latest first. Narrow it by cohort, qualification or assessor, tick the ones to moderate, and add them to the sample. They join your moderation queue.",
+    "Every assessor's decision on the programmes you moderate, latest first. Narrow it by cohort, qualification or assessor, tick the ones to moderate and add them to the sample. They join your moderation queue.",
   "sample.cohort": "Cohort",
   "sample.qualification": "Qualification",
   "sample.assessor": "Assessor",
@@ -209,7 +209,7 @@ export const staff = {
   "modReport.save": "Save the draft",
   "modReport.signTitle": "Sign off",
   "modReport.signIntro":
-    "Signing records your name, registration number and the time, fixes the report, and locks every moderated decision it covers: no further decision or moderation on them. It cannot be undone.",
+    "Signing records your name, registration number and the time, fixes the report and locks every moderated decision it covers: no further decision or moderation on them. It cannot be undone.",
   "modReport.registration": "Your registration number as moderator",
   "modReport.sign": "Sign off this report…",
   "modReport.signConfirm": "Sign off and lock",
@@ -244,7 +244,7 @@ export const staff = {
   "pack.settings": "{provider} · {accreditation} · pass mark {pass}% · moderation rate {rate}%",
   "pack.counts": "{submissions} submissions · {decided} decided · {moderated} moderated · {sampled} sampled here",
   "pack.instrument": "The instrument",
-  "pack.instrumentIntro": "The paper as it was set, and the guidance it was marked against.",
+  "pack.instrumentIntro": "The paper as it was set and the guidance it was marked against.",
   "pack.paper": "Paper {code}",
   "pack.section": "{title}: {marks} marks, {questions} questions",
   "pack.marks": "{marks} marks",
@@ -286,7 +286,7 @@ export const staff = {
   "held.furtherLearning": "Further learning before any further attempt",
   "held.withdrawn": "Withdrawn from the programme",
   "held.why": "Why",
-  "held.whyHint": "What the review found, and why.",
+  "held.whyHint": "What the review found and why.",
   "held.consulted": "The employer was consulted",
   "held.who": "Who, at the employer",
   "held.nameAndRole": "Name and role",
@@ -390,7 +390,7 @@ export const staff = {
   "appeals.notesIntro":
     "Notes between the coordinator, assessor and moderator. The learner sees a note only if you tick The learner may read this.",
   "appeals.visible": " · visible to the learner",
-  "appeals.noteHint": "What was discussed, and with whom",
+  "appeals.noteHint": "What was discussed and with whom",
   "appeals.learnerMayRead": "The learner may read this",
   "appeals.addNote": "Add a note",
   "appeals.withdrawWhy": "Why it is being withdrawn",
@@ -402,7 +402,7 @@ export const staff = {
   // Recognition of prior learning, and credit transfer
   "rpl.title": "Recognition of prior learning",
   "rpl.intro":
-    "For learners who can already do part of the work. Each judgement is made against the module's criteria, recorded in full, and moderated by someone other than the person who made it before it counts.",
+    "For learners who can already do part of the work. Each judgement is made against the module's criteria, recorded in full and moderated by someone other than the person who made it before it counts.",
   "rpl.noneWaiting": "Nothing waiting for a moderator",
   "rpl.waiting": "{count} waiting for a moderator",
   "rpl.waitingIntro":
@@ -433,14 +433,14 @@ export const staff = {
   "rpl.mapping": "How the outcomes of what they hold cover this module's",
   "rpl.recordTransfer": "Record the transfer",
   "rpl.agree": "I agree with this judgement",
-  "rpl.checked": "What you checked, and what you concluded",
+  "rpl.checked": "What you checked and what you concluded",
   "rpl.grantedOn": "Granted on",
   "rpl.record": "Record",
 
   // FISA: the provider's own final paper for a skills programme
   "fisa.title": "Final integrated summative assessment",
   "fisa.intro":
-    "Your provider's own final assessment paper for a skills programme. You set and moderate it. It is moderated before anyone sits it, and cannot be used until it is signed off as fit for purpose.",
+    "Your provider's own final assessment paper for a skills programme. You set and moderate it. It is moderated before anyone sits it and cannot be used until it is signed off as fit for purpose.",
   "fisa.waiting": "{count} waiting for pre-moderation",
   "fisa.waitingIntro": "These cannot be sat until a moderator signs them off.",
   "fisa.papers": "Papers",
@@ -486,7 +486,7 @@ export const staff = {
   "fisa.nav.outcomes": "Outcomes",
   "fisa.nav.reports": "Reports",
   "fisa.nav.next": "Next step",
-  "fisa.outcomes": "Exit level outcomes, and where the paper assesses them",
+  "fisa.outcomes": "Exit level outcomes and where the paper assesses them",
   "fisa.outcomesIntro":
     "Section 2 of both reports: where the paper covers each outcome.",
   "fisa.noOutcomes":
@@ -553,7 +553,7 @@ export const staff = {
   // EISA: the external assessment calendar and registration
   "eisa.title": "External assessment",
   "eisa.intro":
-    "Sittings, their registration closing dates, and the cohorts still to be entered. Registration closes three months before the date given in the QCTO's EISA plan.",
+    "Sittings, their registration closing dates and the cohorts still to be entered. Registration closes three months before the date given in the QCTO's EISA plan.",
   "eisa.registerNow": "{count} to register now",
   "eisa.registerNowIntro":
     "Registration closes within ten working days and these cohorts have no registration date recorded.",
@@ -615,7 +615,7 @@ export const staff = {
   "ready.isEligible": "Eligible for the EISA",
   "ready.notEligible": "Not yet eligible for the EISA",
   "ready.achieved":
-    "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}.",
+    "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}.",
   "ready.canIssue": "A Statement of Results can be issued.",
   "ready.everyOne": "Every criterion is required. There is no pass mark.",
   "ready.yourStatement": "Your Statement of Results",
@@ -712,7 +712,7 @@ export const staff = {
 
   // People
   "people.title": "People",
-  "people.intro": "Everyone in {provider}, their roles, and whether their record has the details a statutory return needs.",
+  "people.intro": "Everyone in {provider}, their roles and whether their record has the details a statutory return needs.",
   "people.notEnrolledOne": "1 learner is not enrolled on anything.",
   "people.notEnrolledMany": "{count} learners are not enrolled on anything.",
   "people.notEnrolledWhy":
@@ -794,7 +794,7 @@ export const staff = {
   "person.roleNote.workplace_coach": "The employer's supervisor: sees only their own learners",
   "person.roleNote.tenant_viewer": "Sees everything an administrator sees and cannot change anything. Makes the person read-only, whatever other roles they hold.",
   "audit.title": "Audit trail",
-  "audit.intro": "Every change made on the platform: who made it, when, and what it was. Filter it, then download it for filing.",
+  "audit.intro": "Every change made on the platform: who made it, when and what it was. Filter it, then download it for filing.",
   "audit.action": "Action",
   "audit.actionHint": "e.g. decision, hold, roles",
   "audit.who": "Who",
@@ -860,7 +860,7 @@ export const staff = {
   "openToGuests.open": "Open it to guests",
   "openToGuests.close": "Close it to guests",
   "editor.accessEnds": "Access ends on",
-  "editor.accessEndsNote": "From the end of this day the person cannot sign in, and an open session stops working. Leave it empty for no end. A Guest's access always ends: given the role without a date, it ends 30 days later.",
+  "editor.accessEndsNote": "From the end of this day the person cannot sign in and an open session stops working. Leave it empty for no end. A Guest's access always ends: given the role without a date, it ends 30 days later.",
   "person.roleNote.quality_assurer": "Audits everything read-only, checks staff credentials and may place compliance holds",
   "person.roleNote.instructional_designer": "Builds qualifications, courses and assessments. Sees no learner's personal information or grades",
   "person.roleNote.guest": "A QCTO or QP verifier: previews the qualifications open to guests, sees no learner data. Give an access end date",
@@ -931,7 +931,7 @@ export const staff = {
   "coach.witness.anyModule": "Not for one module",
   "coach.witness.statement": "What the witness saw the learner do",
   "coach.readiness.intro": "How the learner applies their skills at work. Their facilitator and assessor receive this.",
-  "coach.signNote": "Signing records your name and the time. The learner, their facilitator and their assessor are told, and it cannot be changed afterwards.",
+  "coach.signNote": "Signing records your name and the time. The learner, their facilitator and their assessor are told and it cannot be changed afterwards.",
   "coach.sign": "Sign",
   "coach.message.intro": "Goes to the facilitators and assessors named on this learner's programme, by notification and email. A copy stays here. The learner does not see it unless you tick the box below.",
   "coach.message.share": "The learner should take note of this too: show it to them and tell them",  "coach.message.send": "Send",
@@ -954,7 +954,7 @@ export const staff = {
     "Allegations, the warnings live at the time, the hearing notice and the decisions, in date order.",
   "personPage.support": "Support",
   "personPage.supportIntro":
-    "What is being done for this learner, and by whom. The reason behind an accommodation is held separately and is restricted.",
+    "What is being done for this learner and by whom. The reason behind an accommodation is held separately and is restricted.",
   "personPage.missed": "Missed summative dates",
   "personPage.missedIntro":
     "Only one additional date may be set. If that date is also missed on medical grounds, the learner goes to an oral assessment with an observer from the employer.",
@@ -1168,12 +1168,12 @@ export const staff = {
   "conduct.recordSignature": "record the learner's signature",
   "conduct.hearingAt": "Hearing {when}, notice given {notice}.",
   "conduct.assistedBy": "Who assisted the learner",
-  "conduct.findingsHint": "What was found, and on what basis",
+  "conduct.findingsHint": "What was found and on what basis",
   "conduct.recordFindings": "Record the findings",
   "conduct.appealBy": "appeal by {date}",
   "conduct.given": "Given to the learner {when}.",
   "conduct.givenButton": "The learner has been given this in writing",
-  "conduct.termsHint": "The rule broken, the standard expected, and what happens if it recurs.",
+  "conduct.termsHint": "The rule broken, the standard expected and what happens if it recurs.",
   "conduct.issuing": "Issuing…",
   "conduct.issue": "Issue",
   "conduct.dateTime": "Date and time",
@@ -1182,7 +1182,7 @@ export const staff = {
   "conduct.allegationsHint": "The specific allegations put to the learner",
   "conduct.sanctionsHint": "Sanctions possible, including termination where it is",
   "conduct.rights":
-    "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses.",
+    "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them.",
   "conduct.notice":
     "At least {hours} hours from now. Shorter notice is refused.",
   "conduct.convening": "Convening…",
@@ -1210,7 +1210,7 @@ export const staff = {
   "cohorts.none":
     "A {cohort} is a group working through a published {course} together on one schedule. Create one against a {course}; every deadline is counted from its start date.",
   "cohorts.noneAssigned":
-    "You see the {cohorts} you are assigned to, and none is assigned to you yet. Your administrator names you on the {cohort}'s page.",
+    "You see only the {cohorts} assigned to you. None is assigned to you yet. Your administrator names you on the {cohort}'s page.",
   "cohorts.starts": "{course} · starts {date}",
   "cohorts.roster": "Add a cohort from a spreadsheet",
   "cohorts.rosterIntro":
@@ -1222,7 +1222,7 @@ export const staff = {
   "cohorts.name": "Name",
   "cohorts.walks": "What the cohort works through",
   "cohorts.wholeQualification": "A whole qualification, every study unit on one schedule",
-  "cohorts.walksNote": "Members are enrolled on every live study unit, and on each new study unit when it goes live.",
+  "cohorts.walksNote": "Members are enrolled on every live study unit and on each new study unit when it goes live.",
   "cohorts.release": "How material reaches them",
   "cohorts.releaseScheduled": "On the schedule: each item opens on its date, or when you release it.",
   "cohorts.releaseOpen": "Everything open: for learners who study independently. They still take the steps in order.",
@@ -1257,7 +1257,7 @@ export const staff = {
   "cohort.stuckAt": "Held up at {step}",
   "cohort.progress": "Where the cohort has got to",
   "cohort.progressIntro":
-    "How many learners have opened and finished each step, and the median days taken by those who finished.",
+    "How many learners have opened and finished each step and the median days taken by those who finished.",
   "cohort.step": "Step",
   "cohort.opened": "Opened",
   "cohort.finished": "Finished",
@@ -1268,7 +1268,7 @@ export const staff = {
   "cohort.stalledMany": "{count} steps have learners still working on them: {steps}.",
   "cohort.rollout": "Class sessions",
   "cohort.rolloutIntro":
-    "The dated sessions this cohort meets for, and the register taken at each.",
+    "The dated sessions this cohort meets for and the register taken at each.",
   "cohort.attendance": "Attendance",
   "cohort.attendanceIntro":
     "Overall: against the whole programme. To date: against the sessions held so far.",
@@ -1377,7 +1377,7 @@ export const staff = {
   "planner.legendOpens": "Opens",
   "planner.legendDue": "Due",
   "planner.legendSummative": "Summative",
-  "planner.empty": "Nothing is planned yet. Plan it for me drafts a plan from the qualification: one workbook a week, each handed in the following week, and the summative after the last. Select any item to change it.",
+  "planner.empty": "Nothing is planned yet. Plan it for me drafts a plan from the qualification: one workbook a week, each handed in the following week, with the summative after the last. Select any item to change it.",
   "planner.unitNotPlanned": "Nothing planned for this study unit yet.",
   "planner.releasedByHand": "{item} released by hand on {date}",
   "planner.lecture": "Lecture",
@@ -1411,8 +1411,8 @@ export const staff = {
   "planner.closesOn": "Closes on",
   "planner.save": "Save",
   "planner.close": "Close",
-  "planner.guideWeeks.1": "Each band is a study unit, and each row a teaching week with its class session.",
-  "planner.guideWeeks.2": "Green items open that week, amber items are due that week, and plum marks the summative sitting.",
+  "planner.guideWeeks.1": "Each band is a study unit and each row a teaching week with its class session.",
+  "planner.guideWeeks.2": "Green items open that week, amber items are due that week and plum marks the summative sitting.",
   "planner.guideWeeks.3": "Select an item to change its dates or to release it now. It moves to its new week straight away.",
   "planner.guideWeeks.4": "Plan it for me drafts every date from the qualification. Running it again replaces the dates and keeps anything released by hand.",
   "planner.guideSee.1": "Choose a day, or move a week at a time, to see what a learner can open on that day.",
@@ -1470,9 +1470,9 @@ export const staff = {
   // Job sheet D74: each step its own page, with a hint on hover and a button
   // to the one next thing.
   "cohortNav.hint.learners": "Add the learners: one at a time, from a class spreadsheet, or from the QCTO's LEISA. The LEISA is kept in full for each learner.",
-  "cohortNav.hint.plan": "The cohort's calendar: classes, and when each item opens and is due. Select a day to add to it.",
+  "cohortNav.hint.plan": "The cohort's calendar: classes and when each item opens and is due. Select a day to add to it.",
   "cohortNav.hint.sessions": "Lectures and supervised sittings, with their dates and times.",
-  "cohortNav.hint.induction": "The induction on the calendar, and the welcome that gives each learner access.",
+  "cohortNav.hint.induction": "The induction on the calendar and the welcome that gives each learner access.",
   "cohortNav.hint.run": "Under way from the start date until the archive: release work, help learners at risk, post announcements and class notes.",
   "cohortNav.hint.eisa": "The external assessment: its dates, registering the learners who are ready from 90 days before, the mock and readiness.",
   "cohortNav.hint.archive": "Keep the cohort's evidence once its learners have their results.",
@@ -1540,7 +1540,7 @@ export const staff = {
   "cohortNav.nextText.sessions": "add the class sessions: lectures and supervised sittings, with their dates and times. Reading a roll-out spreadsheet adds them for you.",
   "cohortNav.nextText.induction": "put the induction on the calendar and send each learner the welcome, which gives them access.",
   "cohortNav.nextText.run": "the delivery is planned. From the start date, release work as it falls due and help any learner at risk.",
-  "cohortNav.nextText.eisa": "the EISA is within 90 days. Register the learners who are ready, and hold the mock.",
+  "cohortNav.nextText.eisa": "the EISA is within 90 days. Register the learners who are ready and hold the mock.",
   "cohortNav.nextText.archive": "archive the cohort's evidence once its learners have their results.",
   "cohortNav.section.learners": "Learners",
   "cohortNav.section.dates": "Dates",
@@ -1591,7 +1591,7 @@ export const staff = {
   "plan.resources": "Resources",
   "plan.resourcesHint": "Slides, handouts, videos, the venue or meeting software.",
   "plan.proceedings": "Proceedings",
-  "plan.proceedingsHint": "What was covered, what learners raised, and anything to follow up.",
+  "plan.proceedingsHint": "What was covered, what learners raised and anything to follow up.",
   "plan.save": "Save the plan",
   "plan.open": "Open the plan to print or save as PDF",
   "plan.heading": "Facilitation plan",
@@ -1633,7 +1633,7 @@ export const staff = {
   "rd.f.weekIntro": "Each opens the session: the meeting link, the register and the workbooks it hands out.",
   "rd.f.weekNone": "No sessions in the next seven days.",
   "rd.f.cohorts": "Your cohorts",
-  "rd.f.cohortsIntro": "How far through each is, and attendance so far.",
+  "rd.f.cohortsIntro": "How far through each is and attendance so far.",
   "rd.f.cohortsNone": "You are not named on a cohort. An administrator names you as a cohort's facilitator, or on its programme.",
   "rd.f.waiting": "Workbooks waiting for feedback",
   "rd.f.waitingIntro": "Oldest first. Each opens the workbook for marking.",
@@ -1663,7 +1663,7 @@ export const staff = {
   "rd.a.referredIntro": "The moderator's comments are on each decision.",
   "rd.a.referredNone": "Nothing has been referred back.",
   "rd.a.oralsTitle": "Reassessments",
-  "rd.a.oralsIntro": "Learners held after a summative, and oral assessments the provider has authorised.",
+  "rd.a.oralsIntro": "Learners held after a summative and oral assessments the provider has authorised.",
   "rd.a.oralsNone": "No one is waiting for a reassessment.",
   "rd.a.authorised": "Oral assessment authorised",
   "rd.a.held": "Waiting for the provider's decision",
@@ -1715,7 +1715,7 @@ export const staff = {
   "rd.c.signIntro": "Read each entry, then sign it or send it back with a comment. Your signature records the logbook as it stands.",
   "rd.c.signNone": "No logbook is waiting for you.",
   "rd.c.learners": "The learners you supervise",
-  "rd.c.learnersIntro": "Each logbook, and how far it has got.",
+  "rd.c.learnersIntro": "Each logbook and how far it has got.",
   "rd.c.learnersNone": "No learner is placed with you yet.",
   "rd.c.signed": "Signed recently",
   "rd.c.signedNone": "Nothing signed yet.",
@@ -1729,7 +1729,7 @@ export const staff = {
   "rd.lm.single": "Capabilities resting on one person",
   "rd.lm.openCoverage": "Open the coverage",
   "rd.lm.team": "Your team's progress",
-  "rd.lm.teamIntro": "Each person's courses, and how many are finished.",
+  "rd.lm.teamIntro": "Each person's courses and how many are finished.",
   "rd.lm.teamNone": "No one reports to you on the platform yet.",
   "rd.lm.counts": "{completed} of {total} finished",
   "rd.lm.overdueCount": "Overdue: {count}",
@@ -1785,7 +1785,7 @@ export const staff = {
   "rd.v.readinessMany": "Cohorts' external assessment readiness",
   "rd.v.openReadiness": "Open the readiness",
   "rd.v.records": "Library",
-  "rd.v.recordsNote": "The provider's policies and documents, and the QCTO's own",
+  "rd.v.recordsNote": "The provider's policies and documents and the QCTO's own",
   "rd.v.files": "Cohort files",
   "rd.v.filesIntro": "Registers, evidence, assessor reports and decisions, arranged as the provider files them.",
   "rd.v.filesNone": "No cohort is open to you.",
@@ -1906,7 +1906,7 @@ export const staff = {
   "dash.buildingReady": "Nothing holds it back.",
   "dash.buildingCheck": "{count} to check.",
   "dash.others": "Waiting on other people",
-  "dash.othersIntro": "Work with other people, and whom to ask.",
+  "dash.othersIntro": "Work with other people and whom to ask.",
   "dash.others.assess": "Submissions to assess: {count}",
   "dash.others.moderate": "Decisions to moderate: {count}",
   "dash.others.coaches": "Logbooks to sign: {count}",
@@ -1944,7 +1944,7 @@ export const staff = {
   "cohortFile.link": "Cohort file",
   "cohortFile.linkIntro": "Everything filed for this cohort, in your cohort folder's structure. Download it as one zip.",
   "cohortFile.title": "Cohort file: {cohort}",
-  "cohortFile.intro": "Everything filed for this cohort, in the folders of a cohort folder on a shared drive. Enrolment documents, evidence and registers are kept with each learner, submission and session, and shown here. File any other documents below.",
+  "cohortFile.intro": "Everything filed for this cohort, in the folders of a cohort folder on a shared drive. Enrolment documents, evidence and registers are kept with each learner, submission and session and shown here. File any other documents below.",
   "cohortFile.download": "Download the cohort file",
   "cohortFile.downloadNote": "A zip in these folders. Uploaded files are included; work answered on screen stays on the platform.",
   "cohortFile.empty": "Nothing here yet.",
@@ -1966,14 +1966,14 @@ export const staff = {
   "cohortFile.about.qualificationDocs": "The qualification document, curriculum document and assessment specification, from the qualification.",
   "cohortFile.about.learningMaterial": "The theory guides for the study units this cohort works through.",
   "cohortFile.about.leisa": "The LEISA submissions drafted for this cohort, from its LEISA section.",
-  "cohortFile.about.induction": "The induction session, its register, and the induction pack.",
+  "cohortFile.about.induction": "The induction session, its register and the induction pack.",
   "cohortFile.about.learnerDocs": "Each learner's enrolment documents: certified ID, highest qualification, CV, signed code of conduct, workplace agreement and correspondence.",
-  "cohortFile.about.attendance": "The register of every session held, and any attendance exports from the meeting software.",
+  "cohortFile.about.attendance": "The register of every session held and any attendance exports from the meeting software.",
   "cohortFile.about.facilitationPlans": "One plan per lecture: the programme, date, modules covered, agenda, apologies, attendance, resources and proceedings.",
   "cohortFile.about.learnerEvidence": "The work each learner has handed in, by study unit.",
   "cohortFile.about.assessorReports": "One report per study unit, produced from the record: results per learner, attendance and comments per competency.",
-  "cohortFile.about.programmeFeedback": "Feedback from the cohort, and any feedback forms filed.",
-  "cohortFile.about.wem": "Each learner's work experience logbooks, and the workplace induction.",
+  "cohortFile.about.programmeFeedback": "Feedback from the cohort and any feedback forms filed.",
+  "cohortFile.about.wem": "Each learner's work experience logbooks and the workplace induction.",
   "cohortFile.about.monitoring": "Monitoring visit reports and correspondence with the QCTO about this cohort.",
   "cohortFile.note.register": "register {marked} of {expected}",
   "cohortFile.note.documents": "{count} documents",
@@ -2016,8 +2016,8 @@ export const staff = {
   "leisa.title": "LEISA: the QCTO's enrolment workbook",
   "leisaRecord.title": "LEISA as submitted",
   "leisaRecord.intro": "Every column of the LEISA read in for this learner, as it was submitted. The QCTO's monitors check it against the learner's record.",
-  "leisaRecord.phase1": "Enrolment (A to AJ, and AQ)",
-  "leisaRecord.phase2": "Readiness for the EISA (AK to AP, and AQ)",
+  "leisaRecord.phase1": "Enrolment (A to AJ and AQ)",
+  "leisaRecord.phase2": "Readiness for the EISA (AK to AP and AQ)",
   "leisaRecord.qualification": "Qualification {id}",
   "leisaRecord.from": "From {file}, read on {date}.",
   "leisaRecord.empty": "Empty",
@@ -2044,7 +2044,7 @@ export const staff = {
   "cohortNav.section.classNotes": "Class notes",
   "cohortNav.section.announcements": "Announcements",
   "announce.title": "Announcements",
-  "announce.intro": "A message to every learner in this cohort. It reaches them as a notification, and by email when you tick the box. Every announcement stays here.",
+  "announce.intro": "A message to every learner in this cohort. It reaches them as a notification and by email when you tick the box. Every announcement stays here.",
   "announce.subject": "Subject",
   "announce.body": "Announcement",
   "announce.email": "Send it by email as well",
@@ -2055,7 +2055,7 @@ export const staff = {
   "cohortNav.section.wem": "Work experience",
   "wem.title": "Work experience",
   "wem.intro": "Each learner against each workplace module, read from the logbooks: progress and hours recorded.",
-  "wem.guide.1": "A logbook starts when the learner opens it under Workplace, and moves on as the coach signs it and an assessor accepts it.",
+  "wem.guide.1": "A logbook starts when the learner opens it under Workplace and moves on as the coach signs it and an assessor accepts it.",
   "wem.guide.2": "Hours are the learner's own record. The module's notional hours are shown under its code.",
   "wem.guide.3": "This updates as the logbooks change.",
   "wem.hours": "{hours} h",
@@ -2069,13 +2069,13 @@ export const staff = {
   "cohortNav.section.tasks": "Tasks",
   "cohortNav.section.feedback": "Feedback",
   "cohortsGuide.label": "How a cohort is set up, step by step",
-  "cohortsGuide.1": "Set up: choose New cohort, then what it works through (one course or study unit, or a whole qualification), its start date, and whether it follows a schedule or has everything open.",
+  "cohortsGuide.1": "Set up: choose New cohort, then what it works through (one course or study unit, or a whole qualification), its start date and whether it follows a schedule or has everything open.",
   "cohortsGuide.2": "Learners: add them one at a time on the cohort's page, or read a class spreadsheet in below. Submit their LEISA from the same page.",
-  "cohortsGuide.3": "Calendar: open the planner, let it draft the plan, and select any item to adjust it. You can read in a roll-out spreadsheet instead.",
+  "cohortsGuide.3": "Calendar: open the planner, let it draft the plan and select any item to adjust it. You can read in a roll-out spreadsheet instead.",
   "cohortsGuide.4": "Class sessions: the lectures and supervised sittings, with their dates and times.",
   "cohortsGuide.5": "Induction: put the induction on the calendar and send each learner the welcome, which gives them access.",
   "cohortsGuide.6": "Running it: from the start date, release work as it falls due and help anyone held up at a step.",
-  "cohortsGuide.7": "EISA: record the dates, register the learners who are ready from 90 days before, and hold the mock.",
+  "cohortsGuide.7": "EISA: record the dates, register the learners who are ready from 90 days before and hold the mock.",
   "cohortsGuide.8": "Archive: once the learners have their results, archive the cohort's evidence. The invoice and payment are recorded under Payments.",
   "cohortGuide.plan": "Plan the dates",
   "cohortGuide.planIntro": "Set when each workbook, guide and assessment opens and is due.",
@@ -2085,11 +2085,11 @@ export const staff = {
   "cohortGuide.learners.1": "Read a whole class from a spreadsheet or the QCTO's LEISA below, or add learners one at a time.",
   "cohortGuide.learners.2": "Each learner is enrolled on the cohort's course, or on every live study unit of its qualification.",
   "cohortGuide.learners.3": "A removed learner's record is kept and shows the date they left.",
-  "cohortGuide.plan.1": "Open the planner: the plan week by week, and beside it what learners see on any day.",
+  "cohortGuide.plan.1": "Open the planner: the plan week by week and beside it what learners see on any day.",
   "cohortGuide.plan.2": "Plan it for me drafts the dates from the qualification. You can read in a roll-out spreadsheet instead, further down this page.",
   "cohortGuide.plan.3": "Select any item in the planner to change its dates or release it now.",
   "cohortGuide.plan.4": "Moving the start date moves every date with it.",
-  "cohortGuide.sessions.1": "Each lecture, workshop or supervised sitting is a class session, with its date, time, venue or meeting link, and facilitator.",
+  "cohortGuide.sessions.1": "Each lecture, workshop or supervised sitting is a class session, with its date, time, facilitator and venue or meeting link.",
   "cohortGuide.sessions.2": "Reading a roll-out spreadsheet adds a session for every dated row.",
   "cohortGuide.sessions.3": "Learners and the facilitator are told a week ahead, on the platform and by email.",
   "cohortGuide.sessions.4": "Open a session on the day to take its register.",
@@ -2100,20 +2100,20 @@ export const staff = {
   "cohortGuide.waiting.2": "Most are waiting for a date, a release or a mark; the reason says which.",
   "cohortGuide.rollout.1": "Choose the roll-out spreadsheet and read it. Nothing is saved yet.",
   "cohortGuide.rollout.2": "Check what was read: each workbook, guide, workplace module and summative, with its dates.",
-  "cohortGuide.rollout.3": "Save. Workbooks open on their hand-out date and are due on their submission date, and every dated row becomes a class session.",
-  "cohortGuide.rollout.4": "A re-sit paper is left to be released by hand. Keep the schedule as the programme's template, and the next cohort's calendar can be drafted from it with one button.",
+  "cohortGuide.rollout.3": "Save. Workbooks open on their hand-out date and are due on their submission date and every dated row becomes a class session.",
+  "cohortGuide.rollout.4": "A re-sit paper is left to be released by hand. Keep the schedule as the programme's template and the next cohort's calendar can be drafted from it with one button.",
   "cohortGuide.release.1": "Every item is listed in order, with the day it opens and the day it is due, counted from the start.",
   "cohortGuide.release.2": "The planner shows the same dates week by week. Use this table for exact adjustments.",
   "rolloutImport.title": "Read the roll-out schedule",
-  "rolloutImport.intro": "Upload the cohort's roll-out spreadsheet: one row per lecture date, with the workbooks handed out and in and the summative sittings. Open and due dates, study unit starts and summatives are set from it, and every lecture becomes a class session. Check what was read before you save.",
+  "rolloutImport.intro": "Upload the cohort's roll-out spreadsheet: one row per lecture date, with the workbooks handed out and in and the summative sittings. Open and due dates, study unit starts and summatives are set from it and every lecture becomes a class session. Check what was read before you save.",
   "rolloutImport.check": "Check the spreadsheet",
-  "rolloutTemplate.has": "{programme} has a roll-out template, from {filename}. Draft this cohort's calendar from it: every date moves to this cohort's start date, and off public holidays.",
+  "rolloutTemplate.has": "{programme} has a roll-out template, from {filename}. Draft this cohort's calendar from it: every date moves to this cohort's start date and off public holidays.",
   "rolloutTemplate.draft": "Draft from the template",
   "rolloutTemplate.keep": "Keep this schedule as the programme's template, to draft its next cohorts from",
   "rolloutTemplate.replace": "Replace the programme's template with this schedule",
   "rolloutTemplate.gaps": "What this schedule does not say",
   "qualTemplate.title": "Roll-out template",
-  "qualTemplate.intro": "Upload the programme's roll-out spreadsheet once. Each new cohort of this qualification can draft its calendar from it on its Calendar page: every date moves to the cohort's start date, and off public holidays.",
+  "qualTemplate.intro": "Upload the programme's roll-out spreadsheet once. Each new cohort of this qualification can draft its calendar from it on its Calendar page: every date moves to the cohort's start date and off public holidays.",
   "qualTemplate.none": "No roll-out template yet.",
   "qualTemplate.current": "Current template: {filename}, {classes} classes, kept {saved}. Uploading another replaces it.",
   "qualTemplate.read": "Read: {classes} classes from {first}, {workbooks} workbooks, {summatives} summative sittings.",
@@ -2236,7 +2236,7 @@ export const staff = {
   "rollout.adding": "Adding…",
   "rollout.add": "Add to the schedule",
   "rollout.announced":
-    "The cohort and the facilitator are notified a week before each session, with its time and link, and again if it is moved, cancelled or postponed.",
+    "The cohort and the facilitator are notified a week before each session, with its time and link. They are notified again if it is moved, cancelled or postponed.",
 
   // Archiving a cohort's evidence
   "archive.status.building": "Being written",
@@ -2248,7 +2248,7 @@ export const staff = {
   "archive.status.abandoned": "Set aside",
   "archive.title": "Archive evidence",
   "archive.intro":
-    "Once a learner holds their Statement of Results and their qualification certificate is recorded on their EISA readiness page, you can move their Portfolio of Evidence off the platform into one archive that you keep. The archive opens in any browser. Files are removed only after your stored copy is checked against it, and every record stays here, showing which archive holds the files.",
+    "Once a learner holds their Statement of Results and their qualification certificate is recorded on their EISA readiness page, you can move their Portfolio of Evidence off the platform into one archive that you keep. The archive opens in any browser. Files are removed only after your stored copy is checked against it and every record stays here, showing which archive holds the files.",
   "archive.ready": "Ready to archive ({count})",
   "archive.readyFor": "Holding a statement of results and the qualification certificate for {qualification}.",
   "archive.noQualification": "This cohort's course counts towards no qualification.",
@@ -2301,7 +2301,7 @@ export const staff = {
   "archive.checkingFiles": "Checking every file…",
   "archive.restore": "Restore from the archive",
   "archive.restoreNote":
-    "Use this only if the files must be on the platform again. The archive is uploaded, checked against its fingerprint, and each file is put back in place.",
+    "Use this only if the files must be on the platform again. The archive is uploaded, checked against its fingerprint and each file is put back in place.",
 
   // One session's register
   "register.kind.induction": "Induction",
@@ -2318,7 +2318,7 @@ export const staff = {
   "register.fromClassroom": "This register was filled in from the classroom: present at the provider's share of the class or more, absent below it, with each learner's minutes in the note. Change anything that is wrong, then save it.",
   "register.supervised": "Supervised sitting",
   "register.supervisedIntro":
-    "Records who was admitted, what they agreed to, and that their script was received. The meeting takes place where your lectures do.",
+    "Records who was admitted, what they agreed to and that their script was received. The meeting takes place where your lectures do.",
   "register.canInvigilate": "This is a summative session, so it can be invigilated.",
   "register.title": "Register",
   "register.intro": "Record who attended. You can correct saved marks later; every change is recorded with your name.",
@@ -2342,7 +2342,7 @@ export const staff = {
   "register.fromMeeting.microsoft_teams": "The LMS created this session's meeting in Microsoft Teams. Read who attended from it, then check the register and save it.",
   "register.fromMeetingRead": "Read attendance",
   "meetingAccounts.title": "Google Meet and Microsoft Teams",
-  "meetingAccounts.note": "Connect your organisation's account once. Sessions held the Google Meet or Microsoft Teams way are then given a meeting in it, and the register reads who attended from it. Without a connection, paste each session's meeting link.",
+  "meetingAccounts.note": "Connect your organisation's account once. Sessions held the Google Meet or Microsoft Teams way are then given a meeting in it and the register reads who attended from it. Without a connection, paste each session's meeting link.",
   "meetingAccounts.notSetUp": "Not set up on this server. Whoever maintains the server registers the LMS with the service first.",
   "meetingAccounts.notConnected": "Not connected.",
   "meetingAccounts.connectedAt": "Connected on {date}.",
@@ -2372,7 +2372,7 @@ export const staff = {
   "sitting.setUp": "Set up a supervised sitting",
   "sitting.which": "Which assessment",
   "sitting.choose": "Choose",
-  "sitting.invigilator": "Invigilator (optional, and can be set on the day)",
+  "sitting.invigilator": "Invigilator (optional; can be set on the day)",
   "sitting.nobodyYet": "No one yet",
   "sitting.saveInvigilator": "Save invigilator",
   "sitting.early": "Candidates arrive this many minutes early",
@@ -2435,7 +2435,7 @@ export const staff = {
   "quals.tabAdd": "Add a qualification",
   "quals.folderTitle": "Build it from its folder",
   "quals.folderIntro":
-    "Everything at once. The qualification is read from its own documents in the folder (its curriculum document, and its SAQA or Skills Programme Document and assessment specification); its study units from its alignment document; and every guide, workbook and assessment is placed in its study unit and built. You check what was found before anything is saved.",
+    "Everything at once. The qualification is read from its own documents in the folder (its curriculum document, plus its SAQA or Skills Programme Document and assessment specification); its study units from its alignment document; and every guide, workbook and assessment is placed in its study unit and built. You check what was found before anything is saved.",
   "quals.folderLabel": "The qualification's folder, from your own computer",
   "quals.folderHint":
     "Everything in the folder and its subfolders is read. Put the alignment document in the folder too, so that material named by module or topic goes to the right study unit.",
@@ -2446,7 +2446,7 @@ export const staff = {
     "Read the folder from your drive. You check a proposal before anything is saved.",
   "quals.noneTitle": "No qualifications yet",
   "quals.noneManage":
-    "Build one from its documents (the tab above): the curriculum document and the qualification document are enough, and no AI extension is needed. Start here: everything else is built on a qualification.",
+    "Build one from its documents (the tab above): the curriculum document and the qualification document are enough and no AI extension is needed. Start here: everything else is built on a qualification.",
   "quals.noneRead":
     "No qualification is loaded yet. Once one is, its modules, topics and assessment criteria appear here. An administrator loads qualifications.",
   "how.title": "How would you like to add it?",
@@ -2494,7 +2494,7 @@ export const staff = {
   "how.folder.title": "From its folder",
   "how.recommended": "Recommended",
   "how.folder.summary":
-    "Everything in one go: the qualification read from its own documents, its study units from the alignment document, and every guide, workbook and assessment placed in its study unit and built, ready for you to check.",
+    "Everything in one go: the qualification read from its own documents, its study units from the alignment document and every guide, workbook and assessment placed in its study unit and built, ready for you to check.",
   "how.folder.needs": "The whole folder: the qualification's own documents, its alignment document and its material, from your computer or a drive.",
   "how.folder.speed":
     "A few minutes. No AI is needed when the folder holds the qualification's own documents.",
@@ -2586,7 +2586,7 @@ export const staff = {
   "fromDoc.youAreHere": " (you are here)",
   "fromDoc.title": "From the qualification documents",
   "fromDoc.intro":
-    "Upload these three documents. The qualification's details, Exit Level Outcomes and whole curriculum are read from them. Check what was found, correct anything wrong, and save.",
+    "Upload these three documents. The qualification's details, Exit Level Outcomes and whole curriculum are read from them. Check what was found, correct anything wrong and save.",
   "fromDoc.close": "Close",
   "fromDoc.recommended": " (recommended)",
   "fromDoc.reading": "Reading…",
@@ -2606,7 +2606,7 @@ export const staff = {
   "fromDoc.already": "{title} is already here.",
   "fromDoc.alreadyWhy":
     "Importing the curriculum again replaces the existing one, with everything tagged to its criteria. To add missing material or curriculum, open the qualification instead; nothing already there is changed.",
-  "fromDoc.openIt": "Open it, and add what is missing",
+  "fromDoc.openIt": "Open it and add what is missing",
   "fromDoc.titleField": "Title",
   "fromDoc.saqaId": "SAQA ID",
   "fromDoc.noQualDoc": " (no Qualification Document supplied)",
@@ -2721,12 +2721,12 @@ export const staff = {
     "Theory guides and workbooks go to the study unit their file name names; policies and contracts to the document library; everything else to this qualification. No AI is used.",
   "qualPage.whereItLives": "Or the folder where it already lives",
   "qualPage.alignmentHere":
-    "Choose your alignment document, set its kind to Curriculum Alignment Matrix, and upload it. This builds the study units.",
+    "Choose your alignment document, set its kind to Curriculum Alignment Matrix and upload it. This builds the study units.",
   "qualPage.oneDocument": "Or one document",
   "qualPage.capture": "Workbooks and assessments",
   "qualPage.blueprint": "Save its blueprint",
   "qualPage.blueprintIntro":
-    "A file describing this curriculum: {count} modules, with their topics, content and assessment criteria. Put it in the qualification folder's {folder} directory, and every later import of the folder reads it in seconds with no AI extension.",
+    "A file describing this curriculum: {count} modules, with their topics, content and assessment criteria. Put it in the qualification folder's {folder} directory and every later import of the folder reads it in seconds with no AI extension.",
   "qualPage.download": "Download {file}",
   "qualPage.notCarried": "What the file does not carry",
   "qualPage.notCaptured": "{count} of {total} modules have no criteria yet.",
@@ -2740,7 +2740,7 @@ export const staff = {
     "Each study unit groups the Knowledge, Practical and Work Experience modules for one Exit Level Outcome. You decide how the modules are grouped.",
   "qualPage.seeAsLearner": "See it as a learner will",
   "qualPage.seeAsLearnerNote":
-    " shows the whole programme in order, and names anything a learner would not find. Nothing is started or recorded.",
+    " shows the whole programme in order and names anything a learner would not find. Nothing is started or recorded.",
   "qualPage.nextStep": "The next step: group these modules into study units.",
   "qualPage.nextStepWhy":
     "All {count} modules are unplaced. Grouping modules into study units is your decision.",
@@ -2811,7 +2811,7 @@ export const staff = {
   "removeCohort.start": "Delete or cancel this cohort…",
   "removeCohort.cannot": "This cohort cannot be deleted",
   "removeCohort.cannotWhy":
-    "Something has happened on it: a register, a class, a lesson, work handed in or a record about a learner. These are kept for audit. You can cancel it instead: it stops, and every record is kept.",
+    "Something has happened on it: a register, a class, a lesson, work handed in or a record about a learner. These are kept for audit. You can cancel it instead: it stops and every record is kept.",
   "removeCohort.title": "Delete this cohort",
   "removeCohort.canWhy":
     "Nothing has happened on it yet: no register taken, no class held, no lesson done and no work handed in. You can delete it and start again. Deleting cannot be undone.",
@@ -2824,7 +2824,7 @@ export const staff = {
   "removeCohort.cancelReason": "Why are you cancelling it? This is kept in the audit trail.",
   "removeCohort.cancel": "Cancel the cohort",
   "removeCohort.cancelling": "Cancelling…",
-  "removeCohort.cancelled": "Cancelled: no one can join it, and every record is kept.",
+  "removeCohort.cancelled": "Cancelled: no one can join it and every record is kept.",
   "removeCohort.restore": "Restore it",
   "removeCohort.restoring": "Restoring…",
   // "Close", not "Cancel": the panel also offers to cancel the cohort.
@@ -2961,13 +2961,13 @@ export const staff = {
   "takeDoc.back": "← Build the curriculum",
   "takeDoc.title": "Take it from the document",
   "takeDoc.readFrom":
-    "Read from {file}. Nothing below is added yet. Open a module, check it against the document, and take it if it is correct.",
+    "Read from {file}. Nothing below is added yet. Open a module, check it against the document and take it if it is correct.",
   "takeDoc.nothingRead": "Nothing has been read yet.",
   "takeDoc.nothing": "Nothing to propose",
   "takeDoc.goToDocuments": "Go to the documents for this qualification",
   "takeDoc.notes": "{count} things to check",
   "takeDoc.notesNote":
-    "Items the reading could not account for, and places where the document does not add up. Read them before you take a module.",
+    "Items the reading could not account for and places where the document does not add up. Read them before you take a module.",
   "takeDoc.read": "{count} modules read",
   "takeDoc.already": "{count} already in the curriculum",
   "takeDoc.topics": "{count} topics",
@@ -3174,7 +3174,7 @@ export const staff = {
   // The order a learner walks a course in
   "spine.title": "What a learner works through",
   "spine.intro":
-    "The order in which this {course} is worked through, and what keeps each step closed until the previous one is done. Add an item to the list to place it in front of learners.",
+    "The order in which this {course} is worked through and what keeps each step closed until the previous one is done. Add an item to the list to place it in front of learners.",
   "spine.delivers": "Delivers {code} {title}.",
   "spine.kind.lesson": "Lesson",
   "spine.kind.assessment": "Assessment",
@@ -3195,7 +3195,7 @@ export const staff = {
   "spine.remove": "Remove",
   "spine.waitsFor": "Waits for {list}.",
   "spine.waitsForOne": "{step} to be {rule}",
-  "spine.and": ", and ",
+  "spine.and": " and ",
   "spine.aStep": "a step",
   "spine.openFromStart": "Open from the start.",
   "spine.waitsForBefore": "Waits for the step before it to be {rule}.",
@@ -3267,7 +3267,7 @@ export const staff = {
   "courseAssess.sampleEvery": "Every decision",
   "courseAssess.sampleNone": "None",
   "courseAssess.sampleNote":
-    "This is a minimum. Cohorts of ten or fewer are moderated in full, and cohorts of twenty or fewer at half. This figure applies above twenty. Summative decisions and decisions by newly registered assessors are always moderated in full.",
+    "This is a minimum. Cohorts of ten or fewer are moderated in full and cohorts of twenty or fewer at half. This figure applies above twenty. Summative decisions and decisions by newly registered assessors are always moderated in full.",
   "courseAssess.creating": "Creating…",
   "courseAssess.create": "Create assessment",
 
@@ -3305,7 +3305,7 @@ export const staff = {
   // Settings
   "settings.title": "Settings",
   "settings.intro":
-    "How {name} looks to your people, and how uploaded documents are read. Changes apply everywhere immediately.",
+    "How {name} looks to your people and how uploaded documents are read. Changes apply everywhere immediately.",
   "settings.section.branding": "Branding",
   "settings.section.clock": "Clock",
   "settings.section.dates": "Dates",
@@ -3319,7 +3319,7 @@ export const staff = {
   "classroomSettings.note": "Choose how your online sessions are usually held. The schedule, reminders, register and class record stay in the LMS whichever way you choose.",
   "classroomSettings.method": "How your live classes are held",
   "classroomSettings.method.lms_classroom": "In the LMS classroom",
-  "classroomSettings.method.lms_classroom.hint": "Learners join from the LMS. Reminders go out the day before and fifteen minutes before, and the register is filled in from who attended.",
+  "classroomSettings.method.lms_classroom.hint": "Learners join from the LMS. Reminders go out the day before and fifteen minutes before. The register is filled in from who attended.",
   "classroomSettings.method.google_meet": "Google Meet",
   "classroomSettings.method.google_meet.hint": "With your Google Meet account connected below, the LMS creates each session's meeting and reads who attended. Otherwise, paste the Meet link on each session and upload Meet's attendance export after the class.",
   "classroomSettings.method.microsoft_teams": "Microsoft Teams",
@@ -3340,7 +3340,7 @@ export const staff = {
   "classroomSettings.video": "Audio and video: voice, cameras and screen sharing",
   "classroomSettings.audio": "Audio only: voice and screen sharing, no cameras",
   "classroomSettings.transcribe": "Transcribe classes for their notes",
-  "classroomSettings.transcribeNote": "Each voice is captured on your media server, turned into text there, and deleted once the facilitator publishes the notes. Learners acknowledge a notice saying so before their first class. Put the same notice in your learner agreement before switching this on.",
+  "classroomSettings.transcribeNote": "Each voice is captured on your media server, turned into text there and deleted once the facilitator publishes the notes. Learners acknowledge a notice saying so before their first class. Put the same notice in your learner agreement before switching this on.",
   "classroomSettings.transcribeUnavailable": "This server has no transcriber yet, so classes cannot be transcribed.",
   "classroomSettings.present": "Count a learner present at",
   "classroomSettings.presentAfter": "% of the class or more",
@@ -3412,7 +3412,7 @@ export const staff = {
     "The connection could not be completed and nothing was stored. Try again.",
   "settings.mail": "Outbound mail",
   "settings.mailNote":
-    "Checks that learners can receive their sign-in details and notifications. Run it after the mail settings change, and when someone reports that an email did not arrive.",
+    "Checks that learners can receive their sign-in details and notifications. Run it after the mail settings change and when someone reports that an email did not arrive.",
   "settings.sso": "Signing in with Google or Microsoft",
   "settings.ssoNote":
     "Your people sign in with their organisation's Google or Microsoft account as well as, or instead of, a password. Only people who already have an account on this platform can sign in this way, matched by email address the first time. No accounts are created.",
@@ -3461,7 +3461,7 @@ export const staff = {
   "brand.choose": "Choose an image",
   "brand.notAccepted": "That image was not accepted.",
   "brand.unfinished": "The upload did not finish. Check your connection and try again.",
-  "brand.removeLogo": "Remove, and show the name instead",
+  "brand.removeLogo": "Remove and show the name instead",
   "brand.logoAddress": "Or an address, if the image is already hosted elsewhere",
   "brand.signIn": "The sign-in page",
   "brand.signInNote":
@@ -3481,7 +3481,7 @@ export const staff = {
     "Two choices decide the shape of your platform and what its parts are called. Anything you do not choose is hidden: its screens, menu entries and addresses.",
   "shape.nothingDeleted": "Nothing is deleted.",
   "shape.nothingDeletedNote":
-    "Changing this hides screens only. Records stay, and choosing the option again brings the screens back with the records intact.",
+    "Changing this hides screens only. Records stay and choosing the option again brings the screens back with the records intact.",
   "shape.saved": "Saved. The menu and the wording have changed to match.",
   "shape.top": "What sits at the top",
   "shape.chooseWhen": "Choose this when:",
@@ -3492,7 +3492,7 @@ export const staff = {
   "shape.switchOffWhen": "Switch it off when:",
   "shape.switchOnWhen": "Switch it on when:",
   "shape.statutory": "Statutory reporting",
-  "shape.statutoryCovers": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them.",
+  "shape.statutoryCovers": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them.",
   "shape.statutoryWhen": "you are outside South Africa, or somebody else files on your behalf.",
   "shape.workplace": "Workplace experience",
   "shape.workplaceCovers":
@@ -3500,7 +3500,7 @@ export const staff = {
   "shape.workplaceWhen": "nothing you deliver is assessed in a workplace.",
   "shape.offline": "Working without a signal",
   "shape.offlineCovers":
-    "Learners install the platform on their phone, download their material, read it without a signal, and record their work to send when they are back online.",
+    "Learners install the platform on their phone, download their material, read it without a signal and record their work to send when they are back online.",
   "shape.offlineWhen":
     "learners spend days without a signal, such as in the field. Summatives stay online unless a programme is set otherwise.",
   "shape.gives": "What that gives you",
@@ -3514,7 +3514,7 @@ export const staff = {
     "You deliver one occupational qualification as one learning programme.",
   "shape.award.qualification_and_programme.label": "Qualification and Programme, separately",
   "shape.award.qualification_and_programme.covers":
-    "The two are separate. A qualification holds the accreditation and the curriculum; a programme bundles what a learner works through, and may answer to a qualification or to none.",
+    "The two are separate. A qualification holds the accreditation and the curriculum; a programme bundles what a learner works through and may answer to a qualification or to none.",
   "shape.award.qualification_and_programme.when":
     "You run accredited qualifications and also bundle deliverables into sequences that are not one qualification each.",
   "shape.award.programmes_only.label": "Programmes only",
@@ -3527,11 +3527,11 @@ export const staff = {
   "shape.award.standalone.when": "Every piece of training you run is taken on its own, one at a time.",
   "shape.delivery.courses.label": "Courses",
   "shape.delivery.courses.covers":
-    "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification.",
+    "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification.",
   "shape.delivery.courses.when": "Your people say course, or you build training that no qualification governs.",
   "shape.delivery.study_units.label": "Study units",
   "shape.delivery.study_units.covers":
-    "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome.",
+    "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome.",
   "shape.delivery.study_units.when":
     "Your people say study unit rather than course. Requires a qualification at the top.",
   "shape.layer.qualificationProgramme": "Qualification / Programme",
@@ -3571,7 +3571,7 @@ export const staff = {
   "sso.off": "· switched off",
   "sso.notSetUp": "· not set up",
   "sso.register":
-    "Register this platform with your organisation's {provider} account, and give it this return address exactly as written: {address}",
+    "Register this platform with your organisation's {provider} account and give it this return address exactly as written: {address}",
   "sso.clientId": "Client ID",
   "sso.secret": "Client secret",
   "sso.secretHeld": "(held, ending {hint}; blank keeps it)",
@@ -3638,7 +3638,7 @@ export const staff = {
   "drives.connect": "Connect {provider}",
   "drives.keeps": "What the platform keeps.",
   "drives.keepsNote":
-    "A sealed, read-only token for the drive of the account you connect, until you disconnect it here or in that account's settings. It is used only when you ask for a folder to be read, never shown back to you and never logged. Colleagues cannot use your connection, and you cannot use theirs.",
+    "A sealed, read-only token for the drive of the account you connect, until you disconnect it here or in that account's settings. It is used only when you ask for a folder to be read, never shown back to you and never logged. Colleagues cannot use your connection and you cannot use theirs.",
 
   // Your own AI extension
   "ext.cred.token": "token",
@@ -3667,7 +3667,7 @@ export const staff = {
   "ext.notReady": "Not ready yet",
   "ext.keeps": "What the platform keeps.",
   "ext.keepsNote":
-    "Your {credential}, encrypted, until you discard it. It is used only for work you ask for while your switch is on, never shown back to you and never logged. Making it available does not switch it on: it is off at the start of every session, you switch it on for a task, and signing out switches it off.",
+    "Your {credential}, encrypted, until you discard it. It is used only for work you ask for while your switch is on, never shown back to you and never logged. Making it available does not switch it on: it is off at the start of every session, you switch it on for a task and signing out switches it off.",
   "ext.keptUnused":
     "Your token is kept but not available. No AI assistance is offered until you make it available again.",
   "ext.offNote":
@@ -3696,13 +3696,13 @@ export const staff = {
     "Gemini Advanced and the Gemini API are separate products with separate billing. Paying for the first does not give you access to the second.",
   "ext.openaiSeparate":
     "ChatGPT Plus and the OpenAI API are separate products with separate billing. Paying for the first does not give you access to the second.",
-  "ext.openaiCreate": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}.",
+  "ext.openaiCreate": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}.",
   "ext.apiKeys": "API keys",
   "ext.noFreeTier": "There is no free tier:",
   "ext.noFreeTierNote":
     "every call is charged to the key's account.",
   "ext.geminiCreate":
-    "Sign in at {site}, choose {menu}, create a key, and paste it above. Any key format Google issues is accepted.",
+    "Sign in at {site}, choose {menu}, create a key and paste it above. Any key format Google issues is accepted.",
   "ext.getApiKey": "Get API key",
   "ext.geminiFree":
     "The Gemini API has a free tier, which limits requests per minute. Reading a large folder can reach the limit; you are told if it does.",
@@ -3792,7 +3792,7 @@ export const staff = {
   "tmpl.nameHint": "Our Statement of Results, 2026",
   "tmpl.document": "The document",
   "tmpl.documentNote":
-    "Write it as you want it to read. Text in double braces is replaced with the learner's details, and your spacing is kept as typed.",
+    "Write it as you want it to read. Text in double braces is replaced with the learner's details and your spacing is kept as typed.",
   "tmpl.starterNote": "The platform's own wording, for you to edit.",
   "tmpl.saveUse": "Save and use this",
   "tmpl.saveDraft": "Save as a draft",
@@ -3884,7 +3884,7 @@ export const staff = {
   "captureReview.fix": "{count} things need fixing",
   "captureReview.fixNote": "Correct these below, or read them and confirm that you want to continue.",
   "captureReview.clear": "Nothing outstanding",
-  "captureReview.clearNote": "Every question marked by the App has an answer, and every section adds up to its printed total.",
+  "captureReview.clearNote": "Every question marked by the App has an answer and every section adds up to its printed total.",
   "captureReview.material": "About the material itself",
   "captureReview.materialNote":
     "The document was read correctly. These points are for the paper's author to decide.",
@@ -3893,10 +3893,10 @@ export const staff = {
   // Folders that have been read
   "imports.title": "Folders that have been read",
   "imports.intro":
-    "Every folder that has been read, and the result. To read a new folder, start from the qualification, course or material you are building.",
+    "Every folder that has been read and the result. To read a new folder, start from the qualification, course or material you are building.",
   "imports.noExtension": "You have not set up an AI extension",
   "imports.noExtensionNote":
-    "Optional, and your own: each member of staff sets up theirs with their own subscription.",
+    "Optional and your own: each member of staff sets up theirs with their own subscription.",
   "imports.switchOn": "Switch one on",
   "imports.read": "What has been read",
   "imports.readNote":
@@ -3913,7 +3913,7 @@ export const staff = {
   "imports.readAt": "Read {time} · {count} files",
   "imports.contents": "What was in the folder",
   "imports.contentsNote":
-    "Everything found, and what was done with it. PDFs, Word documents and PowerPoint slides are read for their text.",
+    "Everything found and what was done with it. PDFs, Word documents and PowerPoint slides are read for their text.",
   "imports.kb": "{size} KB",
   "imports.file.read": "read",
   "imports.file.converted": "converted and read",
@@ -3936,7 +3936,7 @@ export const staff = {
   "proposal.fromDocuments":
     "Read from the documents by the AI model. Check it against the curriculum document before you commit.",
   "proposal.fromReaders":
-    "Read from the qualification's own documents in the folder (its curriculum document, and its SAQA or Skills Programme Document and assessment specification where they are there), in the same way as adding it from its documents. No AI was used.",
+    "Read from the qualification's own documents in the folder (its curriculum document, plus its SAQA or Skills Programme Document and assessment specification where they are there), in the same way as adding it from its documents. No AI was used.",
   "proposal.byName":
     "Filed without a blueprint or AI model: each document goes to the study unit its file name gives, or else to the one the alignment document gives for the modules and topics it covers. The curriculum is not changed.",
   "proposal.toFile": "{count} documents",
@@ -3976,7 +3976,7 @@ export const staff = {
   "proposal.orAdd": "Or add it to one already here",
   "proposal.addNote": "Adding to an existing qualification adds only what is missing. Nothing already there is changed.",
   "proposal.topUp":
-    "Added to the qualification you started from. The list above is everything in the folder; only what is missing is added, and you are told afterwards which modules were already held.",
+    "Added to the qualification you started from. The list above is everything in the folder; only what is missing is added and you are told afterwards which modules were already held.",
   "proposal.filedCourse": "Filed against the course you started from.",
   "proposal.filedProgramme": "Filed against the programme you started from.",
   "proposal.filedQualification": "Filed against the qualification you started from.",
@@ -4039,10 +4039,10 @@ export const staff = {
   "progReport.back": "← Reports",
   "progReport.title": "The programme itself",
   "progReport.intro":
-    "Two questions about the programme: what nothing assesses, and which questions are not working.",
+    "Two questions about the programme: what nothing assesses and which questions are not working.",
   "progReport.untested": "What nothing tests",
   "progReport.untestedNote":
-    "A criterion that no summative question assesses cannot be achieved, and holds up every learner on the qualification.",
+    "A criterion that no summative question assesses cannot be achieved and holds up every learner on the qualification.",
   "progReport.qualification": "Qualification",
   "progReport.show": "Show",
   "progReport.noCriteria": "This qualification has no assessment criteria captured yet.",
@@ -4079,7 +4079,7 @@ export const staff = {
   // Statutory reporting
   "statutory.title": "Statutory reporting",
   "statutory.intro":
-    "The SAQA National Learners' Records Database return, and the Workplace Skills Plan and Annual Training Report. Everything is checked here before submission.",
+    "The SAQA National Learners' Records Database return and the Workplace Skills Plan and Annual Training Report. Everything is checked here before submission.",
   "statutory.ready": "Ready to submit",
   "statutory.problemOne": "1 problem to fix first",
   "statutory.problems": "{count} problems to fix first",
@@ -4149,7 +4149,7 @@ export const staff = {
   "enrolNotify.sendTo": "Send to",
   "enrolNotify.split":
     "This submission covers a skills programme and a qualification, which go to different addresses. Split it and send it twice.",
-  "enrolNotify.askAck": "Ask for an acknowledgement, and record it here when it arrives.",
+  "enrolNotify.askAck": "Ask for an acknowledgement and record it here when it arrives.",
   "enrolNotify.download": "Download the workbook",
   "enrolNotify.acknowledged": "Acknowledged · {reference}",
   "enrolNotify.nobodyOutstanding": "No one is outstanding. Every learner with an induction date has been notified.",
@@ -4234,7 +4234,7 @@ export const staff = {
   // Badges
   "badges.title": "Badges",
   "badges.intro":
-    "A badge marks the day the work is finished. It is not a qualification: it has no SAQA identifier or credits, and its verification page says what it is.",
+    "A badge marks the day the work is finished. It is not a qualification: it has no SAQA identifier or credits and its verification page says what it is.",
   "badges.target.default": "Anything, when nothing more specific is set",
   "badges.group.provider": "The provider's own badge",
   "badges.group.qualifications": "Qualifications",
@@ -4280,9 +4280,9 @@ export const staff = {
     "The documents {name} produces. Write your own version of any of them and it is used instead of the platform's layout. What a regulator requires is added after your version and cannot be edited.",
   "templates.goesTo.statement_of_results":
     "The learner, who carries it to the assessment centre with their identity document.",
-  "templates.goesTo.certificate": "The learner, and whoever they show it to.",
+  "templates.goesTo.certificate": "The learner and whoever they show it to.",
   "templates.goesTo.workplace_statement": "The learner's file, signed by a coach at the host employer.",
-  "templates.goesTo.enrolment_form": "Filed as evidence, and handed to a QCTO monitor on a visit.",
+  "templates.goesTo.enrolment_form": "Filed as evidence and handed to a QCTO monitor on a visit.",
   "templates.produces": "What the platform produces",
   "templates.producesNote":
     "Any document without your own version uses the platform's layout.",
@@ -4334,7 +4334,7 @@ export const staff = {
   // The dictionary
   "dictionary.title": "Dictionary",
   "dictionary.intro":
-    "The meaning of every term used on this platform, in its documents and in its learning material, and who owns each term.",
+    "The meaning of every term used on this platform, in its documents and in its learning material and who owns each term.",
   "dictionary.version": "Version {version}, issued {issued}: {count} terms.",
   "dictionary.search": "Search",
   "dictionary.searchHint": "A term, an abbreviation, or a word in a definition",
@@ -4391,7 +4391,7 @@ export const staff = {
   "pre.remove": "Remove",
   "pre.add": "Add a statement",
   "fbq.title": "Programme feedback questions",
-  "fbq.note": "What learners are asked after a summative, and the rating scale. Saving creates a new version; forms already sent keep their questions.",
+  "fbq.note": "What learners are asked after a summative and the rating scale. Saving creates a new version; forms already sent keep their questions.",
   "fbq.question": "Question",
   "fbq.kind": "Answered by",
   "fbq.kind.rating": "A rating on the scale",
@@ -4413,7 +4413,7 @@ export const staff = {
   // Grievances and possible abscondment
   "conductPage.title": "Conduct",
   "conductPage.intro":
-    "Grievances raised by learners, and learners the register shows have stopped attending. Disciplinary matters are on each learner's own page.",
+    "Grievances raised by learners and learners the register shows have stopped attending. Disciplinary matters are on each learner's own page.",
   "conductPage.overdue": "{count} not acknowledged in time",
   "conductPage.overdueNote": "Acknowledge a grievance within {days} working days. These are past that.",
   "conductPage.due": "due {date}",
@@ -4426,7 +4426,7 @@ export const staff = {
   "conductPage.nobody": "No one. Every learner is attending or has given a reason for being absent.",
   "conductPage.consecutive": "{count} consecutive, since {date}",
   "conductPage.actOn":
-    "A list for follow-up. Contact the learner and the sponsor, and issue any notice of intention to terminate, yourself.",
+    "A list for follow-up. Contact the learner and the sponsor yourself; issue any notice of intention to terminate yourself too.",
   "grievance.status.lodged": "Lodged",
   "grievance.status.acknowledged": "Acknowledged",
   "grievance.status.under_investigation": "Under investigation",
@@ -4534,7 +4534,7 @@ export const staff = {
   "enrolForm.noInduction": "induction not yet dated",
   "enrolForm.doesNotAdd": "Something here does not add up",
   "enrolForm.idNote":
-    "Your identity number contains your date of birth and gender, and the QCTO checks that they agree. Ask your coordinator to correct it.",
+    "Your identity number contains your date of birth and gender and the QCTO checks that they agree. Ask your coordinator to correct it.",
   "enrolForm.stillToAnswer": "{count} still to answer",
   "enrolForm.stillNote": "You can stop and return later. These answers are still missing.",
   "enrolForm.complete": "Complete",
@@ -4544,13 +4544,13 @@ export const staff = {
   "enrolForm.print": "Print this form",
   "enrolForm.printNote": "for signing and filing.",
   "enrolForm.missingPrint": "{count} answers are missing, so the form prints with blanks. They are listed on the form.",
-  "enrolForm.completePrint": "Complete. Print it, have the learner sign it, and file it.",
+  "enrolForm.completePrint": "Complete. Print it, have the learner sign it and file it.",
   "enrolForm.back": "Back to the form",
   "enrolForm.unanswered": "Still unanswered",
   "enrolForm.notAnswered": "Not answered yet",
   "enrolForm.about": "About you",
   "enrolForm.title": "Title",
-  "enrolForm.titleHint": "Mr, Ms, Dr, and so on.",
+  "enrolForm.titleHint": "Mr, Ms, Dr and so on.",
   "enrolForm.middle": "Middle name",
   "enrolForm.middleHint": "Leave blank if you do not have one.",
   "enrolForm.homeLanguage": "Language you speak at home",
@@ -4592,7 +4592,7 @@ export const staff = {
   // The library (8 December 2026)
   "library.title": "Library",
   "library.intro":
-    "Every document in one place, on shelves: your policies, accreditation letters, contracts and statutory documents, the Learner shelf, and the QCTO's own documents. Search looks inside the documents as well as at their titles. Importing a qualification folder files its QMS policies here automatically.",
+    "Every document in one place, on shelves: your policies, accreditation letters, contracts and statutory documents, the Learner shelf and the QCTO's own documents. Search looks inside the documents as well as at their titles. Importing a qualification folder files its QMS policies here automatically.",
   "library.introLearner": "Documents from {provider} for you to read or download.",
   "library.search": "Search",
   "library.searchHint": "Search titles and what the documents say",
@@ -4629,7 +4629,7 @@ export const staff = {
   // Records and retention
   "records.title": "Records and retention",
   "records.intro":
-    "What is expiring, what has passed its retention period, and what was done with it. The documents themselves are in the",
+    "What is expiring, what has passed its retention period and what was done with it. The documents themselves are in the",
   "records.libraryLink": "Library.",
   "records.nothingDue": "Nothing is expiring or past its retention period.",
   "records.expiring": "{count} expiring",
@@ -4642,7 +4642,7 @@ export const staff = {
   "records.certified": "certified {certified} · due {due}",
   "records.register": "Disposal register",
   "records.registerNote":
-    "Every decision on a record past its retention date, and who made it.",
+    "Every decision on a record past its retention date and who made it.",
   "records.decision.archived": "Archived",
   "records.decision.retained": "Retained",
   "records.decision.destroyed": "Destroyed",
@@ -4779,7 +4779,7 @@ export const staff = {
   "mailbox.from": "From:",
   "mailbox.toLabel": "To:",
   "mailbox.envelope":
-    "The sending server identified itself as {address}, which differs from the From address. This happens with mailing lists and forwarded mail, and with forged senders.",
+    "The sending server identified itself as {address}, which differs from the From address. This happens with mailing lists, forwarded mail and forged senders.",
   "mailbox.noText": "(no text content)",
   "mailbox.attachments": "Attachments",
   "mailbox.sending": "Sending…",
@@ -4804,7 +4804,7 @@ export const staff = {
     "The file contains every learner's name and email address. Store it securely.",
   "lrs.store": "Send records to your own learning record store",
   "lrs.storeNote":
-    "Connect your learning record store here, and every record above is sent to it within an hour of being made, starting with existing records. Each statement is sent once. The store's secret is sealed, never shown again, and deleted when you disconnect.",
+    "Connect your learning record store here and every record above is sent to it within an hour of being made, starting with existing records. Each statement is sent once. The store's secret is sealed, never shown again and deleted when you disconnect.",
   "lrs.in": "Bring records in",
   "lrs.inNote":
     "A file of xAPI statements from another system. Each is matched to a learner by email and shown on their record as learning done elsewhere. No enrolment or result is created.",
@@ -4817,7 +4817,7 @@ export const staff = {
   "lrs.matchedOne": "1 learner matched by email. Their imported learning shows on their record under People.",
   "lrs.matched": "{count} learners matched by email. Their imported learning shows on their record under People.",
   "lrs.unmatched":
-    "Not matched to anyone, and kept until they are: {names}. Invite them with the same email address to attach their learning.",
+    "Not matched to anyone and kept until they are: {names}. Invite them with the same email address to attach their learning.",
   "lrs.notRead": "Not read: {reasons}",
   "lrs.andMore": "…and {count} more.",
   "lrs.sendingTo": "Sending to",
@@ -4863,19 +4863,19 @@ export const staff = {
     "The document has expired; the learner's achievement stands. The provider named on it can issue a current one.",
   "verifyPage.notFound": "No certificate found",
   "verifyPage.notFoundNote":
-    "No certificate has that reference. Check it against the document. The characters I, L, O, U, 0 and 1 are not used: a 1 is a 7 or a J, and an O is a Q or a D.",
+    "No certificate has that reference. Check it against the document. The characters I, L, O, U, 0 and 1 are not used: a 1 is a 7 or a J and an O is a Q or a D.",
   "verifyPage.valid": "Valid certificate",
   "verifyPage.awardedTo": "Awarded to",
   "verifyPage.for": "For",
   "verifyPage.competencies": "Competencies attested",
   "verifyPage.certificateWithdrawn": "This certificate was withdrawn",
-  "verifyPage.withdrawnDetail": "It was issued to {holder} for {title}, and withdrawn on {date}.",
+  "verifyPage.withdrawnDetail": "It was issued to {holder} for {title} and withdrawn on {date}.",
   "verifyPage.reason": "Reason given: {reason}",
   "verifyPage.notRely": "Do not rely on it.",
   "verifyPage.heldBy": "Held by",
   "verifyPage.earnedOn": "Earned on",
   "verifyPage.badgeNote":
-    "A provider's own record that the holder completed this module of study. It is not a national qualification, carries no credits, and is not awarded by a quality council.",
+    "A provider's own record that the holder completed this module of study. It is not a national qualification, carries no credits and is not awarded by a quality council.",
 
   // The platform owner's view of client organisations
   "platformPage.title": "Client organisations",
@@ -5076,7 +5076,7 @@ export const staff = {
   "qualPage.hint.material": "Opens the uploads, to add the folder of guides, workbooks and assessments.",
   "qualPage.hint.capture": "Opens the list of workbooks and assessments still to be captured as questions.",
   "qualPage.hint.built": "Opens Check and make live, where Build again reads the documents into study units.",
-  "qualPage.hint.live": "Opens Check and make live: what holds it back, how to fix each item, and the button that makes it live.",
+  "qualPage.hint.live": "Opens Check and make live: what holds it back, how to fix each item and the button that makes it live.",
   "qualPage.hint.people": "Opens the people on this programme: its facilitators, assessors and moderators.",
   "qualPage.hint.cohort": "Opens the cohort, or a new cohort set to this programme.",
   "qualPage.hint.learners": "Opens the cohort, to add its learners.",
@@ -5091,13 +5091,13 @@ export const staff = {
   "qualNav.assessments": "Workbooks and assessments",
   "qualNav.learner": "See it as a learner",
   "qualNav.verify": "Check and make live",
-  "qualNav.hint.overview": "The programme at a glance: its steps from curriculum to learners, and what to do next.",
+  "qualNav.hint.overview": "The programme at a glance: its steps from curriculum to learners and what to do next.",
   "qualNav.hint.unit": "Opens {unit}: its steps, material and workbooks, as built.",
   "qualNav.hint.documents": "Every document filed with this programme. Open one to read it, or to remove it.",
-  "qualNav.hint.map": "Which study unit each document is in, and which assessor guide each paper is marked with. Change any link here.",
-  "qualNav.hint.assessments": "Each study unit's workbooks and assessments, and whether learners can answer them yet.",
+  "qualNav.hint.map": "Which study unit each document is in and which assessor guide each paper is marked with. Change any link here.",
+  "qualNav.hint.assessments": "Each study unit's workbooks and assessments and whether learners can answer them yet.",
   "qualNav.hint.learner": "The programme as a learner sees it, with everything unlocked. Nothing is recorded.",
-  "qualNav.hint.verify": "What holds the programme back, how to fix each item, and the button that makes it live.",
+  "qualNav.hint.verify": "What holds the programme back, how to fix each item and the button that makes it live.",
   "progress.guide": "{done} of {total} steps done",
   "verify.back": "← The qualification",
   "verify.title": "Check and make live",
@@ -5106,7 +5106,7 @@ export const staff = {
   "verify.ready": "Everything is in place. Review each study unit, press I have checked it, then Make it live.",
   "verify.holding": "{count} items hold it back. Each is listed below with a link to correct it.",
   "verify.intro":
-    "Each study unit is built from the documents in the folder: its course, its captured and linked workbooks and assessments, and its steps in order. Everything stays in draft until you make the whole qualification live here.",
+    "Each study unit is built from the documents in the folder: its course, its captured and linked workbooks and assessments and its steps in order. Everything stays in draft until you make the whole qualification live here.",
   "verify.toCheck": "{count} items to review first. They do not hold it back.",
   "verify.build": "Build from the folder",
   "verify.buildAgain": "Build again",
@@ -5207,9 +5207,9 @@ export const staff = {
   "map.none": "Not chosen",
   "map.finishFirst": "Check the map first",
   "map.download": "Download the map",
-  "map.downloadNote": "A spreadsheet of this map. Correct it in Excel if you prefer, save it in the programme's folder as Programme map.xlsx, and the next upload reads it first.",
+  "map.downloadNote": "A spreadsheet of this map. Correct it in Excel if you prefer, save it in the programme's folder as Programme map.xlsx and the next upload reads it first.",
   "filedMap.title": "Programme map",
-  "filedMap.intro": "Which study unit each document is in, which guide each paper is read with, and which other units a document covers. Change anything that is wrong; every change is saved as you make it.",
+  "filedMap.intro": "Which study unit each document is in, which guide each paper is read with and which other units a document covers. Change anything that is wrong; every change is saved as you make it.",
   "filedMap.buildNote": "A paper's new guide takes effect when you build again: a draft paper nobody has answered is read again with it. A paper already live, or already answered, stays as it is. A document moved to another study unit moves to that unit's steps when you build again, unless a learner has already opened it; it is then listed for you to check.",
   "qualNav.map": "Programme map",
   "map.group.programme": "Programme documents",
@@ -5218,11 +5218,11 @@ export const staff = {
   "qualPage.sharedPapers": "Shared with another study unit",
   "qualPage.sharedDoneWith": "{title}: also covers this unit; filed and handed in with {unit}.",
   "qualPage.sharedAlsoCovers": "{title}: also covers {unit}, as the alignment document lists it for both.",
-  "qualPage.sharedMaterial": "{title}: filed with {unit}, and also covers this unit; learners reach it from here too.",
+  "qualPage.sharedMaterial": "{title}: filed with {unit} and also covers this unit; learners reach it from here too.",
   "verify.blocking": "Holds it back",
   "verify.check": "To review",
   "marks.open": "Correct the marks of \"{title}\": it states {stated}, its questions add up to {total}",
-  "marks.intro": "Say which figure is right. The platform writes the correction into the document, files it as the corrected version, and reads the paper again.",
+  "marks.intro": "Say which figure is right. The platform writes the correction into the document, files it as the corrected version and reads the paper again.",
   "marks.useQuestions": "The questions' marks are right: make the stated total {total} instead of {stated}.",
   "marks.keepTotal": "The total of {stated} is right: correct the questions' marks.",
   "marks.question": "Question {number}",

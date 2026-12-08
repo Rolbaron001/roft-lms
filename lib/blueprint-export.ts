@@ -157,7 +157,7 @@ export function blueprintFrom(
       // system. It has nowhere to go: the blueprint's three lists are what set
       // a module's component, so there is no fourth list to put it in.
       notes.push(
-        `${entry.code} is a general module rather than a knowledge, practical or workplace one, and a blueprint has no list for it. It is not in the file.`,
+        `${entry.code} is a general module rather than a knowledge, practical or workplace one and a blueprint has no list for it. It is not in the file.`,
       );
       continue;
     }

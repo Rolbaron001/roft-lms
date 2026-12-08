@@ -180,9 +180,9 @@ export async function programmeReadiness(
     } else if (criteria.length === 0) {
       gaps.push({
         what: `The curriculum has ${modules.length} modules but no assessment criteria.`,
-        why: "Questions are linked to assessment criteria, and readiness is calculated from them.",
+        why: "Questions are linked to assessment criteria and readiness is calculated from them.",
         action:
-          "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again.",
+          "Check the curriculum file was transcribed down to its internal assessment criteria and import it again.",
       });
     }
 

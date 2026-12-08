@@ -9,4 +9,4 @@
  */
 export const DEFAULT_DECLARATION =
   "This is my own work. I have not copied it from anyone else, I have not used " +
-  "generative AI to produce it, and I have credited every source I drew on.";
+  "generative AI to produce it and I have credited every source I drew on.";

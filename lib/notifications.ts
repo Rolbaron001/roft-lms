@@ -649,7 +649,7 @@ export async function sweepTenant(
             userId,
             kind: "cohort.eisa_window",
             subject: `Submit the EISA registrations for ${cohort.name}`,
-            body: `The EISA for ${cohort.name} is on ${writtenDay(cohort.eisaDate)}, in ${days} days, and its registrations are not all confirmed. Register the eligible learners with the quality partner.`,
+            body: `The EISA for ${cohort.name} is on ${writtenDay(cohort.eisaDate)}, in ${days} days and its registrations are not all confirmed. Register the eligible learners with the quality partner.`,
             linkPath: `/cohorts/${cohort.id}/eisa`,
             entityType: "cohort",
             entityId: cohort.id,

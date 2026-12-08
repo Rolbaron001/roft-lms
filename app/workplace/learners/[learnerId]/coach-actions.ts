@@ -88,6 +88,6 @@ export async function messageAction(_previous: CoachState, formData: FormData): 
     const shareWithLearner = formData.get("shareWithLearner") === "yes";
     const sent = await messageStaff(session, { learnerId, body: text(formData, "body"), shareWithLearner });
     const to = sent === 1 ? "Sent to 1 person" : `Sent to ${sent} people`;
-    return shareWithLearner ? `${to}, and shown to the learner.` : `${to}.`;
+    return shareWithLearner ? `${to} and shown to the learner.` : `${to}.`;
   });
 }

@@ -364,7 +364,7 @@ export async function convenehearing(
 
   if (!parsed.rightsAdvised) {
     throw new ConductError(
-      "The notice must tell the learner they may be assisted by a fellow learner, present their case, and call and question witnesses. Send such a notice, then record it here.",
+      "The notice must tell the learner they may be assisted by a fellow learner, present their case, call witnesses and question them. Send such a notice, then record it here.",
       "invalid",
     );
   }

@@ -1686,7 +1686,7 @@
     },
     "marking.sectionHint": {
       "text": "Lokho okuhambe kahle lapha, nalokho okumele kwenziwe ngenye indlela ngesikhathi esilandelayo.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Buyekeza ukuphawula",
@@ -1790,7 +1790,7 @@
     },
     "pack.instrumentIntro": {
       "text": "Iphepha njengoba lasethwa, nomhlahlandlela abelimakwe ngawo.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Iphepha {code}",
@@ -2306,7 +2306,7 @@
     },
     "appeals.noteHint": {
       "text": "Lokho okuxoxiwe, nokuthi nobani",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "Umfundi angakufunda lokhu",
@@ -2454,7 +2454,7 @@
     },
     "rpl.checked": {
       "text": "Lokho ukuhlolile, nalokho oqinisekise",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "Usuku lokunikezwa",
@@ -2710,7 +2710,7 @@
     },
     "fisa.outcomes": {
       "text": "Imiphumela yezinga lokuphuma, nalapho iphepha liyihlola khona",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Isigaba 2 sayo yomibili imibiko. Kuwukuphela kwendawo ebonisa ukuthi iphepha lihlanganisa iziqu, hhayi nje ukubukeka njengokuhlolwa.",
@@ -3154,7 +3154,7 @@
     },
     "ready.achieved": {
       "text": "Kufinyelelwe {achieved} ku-{total} yemibandela yokuhlola kwangaphakathi, futhi isipiliyoni sokusebenza sifakazelwa yilokhu okusayiniwe: {record}.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Isitatimende Semiphumela singakhishwa.",
@@ -4582,7 +4582,7 @@
     },
     "conduct.findingsHint": {
       "text": "Okutholakele, nokuthi kwakusekelwe kuphi",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Rekhoda okutholakele",
@@ -4602,7 +4602,7 @@
     },
     "conduct.termsHint": {
       "text": "Umthetho owephulwe, izinga elilindelekile, nokwenzekayo uma kuphinda.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Iyakhipha…",
@@ -4634,7 +4634,7 @@
     },
     "conduct.rights": {
       "text": "Isaziso sitshela umfundi ukuthi angasizwa umfundi ofana naye, afakele icala lakhe, futhi abize futhi abuzeofakazi.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Okungenani amahora angu-{hours} kusukela manje. Isaziso esifushane siyenqatshwa: yiyona iphutha okunqotshwa ngalo isikhalo, noma ngabe umfundi wenzeni.",
@@ -5750,7 +5750,7 @@
     },
     "sitting.invigilator": {
       "text": "Umgadi wokuhlola (kukhethwa, futhi ungasethwa ngalolo suku)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Akekho okwamanje",
@@ -6410,7 +6410,7 @@
     },
     "fromDoc.openIt": {
       "text": "Yivule, bese wengeza okushodayo",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Isihloko",
@@ -8198,7 +8198,7 @@
     },
     "spine.and": {
       "text": ", futhi",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "isinyathelo",
@@ -8786,7 +8786,7 @@
     },
     "brand.removeLogo": {
       "text": "Susa, bese ubonisa igama esikhundleni salo",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Noma ikheli, uma isithombe sesivele sisendaweni enye",
@@ -8882,7 +8882,7 @@
     },
     "shape.statutoryCovers": {
       "text": "Ukuthumela ngaphandle kwe-NLRD ne-Edu.Dex, imibiko ye-WSP ne-ATR, nerejista yomthetho engemuva kwayo.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "ungaphandle kweNingizimu Afrika, noma othile ufayela egameni lakho.",
@@ -8982,7 +8982,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Inkambo yilokho umfundi abekwa kukho futhi asebenza ngakho: izifundo zayo, amabhuku ayo omsebenzi, ukuhlola kwayo. Ingahlala ngaphansi kohlelo, futhi ayidingi ukuphendula eziqwini.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "Abantu bakho bathi inkambo, noma wakha ukuqeqeshwa okungalawulwa yiziqu.",
@@ -8994,7 +8994,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Iyunithi yokufunda yilokho umfundi asebenza ngakho, futhi ithatha isikhundla senkambo ngokuphelele. Ihlala ngaphakathi kweziqu, ihlanganisa amamojuli olwazi, ekhono nasemsebenzini asebenzela umphumela owodwa wezinga lokuphuma.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "Abantu bakho bathi iyunithi yokufunda kunenkambo. Ikharikhulamu ishicilela amamojuli futhi ishiya ukuhlanganisa kuwe, ngakho lokhu kuyisakhiwo sakho. Idinga iziqu ngenhla.",
@@ -9502,7 +9502,7 @@
     },
     "ext.openaiCreate": {
       "text": "Dala ukhiye ku-{site}, ngaphansi kwe-{menu}, bese uwunamathisela ngenhla. Uqala nge-{prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "Okhiye be-API",
@@ -11406,7 +11406,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "Umfundi, nanoma ubani amboniseka yona.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "Ifayela lomfundi, elisayinwe umqeqeshi kumqashi obamukelayo.",
@@ -11414,7 +11414,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "Ifayelwa njengobufakazi, futhi inikezwa umqapheli we-QCTO lapho evakashile.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Lokho ipulatifomu ekukhiqizayo",
@@ -12170,7 +12170,7 @@
     },
     "enrolForm.completePrint": {
       "text": "Kuphelele. Liphrinte, umfundi alisayine, bese ulifayela.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Buyela efomini",
@@ -12194,7 +12194,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Mnu, Nksz, Dkt, nokunye.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Igama eliphakathi",
@@ -13126,7 +13126,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Sanikwa ku-{holder} mayelana no-{title}, futhi sahoxiswa ngomhla ka-{date}.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Isizathu esinikeziwe: {reason}",
@@ -14736,9 +14736,9 @@
       "text": "Sho ukuthi kusolwa ini, ngokuqondile. Umfundi akakwazi ukuphendula 'isimo sengqondo esibi', futhi nokulalelwa kwecala akukwazi.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "Kunqunyiwe, futhi umfundi unakho ngokubhaliwe.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Leli cala livaliwe.",
@@ -15880,9 +15880,9 @@
       "text": "Khetha ifayela lezitatimende ozongenisa.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "Kunqanyuliwe, futhi ukhiye wawo ukhohliwe.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "Awukho isitolo esixhunyiwe, noma sivaliwe.",
@@ -16532,9 +16532,9 @@
       "text": "Layisha kuqala i-{label} kulezi ziqu.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Hlola ukuthi ifayela lekharikhulamu ligxishwe laze lafinyelela emibandelweni yalo yangaphakathi yokuhlola, bese liyangeniswa futhi.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Ifayela elilayishwayo alifani nokuba amamojuli alo, izihloko nemibandela kube ku-database. Kuze kube njalo, umbuzo awukwazi ukufakwa ithegi kunoma yini futhi akukho okungahlola ukuhlanganiswa.",
@@ -17220,9 +17220,9 @@
       "text": "Leyo thebula ayikwazanga ukufundwa. Yivule futhi bese uzama futhi.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "Kuvaliwe, futhi imfihlo yakho ikhohliwe.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "Kugciniwe. Phuma bese uzama ekhasini lokungena.",
@@ -17520,9 +17520,9 @@
       "text": "Inombolo yokuvunywa yomhlinzeki uqobo, evela kumasethingi ekhasimende.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "Kuyadingeka, futhi kumele kufane nenombolo yesazisi.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "Isihlonzi se-SAQA salokho umfundi abhalise kukho.",
@@ -19588,7 +19588,7 @@
     },
     "marking.sectionHint": {
       "text": "Wat hier goed gegaan het, en wat volgende keer anders gedoen moet word.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Werk opmerking by",
@@ -19692,7 +19692,7 @@
     },
     "pack.instrumentIntro": {
       "text": "Die vraestel soos dit opgestel is, en die riglyne waarteen dit gemerk is.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Vraestel {code}",
@@ -20208,7 +20208,7 @@
     },
     "appeals.noteHint": {
       "text": "Wat bespreek is, en met wie",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "Die leerder mag dit lees",
@@ -20356,7 +20356,7 @@
     },
     "rpl.checked": {
       "text": "Wat u nagegaan het, en wat u tot die gevolgtrekking gekom het",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "Toegestaan op",
@@ -20612,7 +20612,7 @@
     },
     "fisa.outcomes": {
       "text": "Uitgangsvlakuitkomste, en waar die vraestel dit assesseer",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Afdeling 2 van albei verslae. Die enigste plek wat toon dat die vraestel die kwalifikasie dek eerder as om bloot soos 'n eksamen te lyk.",
@@ -21056,7 +21056,7 @@
     },
     "ready.achieved": {
       "text": "{achieved} van {total} interne assesseringskriteria behaal, en werkervaring bewys deur 'n geteken {record}.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "'n Uitslagstaat kan uitgereik word.",
@@ -22484,7 +22484,7 @@
     },
     "conduct.findingsHint": {
       "text": "Wat bevind is, en op watter grondslag",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Teken die bevindings aan",
@@ -22504,7 +22504,7 @@
     },
     "conduct.termsHint": {
       "text": "Die reël wat oortree is, die standaard wat verwag word, en wat gebeur as dit herhaal word.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Reik tans uit…",
@@ -22536,7 +22536,7 @@
     },
     "conduct.rights": {
       "text": "Die kennisgewing sê vir die leerder dat hulle deur 'n medeleerder bygestaan mag word, hul saak mag stel, en getuies mag roep en ondervra.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Minstens {hours} uur van nou af. Kort kennisgewing word geweier: dit is die gebrek waarop 'n appèl gewen word, ongeag wat die leerder gedoen het.",
@@ -23652,7 +23652,7 @@
     },
     "sitting.invigilator": {
       "text": "Toesighouer (opsioneel, en kan op die dag gestel word)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Nog niemand nie",
@@ -24312,7 +24312,7 @@
     },
     "fromDoc.openIt": {
       "text": "Maak dit oop, en voeg by wat ontbreek",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Titel",
@@ -26100,7 +26100,7 @@
     },
     "spine.and": {
       "text": ", en",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "'n stap",
@@ -26688,7 +26688,7 @@
     },
     "brand.removeLogo": {
       "text": "Verwyder, en wys eerder die naam",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Of 'n adres, as die beeld reeds elders gehuisves word",
@@ -26784,7 +26784,7 @@
     },
     "shape.statutoryCovers": {
       "text": "NLRD- en Edu.Dex-uitvoere, WSP- en ATR-opgawes, en die statutêre register daaragter.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "u buite Suid-Afrika is, of iemand anders namens u indien.",
@@ -26884,7 +26884,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "'n Kursus is waarop 'n leerder geplaas word en wat hulle deurwerk: sy lesse, sy werkboeke, sy assesserings. Dit kan onder 'n program sit, en hoef aan geen kwalifikasie te verantwoord nie.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "U mense sê kursus, of u bou opleiding wat deur geen kwalifikasie beheer word nie.",
@@ -26896,7 +26896,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "'n Studie-eenheid is wat 'n leerder deurwerk, en dit vervang die kursus heeltemal. Dit sit binne 'n kwalifikasie en bundel die kennis-, praktiese en werkplekmodules wat een uitgangsvlakuitkoms dien.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "U mense sê studie-eenheid eerder as kursus. Die kurrikulum publiseer modules en laat die groepering aan u oor, dus is dit u eie struktuur. Vereis 'n kwalifikasie bo-aan.",
@@ -27404,7 +27404,7 @@
     },
     "ext.openaiCreate": {
       "text": "Skep 'n sleutel by {site}, onder {menu}, en plak dit hierbo. Dit begin met {prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "API-sleutels",
@@ -29308,7 +29308,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "Die leerder, en wie hy of sy dit ook al wys.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "Die leerder se lêer, geteken deur 'n afrigter by die gasheerwerkewer.",
@@ -29316,7 +29316,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "Geliasseer as bewys, en aan 'n QCTO-monitor oorhandig tydens 'n besoek.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Wat die platform produseer",
@@ -30072,7 +30072,7 @@
     },
     "enrolForm.completePrint": {
       "text": "Volledig. Druk dit, laat die leerder dit teken, en lias dit.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Terug na die vorm",
@@ -30096,7 +30096,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Mnr, Me, Dr, ensovoorts.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Tweede naam",
@@ -31028,7 +31028,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Dit is aan {holder} uitgereik vir {title}, en op {date} onttrek.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Rede gegee: {reason}",
@@ -32638,9 +32638,9 @@
       "text": "Sê spesifiek wat beweer word. 'n Leerder kan nie 'swak ingesteldheid' beantwoord nie, en 'n verhoor ook nie.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "Besluit, en die leerder het dit skriftelik.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Daardie saak is gesluit.",
@@ -33782,9 +33782,9 @@
       "text": "Kies die lêer met stellings om in te voer.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "Ontkoppel, en die sleutel vergeet.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "Geen store is gekoppel nie, of dit is afgeskakel.",
@@ -34434,9 +34434,9 @@
       "text": "Laai eers die {label} teen hierdie kwalifikasie op.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Gaan na dat die kurrikulumlêer getranskribeer is tot by sy interne assesseringskriteria, en voer dit weer in.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Dat die lêer opgelaai is, is nie dieselfde as dat sy modules, onderwerpe en kriteria in die databasis is nie. Totdat hulle daar is, kan 'n vraag nie aan enigiets gekoppel word nie en kan niks dekking nagaan nie.",
@@ -35122,9 +35122,9 @@
       "text": "Daardie tabel kon nie gelees word nie. Maak dit weer oop en probeer weer.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "Afgeskakel, en sy geheim vergeet.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "Gestoor. Meld af en probeer dit vanaf die aanmeldbladsy.",
@@ -35422,9 +35422,9 @@
       "text": "Die verskaffer se eie akkrediteringsnommer, uit die huurder se instellings.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "Vereis, en moet met die identiteitsnommer ooreenstem.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "Die SAQA-identifiseerder van waarop die leerder ingeskryf is.",
@@ -37490,7 +37490,7 @@
     },
     "marking.sectionHint": {
       "text": "Oko kwahamba kakuhle apha, nokufuneka kwenziwe ngokwahlukileyo ngokulandelayo.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Hlaziya ingxelo",
@@ -37594,7 +37594,7 @@
     },
     "pack.instrumentIntro": {
       "text": "Iphepha njengoko lalibekwe, nesikhokelo elahlolwa ngaso.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Iphepha {code}",
@@ -38110,7 +38110,7 @@
     },
     "appeals.noteHint": {
       "text": "Oko kuxoxwe, nokuba kunobani",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "Umfundi unokuyifunda le nto",
@@ -38258,7 +38258,7 @@
     },
     "rpl.checked": {
       "text": "Oko ukujongileyo, nesigqibo osifikelele kuso",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "Kunikiwe ngo",
@@ -38514,7 +38514,7 @@
     },
     "fisa.outcomes": {
       "text": "Iziphumo zenqanaba lokuphuma, nalapho iphepha livavanya khona",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Icandelo 2 lazo zombini iingxelo. Yindawo enye yodwa ebonisa ukuba iphepha likhava ikhwalifikheyishini hayi ukubonakala nje njengovavanyo.",
@@ -38958,7 +38958,7 @@
     },
     "ready.achieved": {
       "text": "Imigangatho yovavanyo lwangaphakathi ephunyeziweyo: {achieved} kwezi-{total}, kwaye amava omsebenzi angqinwe ngo-{record} osayiniweyo.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Ingxelo yeziPhumo inokukhutshwa.",
@@ -40386,7 +40386,7 @@
     },
     "conduct.findingsHint": {
       "text": "Oko kufunyenwe, nangesiseko esiphi",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Rekhoda oko kufunyenwe",
@@ -40406,7 +40406,7 @@
     },
     "conduct.termsHint": {
       "text": "Umgaqo owaphulwayo, umgangatho okulindelwe, nento eza kwenzeka ukuba iphinde yenzeke.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Kukhutshwa…",
@@ -40438,7 +40438,7 @@
     },
     "conduct.rights": {
       "text": "Isaziso sixelela umfundi ukuba unokuncediswa ngumfundi omnye, abeke ityala lakhe, abize kwaye abuze amangqina.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Ubuncinane iiyure ezi-{hours} ukususela ngoku. Isaziso esifutshane siyakhatywa: yeyona ntsilelo isibheno sinokuphumelela ngayo, nokuba umfundi wenze ntoni.",
@@ -41554,7 +41554,7 @@
     },
     "sitting.invigilator": {
       "text": "Umlindi wovavanyo (ukhetho, kwaye unokusetwa ngosuku)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Akukabikho mntu",
@@ -42214,7 +42214,7 @@
     },
     "fromDoc.openIt": {
       "text": "Yivule, uze wongeze oko kusilelayo",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Isihloko",
@@ -44002,7 +44002,7 @@
     },
     "spine.and": {
       "text": ", kwaye",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "inyathelo",
@@ -44590,7 +44590,7 @@
     },
     "brand.removeLogo": {
       "text": "Susa, ubonise igama endaweni yalo",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Okanye idilesi, ukuba umfanekiso sele ubanjelwe kwenye indawo",
@@ -44686,7 +44686,7 @@
     },
     "shape.statutoryCovers": {
       "text": "Ukuthunyelwa kwe-NLRD ne-Edu.Dex, iingxelo ze-WSP ne-ATR, nerejista esemthethweni ngasemva kwazo.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "ungaphandle kweMzantsi Afrika, okanye omnye ufayila egameni lakho.",
@@ -44786,7 +44786,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Ikhosi yile nto umfundi abekwa kuyo asebenza ngayo: izifundo zayo, iincwadi zayo zokusebenza, uvavanyo lwayo. Ingahlala phantsi kwenkqubo, kwaye ayifuni kuphendula kwikhwalifikheyishini.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "Abantu bakho bathi ikhosi, okanye wakha uqeqesho olungalawulwa yikhwalifikheyishini.",
@@ -44798,7 +44798,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Iyunithi yokufunda yile nto umfundi asebenza ngayo, kwaye ithatha indawo yekhosi ngokupheleleyo. Ihlala ngaphakathi kwekhwalifikheyishini, idibanisa iimodyuli zolwazi, ezisebenzayo nezasemsebenzini ezisebenzela isiphumo esinye senqanaba lokuphuma.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "Abantu bakho bathi iyunithi yokufunda kunokuba bathi ikhosi. Ikharityhulam ipapasha iimodyuli kwaye ishiya ukudibanisa kuwe, ngoko oku kukwakheka kwakho. Ifuna ikhwalifikheyishini ephezulu.",
@@ -45306,7 +45306,7 @@
     },
     "ext.openaiCreate": {
       "text": "Yenza isitshixo kwi-{site}, phantsi kwe-{menu}, uze ulunamathisele ngasentla. Siqala nge-{prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "Izitshixo ze-API",
@@ -47210,7 +47210,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "Umfundi, nabani na amboniswa kuye.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "Ifayile yomfundi, esayinwe ngumqeqeshi kumqeshi owamkelayo.",
@@ -47218,7 +47218,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "Ifayilwa njengobungqina, kwaye inikwa umbukeli we-QCTO xa etyelele.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Oko ipleyithifomu ikuvelisayo",
@@ -47974,7 +47974,7 @@
     },
     "enrolForm.completePrint": {
       "text": "Igqityiwe. Yiprinte, umfundi ayisayine, uze uyifayile.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Buyela kwifomu",
@@ -47998,7 +47998,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Mnu, Nkk, Dr, njalo-njalo.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Igama lesibini",
@@ -48930,7 +48930,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Sikhutshelwe u-{holder} ngenxa ye-{title}, kwaye sarhoxiswa ngo-{date}.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Isizathu esinikiweyo: {reason}",
@@ -50540,9 +50540,9 @@
       "text": "Chaza ngokuthe ngqo oko kutyholwayo. Umfundi akanakuphendula ku-'ukungabi nesimo esifanelekileyo', kwaye nokuviwa kwetyala akunako.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "Kugqityiwe, kwaye umfundi unayo ngokubhaliweyo.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Elo tyala livaliwe.",
@@ -51684,9 +51684,9 @@
       "text": "Khetha ifayile yeengxelo ekufuneka ingeniswe.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "Uqhagamshelo luqhawulwe, kwaye isitshixo salo silityiwe.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "Akukho ndawo yokugcina iqhagamshelekileyo, okanye ivaliwe.",
@@ -52336,9 +52336,9 @@
       "text": "Layisha {label} ngokuchasene nale khwalifikheyishini kuqala.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Hlola ukuba ifayile yekharityhulam ibhalwe ukuya kutsho kwimigangatho yayo yovavanyo lwangaphakathi, uze uyingenise kwakhona.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Ukulayishwa kwefayile akufani nokuba iimodyuli, izihloko nemigangatho yayo zikwidatha. Ude zibe khona, umbuzo awunakuphawulwa nakuphi nakuphi kwaye akukho nto inokuhlola ukugutyungelwa.",
@@ -53024,9 +53024,9 @@
       "text": "Loo theyibhile ayikwazanga ukufundwa. Yivule kwakhona uze uzame.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "Kuvaliwe, kwaye imfihlo yayo ilityiwe.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "Kugciniwe. Phuma uze uzame kwiphepha lokungena.",
@@ -53324,9 +53324,9 @@
       "text": "Inombolo yokuvunywa yomboneleli ngokwakhe, evela kuseto lombutho.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "Iyafuneka, kwaye kufuneka ihambelane nenombolo yesazisi.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "Isazisi se-SAQA soko umfundi abhalise kuko.",
@@ -55392,7 +55392,7 @@
     },
     "marking.sectionHint": {
       "text": "Lokho okuhambe kuhle lapha, nalokho okufuze kwenziwe ngenye indlela kuzayo.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Vuselela amazwana",
@@ -55496,7 +55496,7 @@
     },
     "pack.instrumentIntro": {
       "text": "Iphepha njengoba lasetjhwa, nesiqondiso elimakwe ngaso.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Iphepha {code}",
@@ -56012,7 +56012,7 @@
     },
     "appeals.noteHint": {
       "text": "Lokho okuxoxiweko, nokuthi noba ngubani",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "Umfundi angakufunda lokhu",
@@ -56160,7 +56160,7 @@
     },
     "rpl.checked": {
       "text": "Lokho okuhloliko, nalokho okuphethe ngakho",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "Kunikelwe ngomhlaka",
@@ -56416,7 +56416,7 @@
     },
     "fisa.outcomes": {
       "text": "Imiphumela zezinga lokuphuma, nalapho iphepha liyihlola khona",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Isigaba 2 semibiko yomibili. Yindawo eyodwa etjengisa ukuthi iphepha limboza iziqu, hhayi ukuthi limane liyafana nokuhlola.",
@@ -56860,7 +56860,7 @@
     },
     "ready.achieved": {
       "text": "Iimfuneko zokuhlola zangaphakathi ezingu-{achieved} kwangu-{total} zifinyelelwe, nesipiliyoni sokusebenza sifakazelwe ngo-{record} osayiniweko.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Isitatimende seMiphumela singakhutjhwa.",
@@ -58288,7 +58288,7 @@
     },
     "conduct.findingsHint": {
       "text": "Kutholakele ini, nangaphi isisekelo",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Rekhoda okutholakeleko",
@@ -58308,7 +58308,7 @@
     },
     "conduct.termsHint": {
       "text": "Umthetho owephulwe, izinga elilindelekileko, nokuzakwenzeka nakuphindeka.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Kuyakhutjhwa…",
@@ -58340,7 +58340,7 @@
     },
     "conduct.rights": {
       "text": "Isaziso sitjela umfundi ukuthi angasiwa ngomunye umfundi, azethule indaba yakhe, abize futhi abuze ofakazi.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Kungasikhona amahora angu-{hours} kusukela nje. Isaziso esifitjhani asamukelwa: yiphutha lapho isikhalazo sinqotjhwa khona, kungakhathaliseki ukuthi umfundi wenzeni.",
@@ -59456,7 +59456,7 @@
     },
     "sitting.invigilator": {
       "text": "Umgadi (okukhethwako, futhi angasethwa ngelanga)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Akekho okwamanje",
@@ -60116,7 +60116,7 @@
     },
     "fromDoc.openIt": {
       "text": "Livule, bese wengeza okusalako",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Isihloko",
@@ -61904,7 +61904,7 @@
     },
     "spine.and": {
       "text": ", futhi",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "isinyathelo",
@@ -62492,7 +62492,7 @@
     },
     "brand.removeLogo": {
       "text": "Susa, bese utjengisa igama esikhundleni",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Namkha ikheli, nangabe isithombe sesigcinwe kwenye indawo",
@@ -62588,7 +62588,7 @@
     },
     "shape.statutoryCovers": {
       "text": "Ukuthumela i-NLRD ne-Edu.Dex, iimbiko ze-WSP ne-ATR, nerejista emiswe ngomthetho ngasemuva kwazo.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "ungaphandle kweSewula Afrika, namkha omunye ubhala egameni lakho.",
@@ -62688,7 +62688,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Isifundo yilokho umfundi afakwa kiko bese asebenza ngakho: amalesoni aso, iincwadi zaso zomsebenzi, ukuhlola kwaso. Singaba ngaphasi kohlelo, futhi asidingi ukuphendula esiqwini.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "Abantu bakho bathi isifundo, namkha wakha ukuqeqeshwa okungalawulwa siqu.",
@@ -62700,7 +62700,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Isigaba sokufunda yilokho umfundi asebenza ngakho, futhi sithatha isikhundla sesifundo ngokuphelele. Sisendaweni yesiqu, sihlanganisa iimojula zolwazi, zokusebenza nezendawo yokusebenza ezisebenzela umphumela owodwa wezinga lokuphuma.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "Abantu bakho bathi isigaba sokufunda kunesifundo. Ikharikhulamu ikhipha iimojula bese ishiya ukuhlanganisa kuwe, ngalokho lesi sakhiwo sakho. Sidinga isiqu ngaphezulu.",
@@ -63208,7 +63208,7 @@
     },
     "ext.openaiCreate": {
       "text": "Yenza ikhiye ku-{site}, ngaphasi kwe-{menu}, bese uyinamathisela ngenhla. Iqala ngo-{prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "Iikhiye ze-API",
@@ -65112,7 +65112,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "Umfundi, nakuloyo amtjengisako.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "Ifayela lomfundi, elisayinwe ngumqeqeshi kumqashi ongumphakeli.",
@@ -65120,7 +65120,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "Ifayelwa njengobufakazi, futhi linikelwa kumbukeli we-QCTO nakavakatjhile.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Lokho ipulatifomu ekukhiphako",
@@ -65876,7 +65876,7 @@
     },
     "enrolForm.completePrint": {
       "text": "Kuphelele. Liphrinte, umfundi alisayine, bese uyalifayela.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Buyela efomini",
@@ -65900,7 +65900,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Mnumzana, Nkosikazi, Dkt, njalo njalo.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Igama lasephakathi",
@@ -66832,7 +66832,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Sakhutjhelwa u-{holder} ngokwe-{title}, futhi sarhoxiswa ngomhlaka {date}.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Isizathu esiphiwe: {reason}",
@@ -68442,9 +68442,9 @@
       "text": "Tjho ukuthi kuthiwani, ngokuthileko. Umfundi akakwazi ukuphendula 'isimo esibi', begodu nomhlangano wokulalelwa awukwazi.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "Kuqunyiwe, begodu umfundi unakho ngokubhaliweko.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Ityala leli lihlaliwe.",
@@ -69586,9 +69586,9 @@
       "text": "Khetha ifayela lamatatimende olizangenisa.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "Kuvaliwe, futhi ikhiye yayo ikhohliwe.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "Akukho sitolo esixhunyiweko, namkha sivaliwe.",
@@ -70238,9 +70238,9 @@
       "text": "Khuphela {label} esiqwini lesi kuqala.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Hlola ukuthi ifayela lekharikhulamu litlolwe kuze kufike kumfuneko zalo zokuhlola zangaphakathi, bese uyalingenisa godu.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Ifayela elikhutjhelwako alifani neemojula zalo, iindikimba neemfuneko zilisethabhesini. Aze abe khona, umbuzo awukwazi ukuthegwa kunoma yini futhi akukho okungahlola ukusetjenziswa.",
@@ -70926,9 +70926,9 @@
       "text": "Ithebula leli alikwazanga ukufundwa. Livule godu bese ulinga.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "Kuvaliwe, futhi isifihlo saso sikhohliwe.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "Kugciniwe. Phuma bese uyakulinga ekhasini lokungena.",
@@ -71226,9 +71226,9 @@
       "text": "Inomboro yokuvunywa yomphakeli ngokwakhe, kusukela kuAmasethingi wethenanti.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "Kuyadingeka, futhi kufuze kufane nenomboro yesazisi.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "Isazisi se-SAQA salokho umfundi abhalisele kukho.",
@@ -73294,7 +73294,7 @@
     },
     "marking.sectionHint": {
       "text": "Seo se šomilego gabotse mo, le seo se swanetšego go dirwa ka mokgwa o mongwe la go latela.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Mpshafatša ditshwayotshwayo",
@@ -73398,7 +73398,7 @@
     },
     "pack.instrumentIntro": {
       "text": "Pampiri ka fao e beilwego gona, le tlhahlo yeo e swailwego ka yona.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Pampiri {code}",
@@ -73914,7 +73914,7 @@
     },
     "appeals.noteHint": {
       "text": "Seo se boledišanwego, le mang",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "Moithuti a ka bala se",
@@ -74062,7 +74062,7 @@
     },
     "rpl.checked": {
       "text": "Seo o se lekotšego, le seo o se phethilego",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "E filwe ka",
@@ -74318,7 +74318,7 @@
     },
     "fisa.outcomes": {
       "text": "Dipheto tša maemo a go tšwa, le moo pampiri e di hlahlobago",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Karolo ya 2 ya ditlaleho ka bobedi. Ke lefelo le le tee leo le bontšhago gore pampiri e akaretša kwalifikeišene, e sego feela go bonagala e le tlhahlobo.",
@@ -74762,7 +74762,7 @@
     },
     "ready.achieved": {
       "text": "Dikriteria tše {achieved} ka {total} tša tlhahlobo ya ka gare di fihleletšwe, gomme maitemogelo a mošomo a netefaditšwe ke {record} yeo e saenwego.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Setatemente sa Diphetho se ka filwe.",
@@ -76190,7 +76190,7 @@
     },
     "conduct.findingsHint": {
       "text": "Seo se hweditšwego, le go ya ka motheo ofe",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Rekhota dikhwetšo",
@@ -76210,7 +76210,7 @@
     },
     "conduct.termsHint": {
       "text": "Molao wo o thubilwego, maemo ao a letetšwego, le seo se diregago ge se ka boelwa.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Go ntšha…",
@@ -76242,7 +76242,7 @@
     },
     "conduct.rights": {
       "text": "Tsebišo e botša moithuti gore o ka thušwa ke moithuti-gotee le yena, a hlagiša tabakgolo ya gagwe, gomme a bitša le go botšiša dihlatse.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Bonyane diiri tše {hours} go tloga bjale. Tsebišo ye khutšwane e a ganwa: ke phošo yeo boipiletšo bo hlokago ka yona, go sa kgathale seo moithuti a se dirilego.",
@@ -77358,7 +77358,7 @@
     },
     "sitting.invigilator": {
       "text": "Molebeledi wa tlhahlobo (ka boithaopo, gomme o ka bewa ka letšatši leo)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Ga go yo le ga bjale",
@@ -78018,7 +78018,7 @@
     },
     "fromDoc.openIt": {
       "text": "E bule, gomme o oketše seo se hlokegago",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Sehlogo",
@@ -79806,7 +79806,7 @@
     },
     "spine.and": {
       "text": ", le",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "mogato",
@@ -80394,7 +80394,7 @@
     },
     "brand.removeLogo": {
       "text": "Tloša, gomme o bontšhe leina legatong la lona",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Goba aterese, ge e ba seswantšho se šetše se le lefelong le lengwe",
@@ -80490,7 +80490,7 @@
     },
     "shape.statutoryCovers": {
       "text": "Dithwalo tša NLRD le Edu.Dex, ditlhagišo tša WSP le ATR, le rejistara ya semolao yeo e di thekgago.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "o ka ntle ga Afrika Borwa, goba motho yo mongwe a e romela legatong la gago.",
@@ -80590,7 +80590,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Khoso ke seo moithuti a bewago go sona gomme a se šoma: dithuto tša yona, dipuku tša yona tša mošomo, ditlhahlobo tša yona. E ka ba ka fase ga lenaneo, gomme ga e hloke go araba kwalifikeišeneng efe.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "Batho ba gago ba re khoso, goba o aga tlhahlo yeo e sa laolwego ke kwalifikeišene efe.",
@@ -80602,7 +80602,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Yuniti ya go ithuta ke seo moithuti a se šomago, gomme e šomiša legatong la khoso ka botlalo. E ka gare ga kwalifikeišene, e kopanya dimodula tša kwešišo, tša tirišo le tša lefelo la mošomo tšeo di šomelago sephetho se tee sa maemo a go tšwa.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "Batho ba gago ba re yuniti ya go ithuta e sego khoso. Kharikhulamo e phatlalatša dimodula gomme e tlogela kopanyo go wena, ka gona ke sebopego sa gago. E nyaka kwalifikeišene godimo.",
@@ -81110,7 +81110,7 @@
     },
     "ext.openaiCreate": {
       "text": "Hlama senotlelo go {site}, ka fase ga {menu}, gomme o se kgomaretše ka godimo. Se thoma ka {prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "Dinotlelo tša API",
@@ -83014,7 +83014,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "Moithuti, le mang le mang yo a mo bontšhago yona.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "Faele ya moithuti, e saenwe ke mokoutši go mothwadi yo a amogetšego.",
@@ -83022,7 +83022,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "E bewa e le bohlatse, gomme e newa mookamedi wa QCTO ge a etela.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Seo sethala se se tšweletšago",
@@ -83778,7 +83778,7 @@
     },
     "enrolForm.completePrint": {
       "text": "E feditšwe. E gatiše, moithuti a e saene, gomme o e bee.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Boela foromong",
@@ -83802,7 +83802,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Mna, Mdi, Dr, le tše dingwe.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Leina la magareng",
@@ -84734,7 +84734,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Se filwe {holder} bakeng sa {title}, gomme sa gogwa ka {date}.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Lebaka leo le filwego: {reason}",
@@ -86344,9 +86344,9 @@
       "text": "Bolela seo se tlatšwago, ka bogolo. Moithuti a ka se arabe 'boiphihlo bjo bobe', le kwedišišo e ka se kgone.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "E phethilwe, gomme moithuti o na le yona ka go ngwalwa.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Taba yeo e tswaletšwe.",
@@ -87488,9 +87488,9 @@
       "text": "Kgetha faele ya dipolelo yeo o nyakago go e tsenya.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "E kgaoditšwe, gomme senotlelo sa yona se lebetšwe.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "Ga go polokelo yeo e kgokagantšwego, goba e timilwe.",
@@ -88140,9 +88140,9 @@
       "text": "Laetša {label} kgahlanong le kwalifikeišene ye pele.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Lekola gore faele ya kharikhulamo e ngwaletšwe go fihla go dikriteria tša yona tša ka gare tša tlhahlobo, gomme o e tsenye gape.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Go laetša faele ga se selo se swanago le dimodula tša yona, dihlogotaba le dikriteria go database. Go fihlela di le gona, potšišo e ka se swayiwe go selo gomme ga go selo seo se ka lekolago kakaretšo.",
@@ -88828,9 +88828,9 @@
       "text": "Tafola yeo e ka se balwe. E bule gape gomme o leke gape.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "E timeditšwe, gomme sephiri sa yona se lebetšwe.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "E bolokilwe. Tšwa gomme o e leke letlakaleng la go tsena.",
@@ -89128,9 +89128,9 @@
       "text": "Nomoro ya moabi ka noši ya kgotlelelo, go tšwa dipeakanyong tša mothwadi.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "E a nyakega, gomme e swanetše go swana le nomoro ya boitsebišo.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "Sesupi sa SAQA sa seo moithuti a ngwadišitšwego go sona.",
@@ -91196,7 +91196,7 @@
     },
     "marking.sectionHint": {
       "text": "Seo se tsamaileng hantle mona, le seo o lokelang ho se etsa ka tsela e fapaneng nakong e tlang.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Ntlafatsa maikutlo",
@@ -91300,7 +91300,7 @@
     },
     "pack.instrumentIntro": {
       "text": "Pampiri jwalo ka ha e ne e beilwe, le tataiso eo e neng e tshwauwa ka yona.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Pampiri {code}",
@@ -91816,7 +91816,7 @@
     },
     "appeals.noteHint": {
       "text": "Seo se buisanweng, le hore na le mang",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "Moithuti a ka bala sena",
@@ -91964,7 +91964,7 @@
     },
     "rpl.checked": {
       "text": "Seo o se hlahlobileng, le seo o qetileng ka sona",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "E neilwe ka",
@@ -92220,7 +92220,7 @@
     },
     "fisa.outcomes": {
       "text": "Diphetho tsa boemo ba ho tswa, le moo pampiri e di hlahlobang teng",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Karolo ya 2 ya ditlaleho tsohle tse pedi. Ke sebaka feela se bontshang hore pampiri e akaretsa kwalifikeishene, eseng feela hore e shebahala jwaloka tlhahlobo.",
@@ -92664,7 +92664,7 @@
     },
     "ready.achieved": {
       "text": "Dikriteria tse {achieved} ho tse {total} tsa tlhahlobo ya ka hare di fihletswe, mme phihlelo ya mosebetsi e pakilwe ke {record} e saennweng.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Tlaleho ya Diphetho e ka ntshwa.",
@@ -94092,7 +94092,7 @@
     },
     "conduct.findingsHint": {
       "text": "Seo se fumanweng, le motheo wa sona",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Rekota diphuputso",
@@ -94112,7 +94112,7 @@
     },
     "conduct.termsHint": {
       "text": "Molao o robehileng, tekanyetso e lebelletsweng, le seo se tla etsahalang haeba se boela.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Ho a ntsha…",
@@ -94144,7 +94144,7 @@
     },
     "conduct.rights": {
       "text": "Tsebiso e bolella moithuti hore a ka thusoa ke moithuti e mong, a hlahisa nyewe ya hae, mme a bitsa le ho botsisa dipaki.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Bonyane dihora tse {hours} ho tloha jwale. Tsebiso e kgutshwanyane e a hanwa: ke bofokodi boo boipiletso bo hlolwang ka bona, ho sa tsotellehe seo moithuti a se entseng.",
@@ -95260,7 +95260,7 @@
     },
     "sitting.invigilator": {
       "text": "Molebedi (ka boikgethelo, mme a ka behwa ka letsatsi leo)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Ha ho motho ho fihlela jwale",
@@ -95920,7 +95920,7 @@
     },
     "fromDoc.openIt": {
       "text": "E bule, mme o eketse se haellang",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Sehlooho",
@@ -97708,7 +97708,7 @@
     },
     "spine.and": {
       "text": ", mme",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "mohato",
@@ -98296,7 +98296,7 @@
     },
     "brand.removeLogo": {
       "text": "Tlosa, mme o bontshe lebitso",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Kapa aterese, haeba setshwantsho se se se ntse se le sebakeng se seng",
@@ -98392,7 +98392,7 @@
     },
     "shape.statutoryCovers": {
       "text": "Dintshetso tsa NLRD le Edu.Dex, ditlaleho tsa WSP le ATR tse romelwang, le rejisetara ya molao e ka morao ho tsona.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "o ka ntle ho Afrika Borwa, kapa motho e mong o romela bakeng sa hao.",
@@ -98492,7 +98492,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Kosi ke seo moithuti a se kenngwang ho sona mme a se sebetsang: dithuto tsa yona, dibuka tsa yona tsa mosebetsi, ditlhahlobo tsa yona. E ka ba tlasa lenaneo, mme ha e hloke ho arabela kwalifikeishene e nngwe.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "Batho ba hao ba re kosi, kapa o haha koetliso eo ha ho kwalifikeishene e e laolang.",
@@ -98504,7 +98504,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Karolo ya ho ithuta ke seo moithuti a se sebetsang, mme e nka sebaka sa kosi ka ho feletseng. E ka hare ho kwalifikeishene, e kopanya di-module tsa tsebo, tsa ho sebetsa le tsa mosebetsi tse sebeletsang sephetho se le seng sa boemo ba ho tswa.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "Batho ba hao ba re karolo ya ho ithuta ho e na le kosi. Kharikhulamo e phatlalatsa di-module mme e siya dihlopha ho wena, ka hoo sena ke sebopeho sa hao. E hloka kwalifikeishene ka hodimo.",
@@ -99012,7 +99012,7 @@
     },
     "ext.openaiCreate": {
       "text": "Theha kii ho {site}, tlasa {menu}, mme o e kgomaretse ka hodimo. E qala ka {prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "Dikii tsa API",
@@ -100916,7 +100916,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "Moithuti, le mang kapa mang eo a mo bontshang yona.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "Faele ya moithuti, e saennweng ke motataisi ho mohiri ya amohelang.",
@@ -100924,7 +100924,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "E bolokwa e le bopaki, mme e newa molebedi wa QCTO ha a etela.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Seo sethala se se hlahisang",
@@ -101680,7 +101680,7 @@
     },
     "enrolForm.completePrint": {
       "text": "E phethilwe. E kgatise, o kope moithuti a saene, mme o e boloke.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Kgutlela foromong",
@@ -101704,7 +101704,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Mong, Mof, Ngaka, jwalojwalo.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Lebitso la bohareng",
@@ -102636,7 +102636,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Se ne se nehilwe {holder} bakeng sa {title}, mme sa hulwa ka {date}.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Lebaka le newang: {reason}",
@@ -104246,9 +104246,9 @@
       "text": "Bolela seo ho boletsweng hore se etswe, ka ho toba. Moithuti a ke ke a araba 'boitshwaro bo bobe', mme le pitso ya ho mamela e ke ke ya e araba.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "Ho nkilwe qeto, mme moithuti o e na le yona ka mongolo.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Nyewe eo e kwetswe.",
@@ -105390,9 +105390,9 @@
       "text": "Kgetha faele ya dipolelo tse lokelang ho kenngwa.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "E kgaoditswe, mme key ya yona e lebetswe.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "Ha ho lebenkele le hokelletsweng, kapa le timile.",
@@ -106042,9 +106042,9 @@
       "text": "Kenya {label} khahlanong le kwalifikeishene ena pele.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Hlahloba hore faele ya kharikhulamo e kentswe ho fihlela dikriteria tsa yona tsa tlhahlobo tsa ka hare, mme o e kenye hape.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Faele e kenngwang ha se ntho e tshwanang le di-module, dihlooho le dikriteria tsa yona di le pokellong ya data. Ho fihlela di le teng, potso e ke ke ya tshwauwa ho letho mme ha ho letho le ka hlahlobang bophara.",
@@ -106730,9 +106730,9 @@
       "text": "Tafole eo e ne e sa kgone ho baleha. E bule hape mme o leke hape.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "E tisitswe, mme sephiri sa yona se lebetswe.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "E bolokilwe. Tswa mme o e leke leqepheng la ho kena.",
@@ -107030,9 +107030,9 @@
       "text": "Nomoro ya akhrediteishene ya mofani ka boyona, ho tswa ditlhophisong tsa mokgatlo.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "E a hlokahala, mme e tlameha ho tshwana le nomoro ya boitsebiso.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "Sesupi sa SAQA sa seo moithuti a ngodisitsweng ho sona.",
@@ -109098,7 +109098,7 @@
     },
     "marking.sectionHint": {
       "text": "Se se dirilweng sentle fano, le se se tshwanetseng go dirwa ka tsela e sele ka nako e e latelang.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Ntšhafatsa tshwaelo",
@@ -109202,7 +109202,7 @@
     },
     "pack.instrumentIntro": {
       "text": "Pampiri jaaka e ne e beilwe, le kaelo e e tshwailweng ka yone.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Pampiri {code}",
@@ -109718,7 +109718,7 @@
     },
     "appeals.noteHint": {
       "text": "Se se builweng, le le mang",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "Moithuti a ka bala seno",
@@ -109866,7 +109866,7 @@
     },
     "rpl.checked": {
       "text": "Se o se sekasekileng, le se o se fitlheletseng",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "E newe ka",
@@ -110122,7 +110122,7 @@
     },
     "fisa.outcomes": {
       "text": "Diphetho tsa maemo a go tswa, le kwa pampiri e di tlhatlhobang teng",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Karolo 2 ya dipego tsotlhe tse pedi. Ke lefelo le le lengwe fela le le bontshang gore pampiri e akaretsa boitseanape, e seng fela go tshwana le tlhatlhobo.",
@@ -110566,7 +110566,7 @@
     },
     "ready.achieved": {
       "text": "Ditekanyetso tse {achieved} mo go tse {total} tsa tlhatlhobo ya selegae di fitlheletswe, mme maitemogelo a tiro a supilwe ke {record} e e tshwailweng.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Setatemente sa Diphetho se ka ntshiwa.",
@@ -111994,7 +111994,7 @@
     },
     "conduct.findingsHint": {
       "text": "Se se fitlhetsweng, le ka mabaka afe",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Rekota se se fitlhetsweng",
@@ -112014,7 +112014,7 @@
     },
     "conduct.termsHint": {
       "text": "Molao o o thubilweng, maemo a a solofetsweng, le se se diregang fa go tlhola go direga gape.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Go a ntshiwa…",
@@ -112046,7 +112046,7 @@
     },
     "conduct.rights": {
       "text": "Temoso e bolelela moithuti gore a ka thusiwa ke moithuti yo mongwe, a tlhagisa tsheko ya gagwe, a bitsa basupi mme a ba botsa dipotso.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Bonnye diura tse {hours} go tswa jaanong. Temoso e khutshwane e a ganwa: ke molato o boipiletso bo o wang ka one, go sa kgathalesege gore moithuti o dirile eng.",
@@ -113162,7 +113162,7 @@
     },
     "sitting.invigilator": {
       "text": "Motlhokomedi wa tlhatlhobo (ga o patelesege, mme o ka beiwa ka letsatsi leo)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Ga go ope go fitlha jaanong",
@@ -113822,7 +113822,7 @@
     },
     "fromDoc.openIt": {
       "text": "Bula, mme o okeletse se se tlhaelang",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Setlhogo",
@@ -115610,7 +115610,7 @@
     },
     "spine.and": {
       "text": ", le",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "kgato",
@@ -116198,7 +116198,7 @@
     },
     "brand.removeLogo": {
       "text": "Tlosa, mme o bontshe leina go na le sone",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Kgotsa aterese, fa setshwantsho se setse se le kwa gongwe",
@@ -116294,7 +116294,7 @@
     },
     "shape.statutoryCovers": {
       "text": "Dipego tsa NLRD le Edu.Dex, dipego tsa WSP le ATR, le lenaane la molao le le kwa morago ga tsone.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "o kwa ntle ga Aforika Borwa, kgotsa mongwe o dira ditlhagiso ka boemo jwa gago.",
@@ -116394,7 +116394,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Kosi ke se moithuti a beiwang mo go sone mme a se dira: dithuto tsa yone, dibuka tsa yone tsa tiro, ditlhatlhobo tsa yone. E ka nna ka fa tlase ga lenaneo, mme ga e tlhoke go araba boitseanape bope.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "Batho ba gago ba re kosi, kgotsa o aga katiso e e sa laolwang ke boitseanape bope.",
@@ -116406,7 +116406,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Yuniti ya thuto ke se moithuti a se dirang, mme e emisetsa kosi ka botlalo. E mo teng ga boitseanape, e kopanya dimodiule tsa kitso, tsa tiragatso le tsa lefelo la tiro tse di direlang phetho e le nngwe ya maemo a go tswa.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "Batho ba gago ba re yuniti ya thuto go na le kosi. Kharikhulamo e phasalatsa dimodiule mme e tlogela go kopanya go wena, ka jalo ono ke sebopego sa gago. E tlhoka boitseanape kwa godimo.",
@@ -116914,7 +116914,7 @@
     },
     "ext.openaiCreate": {
       "text": "Bopa senotlolo kwa {site}, ka fa tlase ga {menu}, mme o se kgomaretse kwa godimo. Se simologa ka {prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "Dinotlolo tsa API",
@@ -118818,7 +118818,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "Moithuti, le mongwe le mongwe yo a mmontshang.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "Faele ya moithuti, e e tshwailweng ke mokoetlisi kwa mothapong yo o amogelang.",
@@ -118826,7 +118826,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "E bolokwa jaaka bosupi, mme e neelwa motlhokomedi wa QCTO mo ketelong.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Se sethala se se tlhagisang",
@@ -119582,7 +119582,7 @@
     },
     "enrolForm.completePrint": {
       "text": "E feletse. E gatise, o dire gore moithuti a e tshwaye, mme o e boloke.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Boela kwa foromong",
@@ -119606,7 +119606,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Rre, Mme, Ngaka, jalo jalo.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Leina la magareng",
@@ -120538,7 +120538,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Se ntshitswe {holder} sa {title}, mme sa gogiwa ka {date}.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Lebaka le le neilweng: {reason}",
@@ -122148,9 +122148,9 @@
       "text": "Bolela se se latlhegetsweng, ka tlhamalalo. Moithuti ga a kgone go araba \"boitshwaro jo bo sa siamang\", mme le kgotla ga e kgone.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "E tsserwe, mme moithuti o na le yone e kwadilwe.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Kgang eo e tswaletswe.",
@@ -123292,9 +123292,9 @@
       "text": "Tlhopha faele ya ditatemente tse o batlang go di tsenya.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "E kgaoletswe, mme senotlolo sa yone se phimotswe.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "Ga go na lefelo la go boloka le le golagantsweng, kgotsa le timilwe.",
@@ -123944,9 +123944,9 @@
       "text": "Tsenya {label} kgatlhanong le boitseanape jono pele.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Tlhatlhoba gore faele ya kharikhulamo e kwadilwe go ya go ditekanyetso tsa yone tsa selegae tsa tlhatlhobo, o be o e tsenya gape.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Faele e e tsenngwang ga e tshwane le dimodiule, ditlhogo le ditekanyetso tsa yone go nna mo database. Go fitlha di le teng, potso ga e kgone go tshwaiwa ka sepe mme ga go sepe se se ka tlhatlhobang gore go akareditswe eng.",
@@ -124632,9 +124632,9 @@
       "text": "Tafole eo ga e a kgona go baliwa. E bule gape o be o leke gape.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "E timilwe, mme sephiri sa yone se phimotswe.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "E bolokilwe. Tswa o bo o e leke go tswa mo letlakaleng la go tsena.",
@@ -124932,9 +124932,9 @@
       "text": "Nomoro ya moabi ka bosone ya akhredithesheine, go tswa mo dithulaganyong tsa mokgatlho.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "Go a tlhokega, mme go tshwanetse go tshwana le nomoro ya boitshupo.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "Boitshupo jwa SAQA jwa se moithuti a kwadisitsweng mo go sone.",
@@ -127000,7 +127000,7 @@
     },
     "marking.sectionHint": {
       "text": "Lokwentekile kahle lapha, nalokufanele kwentiwe ngendlela lehlukile ngesikhatsi lesilandzelako.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Buyekeza licophelo",
@@ -127104,7 +127104,7 @@
     },
     "pack.instrumentIntro": {
       "text": "Iphepha njengoba lasetwa, nesikhombisi lelaphawulwa ngaso.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Iphepha {code}",
@@ -127620,7 +127620,7 @@
     },
     "appeals.noteHint": {
       "text": "Lokuxoxwe, nangubani",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "Umfundzi angakufundza loku",
@@ -127768,7 +127768,7 @@
     },
     "rpl.checked": {
       "text": "Lokuhloliwe, nalokukwentile",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "Kunikwe mhla ka",
@@ -128024,7 +128024,7 @@
     },
     "fisa.outcomes": {
       "text": "Imiphumela yeleveli yekuphuma, nalapho iphepha lihlola khona",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Sigaba 2 semibiko yomibili. Yindzawo yodvwa lekhombisa kutsi iphepha livalela likhwalifikheshini hhayi kubukeka nje njengembhalo.",
@@ -128468,7 +128468,7 @@
     },
     "ready.achieved": {
       "text": "{achieved} kusuka ku-{total} emagunya ekuhlolwa kwangekhatsi afinyelelwe, futsi lwati lwasemsebentini lufakazelwe ngu-{record} losayiniwe.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Sitatimende Semiphumela singakhishwa.",
@@ -129896,7 +129896,7 @@
     },
     "conduct.findingsHint": {
       "text": "Lokutfolakele, nemtsetfo lokusekelwe kuwo",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Rekhoda lokutfolakele",
@@ -129916,7 +129916,7 @@
     },
     "conduct.termsHint": {
       "text": "Umtsetfo lophulwe, sitandardi lesilindzeleke, nalokwentekako uma loko kwenteka futsi.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Iyakhipha…",
@@ -129948,7 +129948,7 @@
     },
     "conduct.rights": {
       "text": "Saziso sitjela umfundzi kutsi angasitwa ngumfundzi lofundza naye, ashwiyele udaba lwakhe, futsi ababize futsi abuke bofakazi.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Ngetulu kwemahora la-{hours} kusuka nyalo. Saziso lesifishane siyenqatjwa: siyiphutsa lelinqotjelwa ngalo sikhalo, noma ngabe umfundzi wentani.",
@@ -131064,7 +131064,7 @@
     },
     "sitting.invigilator": {
       "text": "Umbheki wekuhlolwa (ngekukhetsa, futsi ungasethwa ngelilanga)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Akekho okwamanje",
@@ -131724,7 +131724,7 @@
     },
     "fromDoc.openIt": {
       "text": "Livule, bese wengeta lokushodako",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Sihloko",
@@ -133512,7 +133512,7 @@
     },
     "spine.and": {
       "text": ", futsi",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "sinyatselo",
@@ -134100,7 +134100,7 @@
     },
     "brand.removeLogo": {
       "text": "Susa, bese ukhombisa ligama esikhundleni",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Noma likheli, uma sitfombe sesivele sigcinwe kwenye indzawo",
@@ -134196,7 +134196,7 @@
     },
     "shape.statutoryCovers": {
       "text": "Kuphumisa kwe-NLRD ne-Edu.Dex, emabuyiselo e-WSP ne-ATR, nerejista yasemtsetfweni lesekela loko.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "ungaphandle kweNingizimu Afrika, noma kukhona lomunye lofayela egameni lakho.",
@@ -134296,7 +134296,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Sifundvo yilokubekwa kona umfundzi futsi asebente ngako: emalesoni aso, tincwadzi tato temisebenti, kuhlolwa kwaso. Singaba ngaphansi keluhlelo, futsi asidzingi kuphendvula kunoma yiliphi likhwalifikheshini.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "Bantfu bakho batsi sifundvo, noma wakha kuqeqeshwa lokungalawulwa ngulikhwalifikheshini.",
@@ -134308,7 +134308,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Sigaba sekufundza yilokusebenta kona umfundzi, futsi sitsatsa indzawo yesifundvo sonkhe. Sisekhatsi kwelikhwalifikheshini, sihlanganisa timojula telwati, tekwenta netasemsebentini letisebenta Umphumela Weleveli Yekuphuma munye.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "Bantfu bakho batsi sigaba sekufundza kunesifundvo. Kharikhulamu ishicilela timojula futsi ishiya kuhlanganisa kuwe, ngako lesi sakhiwo sakho. Sidzinga likhwalifikheshini etulu.",
@@ -134816,7 +134816,7 @@
     },
     "ext.openaiCreate": {
       "text": "Dala sihluthulelo ku-{site}, ngaphansi kwe-{menu}, bese usinamathisela ngenhla. Sicala nge-{prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "Tihluthulelo te-API",
@@ -136720,7 +136720,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "Umfundzi nalotsi ubatjengisa yona.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "Ifayela lemfundzi, lelisayinwe ngumqeqeshi kumqashi lophatsa.",
@@ -136728,7 +136728,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "Ifayelwe njengebufakazi, futsi inikwe umbhekisisi we-QCTO uma uvakashile.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Lokukhiphwa yipulatifomu",
@@ -137484,7 +137484,7 @@
     },
     "enrolForm.completePrint": {
       "text": "Kuphelele. Yiphrinte, umfundzi ayisayine, bese uyifayela.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Buyela efomini",
@@ -137508,7 +137508,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Mnumzane, Nkosikati, Dokotela, njalo njalo.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Ligama lesibili",
@@ -138440,7 +138440,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Sakhishelwa {holder} ngekuphetsa {title}, futsi sarekwa mhla ka-{date}.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Sizatfu lesinikeliwe: {reason}",
@@ -140050,9 +140050,9 @@
       "text": "Sho lokushiwo ngekuhlelekile. Umfundzi akakwati kuphendvula 'imizwa lemibi', futsi nekulalelwa kwecala akukwati.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "Kunqunyiwe, futsi umfundzi unaso ngekubhalwa.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Lelicala selivaliwe.",
@@ -141194,9 +141194,9 @@
       "text": "Khetsa lifayela lemitatimende yekungenisa.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "Kuhlukanisiwe, futsi sikhiya sayo sikhohliwe.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "Akukho sitolo lesixhunyiwe, noma sicitsiwe.",
@@ -141846,9 +141846,9 @@
       "text": "Layida {label} kulelikhwalifikheshini kucala.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Hlola kutsi lifayela lekharikhulamu libhalwe ngamunye ngamunye kuze kufike emaligunya alo ekuhlola langaphakatsi, bese uliyangenisa futsi.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Kulayida lifayela akufani nekutsi timojula tayo, tihloko nemaligunya kusesisekelweni sedatha. Kuze kube njalo, umbuto awukwati kumakwa kulutfo futsi akukho lokungahlola kukhava.",
@@ -142534,9 +142534,9 @@
       "text": "Leyo thebula ayikwatanga kufundvwa. Yivule futsi uzame futsi.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "Kucitsiwe, futsi imfihlo yayo ikhohliwe.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "Kugcinwe. Phuma uzame ekhasini lekungena.",
@@ -142834,9 +142834,9 @@
       "text": "Inombolo yekugunyazwa yemhlinzeki uqobo, kusuka ku-Tinkhetho tenhlangano.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "Kuyadzingeka, futsi kufanele kuhambisane nenombolo yesazisi.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "ID ye-SAQA yalokubhalisele kuko umfundzi.",
@@ -144902,7 +144902,7 @@
     },
     "marking.sectionHint": {
       "text": "Leswi swi endliweke kahle laha, ni leswi u nga swi endlaka hi ndlela yin'wana nkarhi lowu landzelaka.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Antswisa xihlamuselo",
@@ -145006,7 +145006,7 @@
     },
     "pack.instrumentIntro": {
       "text": "Phephara hilaha ri vekiweke hakona, ni nkongomiso lowu ri makiweke ha wona.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Phephara {code}",
@@ -145522,7 +145522,7 @@
     },
     "appeals.noteHint": {
       "text": "Leswi nga vulavuriwa, ni ni mani",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "Mudyondzi a nga swi hlaya leswi",
@@ -145670,7 +145670,7 @@
     },
     "rpl.checked": {
       "text": "Leswi u swi kambisiseke, ni leswi u swi gimeteke",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "Swi nyikiwe hi siku ra",
@@ -145926,7 +145926,7 @@
     },
     "fisa.outcomes": {
       "text": "Vuyelo bya le henhla bya ntiko, ni laha phephara ri byi kambisisaka kona",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Xiphemu 2 xa swiviko hinkwaswo. Ndhawu ntsena leyi kombisaka leswaku phephara ri funengeta kwalifikheyixini, ku nga ri ntsena ku languteka ku fana ni ndzavisiso.",
@@ -146370,7 +146370,7 @@
     },
     "ready.achieved": {
       "text": "Swipimelo swa {achieved} eka {total} swa nkambisiso wa le ndzeni swi fikeleriwile, naswona ntokoto wa ntirho wu tiyisiwile hi {record} leyi sayiniweke.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Xitatimente xa Mbuyelo xi nga humesiwa.",
@@ -147798,7 +147798,7 @@
     },
     "conduct.findingsHint": {
       "text": "Leswi kumiweke, ni leswi ku hlawuriweke ha swona",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Tsala leswi kumiweke",
@@ -147818,7 +147818,7 @@
     },
     "conduct.termsHint": {
       "text": "Nawu lowu tshoveriweke, xiyimo lexi languteriweke, ni leswi humelelaka loko swi tlhela swi endleka.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Ku humesa…",
@@ -147850,7 +147850,7 @@
     },
     "conduct.rights": {
       "text": "Xitiviso xi byela mudyondzi leswaku a nga pfuniwa hi mudyondzi-kulobye, a nyikela mhaka ya yena, a vitana ni ku vutisa timbhoni.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Ku ehleketa ku sukela sweswi tiawara ta {hours} kumbe ku tlula. Xitiviso xa nkarhi wo koma xa alaniwa: hi xona xihoxo lexi xikombelo xo kandziyisa xi wiwaka hi xona, ku nga khathariseki leswi mudyondzi a swi endleke.",
@@ -148966,7 +148966,7 @@
     },
     "sitting.invigilator": {
       "text": "Mulawuri wa nkambisiso (swa ku hlawula, naswona u nga vekiwa hi siku ra wona)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "A ku na yena",
@@ -149626,7 +149626,7 @@
     },
     "fromDoc.openIt": {
       "text": "Yi pfule, kutani u engetela leswi nga kona",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Xihloko",
@@ -151414,7 +151414,7 @@
     },
     "spine.and": {
       "text": ", ni",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "xikhale",
@@ -152002,7 +152002,7 @@
     },
     "brand.removeLogo": {
       "text": "Susa, u kombisa vito ematshan'wini",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Kumbe adiresi, loko xifaniso xi se xi hlayisiwile kun'wana",
@@ -152098,7 +152098,7 @@
     },
     "shape.statutoryCovers": {
       "text": "Ku humesiwa ka NLRD ni Edu.Dex, tirhiphothi ta WSP ni ATR, ni rhejista ya nawu leyi ta hi ku seketela.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "u le handle ka Afrika-Dzonga, kumbe un'wana u tsala hi vito ra wena.",
@@ -152198,7 +152198,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Ndzetelo i leswi mudyondzi a vekiwaka eka swona a swi tirha: tidyondzo ta wona, tibuku ta wona ta ntirho, tinkambisiso ta wona. Wu nga va ehansi ka purogirama, naswona a wu fanelanga ku fambisana ni kwalifikheyixini.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "Vanhu va wena va vula ndzetelo, kumbe u aka vuleteri lebyi kwalifikheyixini yi nga byi lawuliki.",
@@ -152210,7 +152210,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Yuniti ya dyondzo i leswi mudyondzi a swi tirhaka, naswona yi tekela ndzetelo ndhawu hi ku helela. Yi tshama endzeni ka kwalifikheyixini, yi hlanganisa swimodyuli swa vutivi, swa ntirho wa ku endla ni swa ndhawu ya ntirho leswi tirhelaka vuyelo byin'we bya leveli yo huma.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "Vanhu va wena va vula yuniti ya dyondzo ematshan'wini ya ndzetelo. Kharikhulamu yi kandziyisa swimodyuli, yi siya ku swi hlanganisa eka wena, hikwalaho leswi i xivumbeko xa wena n'wini. Yi lava kwalifikheyixini ehenhla.",
@@ -152718,7 +152718,7 @@
     },
     "ext.openaiCreate": {
       "text": "Endla khii eka {site}, ehansi ka {menu}, kutani u yi namarhela laha henhla. Yi sungula hi {prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "Tikhii ta API",
@@ -154622,7 +154622,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "Mudyondzi, ni un'wana ni un'wana loyi a nga ta n'wi kombisa.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "Fayili ya mudyondzi, leyi sayiniweke hi mukoki eka mutirhisi loyi a amukeleke.",
@@ -154630,7 +154630,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "Xi hlayisiwa tanihi vumbhoni, naswona xi nyikiwa mulavisisi wa QCTO loko a endzela.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Leswi pulatifomo yi swi humesaka",
@@ -155386,7 +155386,7 @@
     },
     "enrolForm.completePrint": {
       "text": "Swi helerile. Yi print, u endla leswaku mudyondzi a yi sayina, u yi hlayisa.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Tlhelela eka foromo",
@@ -155410,7 +155410,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Mr, Ms, Dr, na swin'wana.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Vito ra le xikarhi",
@@ -156342,7 +156342,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Xi nyikiwe {holder} eka {title}, kutani xi tlhelisiwile hi {date}.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Xivangelo lexi nyikiweke: {reason}",
@@ -157952,9 +157952,9 @@
       "text": "Vula leswi vuriwaka, hi ndlela yo karhi. Mudyondzi a nge hlamuli 'mahanyelo yo biha', naswona ni nhlengeletano a yi nge swi kotiki.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "Ku vekiwile xiboho, naswona mudyondzi u na xona hi matsalwa.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Mhaka yoleyo yi pfariwile.",
@@ -159096,9 +159096,9 @@
       "text": "Hlawula fayili ya switatimente leswi nga ta nghenisiwa.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "Swi tshikiwile, kutani khii ya swona yi rivaleriwile.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "A ku na xihlayiselo lexi hlanganisiweke, kumbe xi pfariwile.",
@@ -159748,9 +159748,9 @@
       "text": "Sungula u nghenisa {label} eka kwalifikheyixini leyi.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Kambisisa leswaku fayili ya kharikhulamu yi tsariwile ku ya fika eka swipimelo swa yona swa nkambisiso swa le ndzeni, kutani u yi nghenisa nakambe.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Ku nghenisa fayili a hi ku fana ni swimodyuli, tinhloko-mhaka ni swipimelo swa yona ku va eka database. Ku fikela swi va kona, xivutiso a xi nge hlanganisiwi na nchumu, naswona a ku na nchumu lowu nga kambisisaka ku funengeteka.",
@@ -160436,9 +160436,9 @@
       "text": "Tafula yoleyo a yi hlayekanga. Yi pfule nakambe u ringeta.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "Swi tshikiwile, kutani xihundla xa swona xi rivaleriwile.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "Swi hlayisiwile. Huma kutani u ringeta eka rhijisi ro nghena.",
@@ -160736,9 +160736,9 @@
       "text": "Nomboro ya ku amukeriwa hi nawu ya mupfuneti n'wini, ku suka eka swivekiwa swa muqashi.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "Swi lavekile, naswona swi fanele ku fambisana ni nomboro ya vun'wini.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "Nkomba wa SAQA wa leswi mudyondzi a tsarisiweke eka swona.",
@@ -162804,7 +162804,7 @@
     },
     "marking.sectionHint": {
       "text": "Lo que salió bien aquí y qué hacer de otra manera la próxima vez.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Actualizar comentario",
@@ -162908,7 +162908,7 @@
     },
     "pack.instrumentIntro": {
       "text": "La prueba tal como se elaboró y la guía con la que se calificó.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Prueba {code}",
@@ -163424,7 +163424,7 @@
     },
     "appeals.noteHint": {
       "text": "Qué se discutió y con quién",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "El estudiante puede leer esto",
@@ -163572,7 +163572,7 @@
     },
     "rpl.checked": {
       "text": "Lo que comprobó y lo que concluyó",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "Concedido el",
@@ -163828,7 +163828,7 @@
     },
     "fisa.outcomes": {
       "text": "Resultados del nivel de salida y dónde los evalúa la prueba",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Sección 2 de ambos informes. Es el único lugar que muestra que la prueba abarca la cualificación y no solo se parece a un examen.",
@@ -164272,7 +164272,7 @@
     },
     "ready.achieved": {
       "text": "{achieved} de {total} criterios de evaluación interna alcanzados, y experiencia laboral demostrada mediante una {record} firmada.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Se puede emitir una constancia de resultados.",
@@ -165700,7 +165700,7 @@
     },
     "conduct.findingsHint": {
       "text": "Qué se determinó y con qué fundamento",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Registrar las conclusiones",
@@ -165720,7 +165720,7 @@
     },
     "conduct.termsHint": {
       "text": "La norma infringida, el estándar esperado y qué ocurre si se repite.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Emitiendo…",
@@ -165752,7 +165752,7 @@
     },
     "conduct.rights": {
       "text": "El aviso informa al estudiante de que puede ser asistido por otro estudiante, presentar su caso y llamar e interrogar a testigos.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Al menos {hours} horas a partir de ahora. Se rechaza un aviso con poca antelación: es el defecto por el que se gana una apelación, haya hecho lo que haya hecho el estudiante.",
@@ -166868,7 +166868,7 @@
     },
     "sitting.invigilator": {
       "text": "Vigilante (opcional, puede indicarse el mismo día)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Nadie todavía",
@@ -167528,7 +167528,7 @@
     },
     "fromDoc.openIt": {
       "text": "Ábrala y agregue lo que falta",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Título",
@@ -169316,7 +169316,7 @@
     },
     "spine.and": {
       "text": ", y",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "un paso",
@@ -169904,7 +169904,7 @@
     },
     "brand.removeLogo": {
       "text": "Quitar y mostrar el nombre",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "O una dirección, si la imagen ya está alojada en otro sitio",
@@ -170000,7 +170000,7 @@
     },
     "shape.statutoryCovers": {
       "text": "Exportaciones a NLRD y Edu.Dex, declaraciones WSP y ATR, y el registro reglamentario que las respalda.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "usted está fuera de Sudáfrica, o alguien más presenta los informes en su nombre.",
@@ -170100,7 +170100,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Un curso es aquello en lo que se matricula a un estudiante y que este recorre: sus lecciones, sus cuadernos de trabajo, sus evaluaciones. Puede estar dentro de un programa y no necesita responder a ninguna cualificación.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "Su personal dice curso, o usted elabora formaciones que ninguna cualificación regula.",
@@ -170112,7 +170112,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Una unidad de estudio es lo que un estudiante recorre y sustituye por completo al curso. Está dentro de una cualificación y agrupa los módulos de conocimientos, prácticos y de lugar de trabajo que sirven a un resultado del nivel de salida.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "Su personal dice unidad de estudio y no curso. El currículo publica módulos y deja la agrupación a su criterio, así que esta es su propia estructura. Requiere una cualificación en la cima.",
@@ -170620,7 +170620,7 @@
     },
     "ext.openaiCreate": {
       "text": "Cree una clave en {site}, en {menu}, y péguela arriba. Empieza por {prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "Claves de API",
@@ -172524,7 +172524,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "El estudiante y quienquiera a quien se lo muestre.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "El expediente del estudiante, firmado por un mentor del empleador anfitrión.",
@@ -172532,7 +172532,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "Se archiva como evidencia y se entrega a un monitor del QCTO durante una visita.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Lo que produce la plataforma",
@@ -173288,7 +173288,7 @@
     },
     "enrolForm.completePrint": {
       "text": "Completo. Imprímalo, haga que el estudiante lo firme y archívelo.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Volver al formulario",
@@ -173312,7 +173312,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Sr., Sra., Dr., etc.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Segundo nombre",
@@ -174244,7 +174244,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Se emitió a {holder} por {title} y se retiró el {date}.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Motivo indicado: {reason}",
@@ -175854,9 +175854,9 @@
       "text": "Indique qué se alega, de forma concreta. Un estudiante no puede responder a «mala actitud», ni tampoco una audiencia.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "Decidido, y el estudiante lo tiene por escrito.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Ese caso está cerrado.",
@@ -176998,9 +176998,9 @@
       "text": "Elija el archivo de declaraciones que desea importar.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "Desconectado, y su clave olvidada.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "No hay ningún almacén conectado, o está desactivado.",
@@ -177650,9 +177650,9 @@
       "text": "Cargue primero el {label} para esta cualificación.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Compruebe que el archivo del currículo se haya transcrito hasta sus criterios de evaluación interna e impórtelo de nuevo.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Que el archivo esté cargado no equivale a que sus módulos, temas y criterios estén en la base de datos. Mientras no lo estén, no se puede asociar una pregunta a nada y nada puede comprobar la cobertura.",
@@ -178338,9 +178338,9 @@
       "text": "No se pudo leer esa tabla. Vuelva a abrirla e inténtelo de nuevo.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "Desactivado, y su secreto olvidado.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "Guardado. Cierre sesión y pruébelo desde la página de inicio de sesión.",
@@ -178638,9 +178638,9 @@
       "text": "El número de acreditación del propio proveedor, tomado de la configuración del inquilino.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "Obligatorio, y debe coincidir con el número de identidad.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "El identificador de la SAQA de aquello en lo que el estudiante está matriculado.",
@@ -180706,7 +180706,7 @@
     },
     "marking.sectionHint": {
       "text": "Ce qui s’est bien passé ici, et ce qu’il faudra faire autrement la prochaine fois.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Mettre à jour le commentaire",
@@ -180810,7 +180810,7 @@
     },
     "pack.instrumentIntro": {
       "text": "L’épreuve telle qu’elle a été posée, et les consignes selon lesquelles elle a été corrigée.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Épreuve {code}",
@@ -181326,7 +181326,7 @@
     },
     "appeals.noteHint": {
       "text": "Ce qui a été discuté, et avec qui",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "L’apprenant peut lire ceci",
@@ -181474,7 +181474,7 @@
     },
     "rpl.checked": {
       "text": "Ce que vous avez vérifié, et ce que vous avez conclu",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "Accordé le",
@@ -181730,7 +181730,7 @@
     },
     "fisa.outcomes": {
       "text": "Résultats de niveau de sortie, et où l’épreuve les évalue",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Section 2 des deux rapports. Le seul endroit qui montre que l’épreuve couvre la qualification, et pas seulement qu’elle ressemble à un examen.",
@@ -182174,7 +182174,7 @@
     },
     "ready.achieved": {
       "text": "{achieved} critères d’évaluation interne sur {total} atteints, et expérience en milieu de travail attestée par une {record} signée.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Un relevé de résultats peut être délivré.",
@@ -183602,7 +183602,7 @@
     },
     "conduct.findingsHint": {
       "text": "Ce qui a été constaté, et sur quelle base",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Enregistrer les conclusions",
@@ -183622,7 +183622,7 @@
     },
     "conduct.termsHint": {
       "text": "La règle enfreinte, la norme attendue, et ce qui se passe en cas de récidive.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Émission…",
@@ -183654,7 +183654,7 @@
     },
     "conduct.rights": {
       "text": "La convocation informe l’apprenant qu’il peut être assisté d’un autre apprenant, présenter sa défense, et faire venir et interroger des témoins.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Au moins {hours} heures à partir de maintenant. Un délai trop court est refusé : c’est le vice de forme sur lequel un recours est gagné, quoi que l’apprenant ait fait.",
@@ -184770,7 +184770,7 @@
     },
     "sitting.invigilator": {
       "text": "Surveillant (facultatif, peut être désigné le jour même)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Personne pour l’instant",
@@ -185430,7 +185430,7 @@
     },
     "fromDoc.openIt": {
       "text": "L’ouvrir et ajouter ce qui manque",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Titre",
@@ -187218,7 +187218,7 @@
     },
     "spine.and": {
       "text": ", et",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "une étape",
@@ -187806,7 +187806,7 @@
     },
     "brand.removeLogo": {
       "text": "Supprimer et afficher le nom à la place",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Ou une adresse, si l’image est déjà hébergée ailleurs",
@@ -187902,7 +187902,7 @@
     },
     "shape.statutoryCovers": {
       "text": "Exports NLRD et Edu.Dex, déclarations WSP et ATR, et registre réglementaire qui les sous-tend.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "vous êtes en dehors de l’Afrique du Sud, ou quelqu’un d’autre effectue les déclarations à votre place.",
@@ -188002,7 +188002,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Un cours est ce à quoi un apprenant est inscrit et qu’il parcourt : ses leçons, ses cahiers d’exercices, ses évaluations. Il peut se situer sous un programme, et n’a pas besoin de relever d’une qualification.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "Vos collaborateurs disent cours, ou vous construisez des formations qu’aucune qualification ne régit.",
@@ -188014,7 +188014,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Une unité d’étude est ce que parcourt un apprenant, et elle remplace entièrement le cours. Elle se situe à l’intérieur d’une qualification et regroupe les modules de connaissances, de compétence pratique et d’expérience en milieu de travail qui servent un même résultat de niveau de sortie.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "Vos collaborateurs disent unité d’étude plutôt que cours. Le curriculum publie des modules et laisse le regroupement à votre appréciation ; il s’agit donc de votre propre structure. Nécessite une qualification au sommet.",
@@ -188522,7 +188522,7 @@
     },
     "ext.openaiCreate": {
       "text": "Créez une clé sur {site}, sous {menu}, et collez-la ci-dessus. Elle commence par {prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "Clés API",
@@ -190426,7 +190426,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "L’apprenant, et toute personne à qui il le montre.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "Le dossier de l’apprenant, signé par un tuteur chez l’employeur d’accueil.",
@@ -190434,7 +190434,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "Classé comme preuve et remis à un contrôleur du QCTO lors d’une visite.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Ce que produit la plateforme",
@@ -191190,7 +191190,7 @@
     },
     "enrolForm.completePrint": {
       "text": "Complet. Imprimez-le, faites-le signer par l’apprenant et classez-le.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Retour au formulaire",
@@ -191214,7 +191214,7 @@
     },
     "enrolForm.titleHint": {
       "text": "M., Mme, Dr, etc.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Deuxième prénom",
@@ -192146,7 +192146,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Il a été délivré à {holder} pour {title}, et retiré le {date}.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Motif indiqué : {reason}",
@@ -193756,9 +193756,9 @@
       "text": "Indiquez précisément ce qui est reproché. Un apprenant ne peut pas répondre à « mauvaise attitude », ni une audience non plus.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "Décision rendue, et l’apprenant l’a reçue par écrit.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Ce dossier est clos.",
@@ -194900,9 +194900,9 @@
       "text": "Choisissez le fichier d’énoncés à importer.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "Déconnecté, et sa clé oubliée.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "Aucun entrepôt n’est connecté, ou il est désactivé.",
@@ -195552,9 +195552,9 @@
       "text": "Téléversez d’abord le {label} pour cette qualification.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Vérifiez que le fichier de curriculum a été transcrit jusqu’à ses critères d’évaluation internes, puis importez-le de nouveau.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Téléverser le fichier n’équivaut pas à avoir ses modules, thèmes et critères dans la base de données. Tant que ce n’est pas le cas, une question ne peut être rattachée à rien et rien ne peut vérifier la couverture.",
@@ -196240,9 +196240,9 @@
       "text": "Ce tableau n’a pas pu être lu. Rouvrez-le et réessayez.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "Désactivé, et son secret oublié.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "Enregistré. Déconnectez-vous et essayez depuis la page de connexion.",
@@ -196540,9 +196540,9 @@
       "text": "Le numéro d’accréditation du prestataire, tiré des paramètres de l’organisation.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "Obligatoire, et doit correspondre au numéro d’identité.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "L’identifiant SAQA de ce à quoi l’apprenant est inscrit.",
@@ -198608,7 +198608,7 @@
     },
     "marking.sectionHint": {
       "text": "Che cosa è andato bene qui e che cosa fare diversamente la prossima volta.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Aggiorna il commento",
@@ -198712,7 +198712,7 @@
     },
     "pack.instrumentIntro": {
       "text": "La prova così come è stata predisposta e le indicazioni in base alle quali è stata corretta.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Prova {code}",
@@ -199228,7 +199228,7 @@
     },
     "appeals.noteHint": {
       "text": "Che cosa è stato discusso e con chi",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "Il discente può leggerlo",
@@ -199376,7 +199376,7 @@
     },
     "rpl.checked": {
       "text": "Che cosa ha verificato e a che conclusione è giunto",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "Concesso il",
@@ -199632,7 +199632,7 @@
     },
     "fisa.outcomes": {
       "text": "Risultati di livello finale e dove la prova li valuta",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Sezione 2 di entrambi i rapporti. L'unico punto che mostra come la prova copra la qualifica anziché limitarsi ad avere l'aspetto di un esame.",
@@ -200076,7 +200076,7 @@
     },
     "ready.achieved": {
       "text": "{achieved} criteri di valutazione interna su {total} raggiunti ed esperienza lavorativa comprovata da {record} firmata.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Può essere rilasciato un attestato dei risultati.",
@@ -201504,7 +201504,7 @@
     },
     "conduct.findingsHint": {
       "text": "Che cosa è stato accertato e su quale base",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Registra le conclusioni",
@@ -201524,7 +201524,7 @@
     },
     "conduct.termsHint": {
       "text": "La regola violata, lo standard atteso e che cosa accade in caso di recidiva.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Emissione in corso…",
@@ -201556,7 +201556,7 @@
     },
     "conduct.rights": {
       "text": "L'avviso informa il discente che può farsi assistere da un altro discente, esporre il proprio caso e citare e interrogare testimoni.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Almeno {hours} ore da adesso. Un preavviso troppo breve viene rifiutato: è il vizio su cui si vince un ricorso, qualunque cosa abbia fatto il discente.",
@@ -202672,7 +202672,7 @@
     },
     "sitting.invigilator": {
       "text": "Sorvegliante (facoltativo, può essere indicato il giorno stesso)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Nessuno per ora",
@@ -203332,7 +203332,7 @@
     },
     "fromDoc.openIt": {
       "text": "Aprila e aggiungi quanto manca",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Titolo",
@@ -205120,7 +205120,7 @@
     },
     "spine.and": {
       "text": ", e",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "un passaggio",
@@ -205708,7 +205708,7 @@
     },
     "brand.removeLogo": {
       "text": "Rimuovi e mostra il nome al suo posto",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Oppure un indirizzo, se l'immagine è già ospitata altrove",
@@ -205804,7 +205804,7 @@
     },
     "shape.statutoryCovers": {
       "text": "Esportazioni NLRD ed Edu.Dex, dichiarazioni WSP e ATR e il registro normativo che le supporta.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "ci si trova al di fuori del Sudafrica, oppure qualcun altro presenta i documenti per conto dell'ente.",
@@ -205904,7 +205904,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Un corso è ciò a cui un discente viene iscritto e che percorre: le sue lezioni, i suoi quaderni di lavoro, le sue valutazioni. Può stare sotto un programma e non deve far riferimento ad alcuna qualifica.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "Le persone del Suo ente dicono corso, oppure si costruisce formazione che nessuna qualifica disciplina.",
@@ -205916,7 +205916,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Un'unità di studio è ciò che un discente percorre e sostituisce interamente il corso. Sta dentro una qualifica e raggruppa i moduli di conoscenza, pratici e di lavoro che servono a un risultato di livello finale.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "Le persone del Suo ente dicono unità di studio anziché corso. Il curriculum pubblica i moduli e lascia il raggruppamento a Lei, quindi questa è una struttura propria. Richiede una qualifica al vertice.",
@@ -206424,7 +206424,7 @@
     },
     "ext.openaiCreate": {
       "text": "Creare una chiave su {site}, sotto {menu}, e incollarla qui sopra. Inizia con {prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "Chiavi API",
@@ -208328,7 +208328,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "Il discente e chiunque lo mostri.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "Il fascicolo del discente, firmato da un tutor presso il datore di lavoro ospitante.",
@@ -208336,7 +208336,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "Archiviato come evidenza e consegnato a un ispettore del QCTO durante una visita.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Che cosa produce la piattaforma",
@@ -209092,7 +209092,7 @@
     },
     "enrolForm.completePrint": {
       "text": "Completo. Stamparlo, farlo firmare al discente e archiviarlo.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Torna al modulo",
@@ -209116,7 +209116,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Sig., Sig.ra, Dott. e così via.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Secondo nome",
@@ -210048,7 +210048,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "È stato rilasciato a {holder} per {title} e ritirato il {date}.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Motivo indicato: {reason}",
@@ -211658,9 +211658,9 @@
       "text": "Indicare specificamente che cosa viene contestato. Un discente non può rispondere a «atteggiamento scorretto», e nemmeno un'udienza.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "Deciso, e il discente lo ha per iscritto.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Questo caso è chiuso.",
@@ -212802,9 +212802,9 @@
       "text": "Scegliere il file di dichiarazioni da importare.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "Disconnesso, e la relativa chiave è stata dimenticata.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "Nessun archivio è collegato, oppure è disattivato.",
@@ -213454,9 +213454,9 @@
       "text": "Caricare prima {label} per questa qualifica.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Verificare che il file del curricolo sia stato trascritto fino ai criteri di valutazione interni, poi importarlo di nuovo.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Caricare il file non equivale ad avere nel database i suoi moduli, argomenti e criteri. Finché non ci sono, una domanda non può essere associata a nulla e nulla può verificare la copertura.",
@@ -214142,9 +214142,9 @@
       "text": "Non è stato possibile leggere quella tabella. Riaprirla e riprovare.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "Disattivato, e il relativo segreto è stato dimenticato.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "Salvato. Uscire e provare dalla pagina di accesso.",
@@ -214442,9 +214442,9 @@
       "text": "Il numero di accreditamento dell'ente formativo, tratto dalle impostazioni dell'ente.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "Obbligatorio, e deve corrispondere al numero di identità.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "L'identificativo SAQA di ciò a cui il discente è iscritto.",
@@ -216510,7 +216510,7 @@
     },
     "marking.sectionHint": {
       "text": "Was hier gut war und was beim nächsten Mal anders gemacht werden sollte.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Kommentar aktualisieren",
@@ -216614,7 +216614,7 @@
     },
     "pack.instrumentIntro": {
       "text": "Die Prüfungsarbeit, wie sie gestellt wurde, und die Hinweise, nach denen sie bewertet wurde.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Prüfungsarbeit {code}",
@@ -217130,7 +217130,7 @@
     },
     "appeals.noteHint": {
       "text": "Was besprochen wurde und mit wem",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "Die lernende Person darf dies lesen",
@@ -217278,7 +217278,7 @@
     },
     "rpl.checked": {
       "text": "Was Sie geprüft haben und zu welchem Schluss Sie gekommen sind",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "Gewährt am",
@@ -217534,7 +217534,7 @@
     },
     "fisa.outcomes": {
       "text": "Ergebnisse auf Abschlussniveau und wo die Prüfungsarbeit sie beurteilt",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Abschnitt 2 beider Berichte. Die einzige Stelle, die zeigt, dass die Prüfungsarbeit die Qualifikation abdeckt und nicht nur wie eine Prüfung aussieht.",
@@ -217978,7 +217978,7 @@
     },
     "ready.achieved": {
       "text": "{achieved} von {total} internen Assessment-Kriterien erreicht, und Praxiserfahrung durch eine unterzeichnete {record} nachgewiesen.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Eine Ergebnisbescheinigung kann ausgestellt werden.",
@@ -219406,7 +219406,7 @@
     },
     "conduct.findingsHint": {
       "text": "Was festgestellt wurde und auf welcher Grundlage",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Feststellungen erfassen",
@@ -219426,7 +219426,7 @@
     },
     "conduct.termsHint": {
       "text": "Die verletzte Regel, der erwartete Standard und was bei einer Wiederholung geschieht.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "Wird ausgestellt…",
@@ -219458,7 +219458,7 @@
     },
     "conduct.rights": {
       "text": "Die Ladung teilt der lernenden Person mit, dass sie sich von einer Mitlernenden oder einem Mitlernenden unterstützen lassen, ihren Fall darlegen sowie Zeugen benennen und befragen darf.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Mindestens {hours} Stunden ab jetzt. Eine zu kurzfristige Ladung wird abgelehnt: Sie ist der Mangel, an dem ein Einspruch Erfolg hat, unabhängig davon, was die lernende Person getan hat.",
@@ -220574,7 +220574,7 @@
     },
     "sitting.invigilator": {
       "text": "Aufsichtsperson (optional, kann am Tag festgelegt werden)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Noch niemand",
@@ -221234,7 +221234,7 @@
     },
     "fromDoc.openIt": {
       "text": "Öffnen und ergänzen, was fehlt",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Titel",
@@ -223022,7 +223022,7 @@
     },
     "spine.and": {
       "text": ", und",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "ein Schritt",
@@ -223610,7 +223610,7 @@
     },
     "brand.removeLogo": {
       "text": "Entfernen und stattdessen den Namen anzeigen",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Oder eine Adresse, falls das Bild bereits anderswo gehostet wird",
@@ -223706,7 +223706,7 @@
     },
     "shape.statutoryCovers": {
       "text": "NLRD- und Edu.Dex-Exporte, WSP- und ATR-Meldungen und das gesetzliche Register dahinter.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "Sie außerhalb Südafrikas sind oder jemand anderes für Sie meldet.",
@@ -223806,7 +223806,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Ein Kurs ist das, wozu eine lernende Person zugeordnet wird und womit sie arbeitet: seine Lektionen, seine Arbeitsbücher, seine Assessments. Er kann unter einem Programm stehen und muss keiner Qualifikation zugeordnet sein.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "Ihre Personen sagen Kurs, oder Sie bauen Schulungen, die keine Qualifikation regelt.",
@@ -223818,7 +223818,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Eine Lerneinheit ist das, womit eine lernende Person arbeitet, und sie ersetzt den Kurs vollständig. Sie liegt innerhalb einer Qualifikation und bündelt die Wissens-, Praxis- und Arbeitsplatzmodule, die einem Ergebnis auf Abschlussniveau dienen.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "Ihre Personen sagen Lerneinheit statt Kurs. Das Curriculum veröffentlicht Module und überlässt die Gruppierung Ihnen, daher ist dies Ihre eigene Struktur. Erfordert eine Qualifikation an oberster Stelle.",
@@ -224326,7 +224326,7 @@
     },
     "ext.openaiCreate": {
       "text": "Erstellen Sie einen Schlüssel unter {site}, unter {menu}, und fügen Sie ihn oben ein. Er beginnt mit {prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "API-Schlüssel",
@@ -226230,7 +226230,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "Die lernende Person und alle, denen sie es zeigt.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "Die Mappe der lernenden Person, unterzeichnet von einem Coach beim Gastarbeitgeber.",
@@ -226238,7 +226238,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "Wird als Nachweis abgelegt und bei einem Besuch einem QCTO-Beauftragten übergeben.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "Was die Plattform erstellt",
@@ -226994,7 +226994,7 @@
     },
     "enrolForm.completePrint": {
       "text": "Vollständig. Drucken Sie es aus, lassen Sie es von der lernenden Person unterschreiben und legen Sie es ab.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Zurück zum Formular",
@@ -227018,7 +227018,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Herr, Frau, Dr. und so weiter.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Zweiter Vorname",
@@ -227950,7 +227950,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Es wurde für {holder} für {title} ausgestellt und am {date} zurückgezogen.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Angegebener Grund: {reason}",
@@ -229560,9 +229560,9 @@
       "text": "Geben Sie konkret an, was vorgeworfen wird. Auf „mangelnde Einstellung“ kann eine lernende Person nicht antworten, und eine Anhörung ebenso wenig.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "Entschieden, und die lernende Person hat es schriftlich.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Dieser Fall ist abgeschlossen.",
@@ -230704,9 +230704,9 @@
       "text": "Wählen Sie die Datei mit den zu importierenden Statements.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "Getrennt, und sein Schlüssel wurde vergessen.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "Es ist kein Speicher verbunden, oder er ist ausgeschaltet.",
@@ -231356,9 +231356,9 @@
       "text": "Laden Sie zuerst {label} zu dieser Qualifikation hoch.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Prüfen Sie, ob die Curriculum-Datei bis hinab zu ihren internen Beurteilungskriterien übertragen wurde, und importieren Sie sie erneut.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Dass die Datei hochgeladen wurde, heißt nicht, dass ihre Module, Themen und Kriterien in der Datenbank sind. Solange sie es nicht sind, kann keine Frage irgendetwas zugeordnet werden, und nichts kann die Abdeckung prüfen.",
@@ -232044,9 +232044,9 @@
       "text": "Diese Tabelle konnte nicht gelesen werden. Öffnen Sie sie erneut und versuchen Sie es noch einmal.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "Ausgeschaltet, und sein Geheimnis wurde vergessen.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "Gespeichert. Melden Sie sich ab und probieren Sie es auf der Anmeldeseite aus.",
@@ -232344,9 +232344,9 @@
       "text": "Die eigene Akkreditierungsnummer des Anbieters, aus den Einstellungen des Mandanten.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "Erforderlich, und muss zur Ausweisnummer passen.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "Die SAQA-Kennung dessen, wofür die lernende Person eingeschrieben ist.",
@@ -234412,7 +234412,7 @@
     },
     "marking.sectionHint": {
       "text": "O que correu bem aqui e o que fazer de forma diferente da próxima vez.",
-      "from": "What went well here, and what to do differently next time."
+      "from": "What went well here and what to do differently next time."
     },
     "marking.updateComment": {
       "text": "Atualizar comentário",
@@ -234516,7 +234516,7 @@
     },
     "pack.instrumentIntro": {
       "text": "A prova tal como foi elaborada e as orientações segundo as quais foi classificada.",
-      "from": "The paper as it was set, and the guidance it was marked against."
+      "from": "The paper as it was set and the guidance it was marked against."
     },
     "pack.paper": {
       "text": "Prova {code}",
@@ -235032,7 +235032,7 @@
     },
     "appeals.noteHint": {
       "text": "O que foi discutido e com quem",
-      "from": "What was discussed, and with whom"
+      "from": "What was discussed and with whom"
     },
     "appeals.learnerMayRead": {
       "text": "O formando pode ler isto",
@@ -235180,7 +235180,7 @@
     },
     "rpl.checked": {
       "text": "O que verificou e o que concluiu",
-      "from": "What you checked, and what you concluded"
+      "from": "What you checked and what you concluded"
     },
     "rpl.grantedOn": {
       "text": "Concedido em",
@@ -235436,7 +235436,7 @@
     },
     "fisa.outcomes": {
       "text": "Resultados de nível de saída e onde a prova os avalia",
-      "from": "Exit level outcomes, and where the paper assesses them"
+      "from": "Exit level outcomes and where the paper assesses them"
     },
     "fisa.outcomesIntro": {
       "text": "Secção 2 de ambos os relatórios. O único lugar que mostra que a prova abrange a qualificação, e não apenas se parece com um exame.",
@@ -235880,7 +235880,7 @@
     },
     "ready.achieved": {
       "text": "{achieved} de {total} critérios de avaliação interna alcançados e experiência de trabalho comprovada por uma {record} assinada.",
-      "from": "{achieved} of {total} internal assessment criteria achieved, and work experience proved by a signed {record}."
+      "from": "{achieved} of {total} internal assessment criteria achieved and work experience proved by a signed {record}."
     },
     "ready.canIssue": {
       "text": "Pode ser emitida uma Declaração de Resultados.",
@@ -237308,7 +237308,7 @@
     },
     "conduct.findingsHint": {
       "text": "O que foi apurado e com que fundamento",
-      "from": "What was found, and on what basis"
+      "from": "What was found and on what basis"
     },
     "conduct.recordFindings": {
       "text": "Registar as conclusões",
@@ -237328,7 +237328,7 @@
     },
     "conduct.termsHint": {
       "text": "A regra infringida, a norma esperada e o que acontece em caso de reincidência.",
-      "from": "The rule broken, the standard expected, and what happens if it recurs."
+      "from": "The rule broken, the standard expected and what happens if it recurs."
     },
     "conduct.issuing": {
       "text": "A emitir…",
@@ -237360,7 +237360,7 @@
     },
     "conduct.rights": {
       "text": "A notificação informa o formando de que pode ser assistido por um colega, apresentar o seu caso e chamar e interrogar testemunhas.",
-      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, and call and question witnesses."
+      "from": "The notice tells the learner they may be assisted by a fellow learner, present their case, call witnesses and question them."
     },
     "conduct.notice": {
       "text": "Pelo menos {hours} horas a partir de agora. Um aviso mais curto é recusado: é o defeito com que um recurso é ganho, seja o que for que o formando tenha feito.",
@@ -238476,7 +238476,7 @@
     },
     "sitting.invigilator": {
       "text": "Vigilante (opcional, e pode ser definido no dia)",
-      "from": "Invigilator (optional, and can be set on the day)"
+      "from": "Invigilator (optional; can be set on the day)"
     },
     "sitting.nobodyYet": {
       "text": "Ainda ninguém",
@@ -239136,7 +239136,7 @@
     },
     "fromDoc.openIt": {
       "text": "Abrir e acrescentar o que falta",
-      "from": "Open it, and add what is missing"
+      "from": "Open it and add what is missing"
     },
     "fromDoc.titleField": {
       "text": "Título",
@@ -240924,7 +240924,7 @@
     },
     "spine.and": {
       "text": ", e",
-      "from": ", and "
+      "from": " and "
     },
     "spine.aStep": {
       "text": "um passo",
@@ -241512,7 +241512,7 @@
     },
     "brand.removeLogo": {
       "text": "Remover e mostrar o nome",
-      "from": "Remove, and show the name instead"
+      "from": "Remove and show the name instead"
     },
     "brand.logoAddress": {
       "text": "Ou um endereço, se a imagem já estiver alojada noutro local",
@@ -241608,7 +241608,7 @@
     },
     "shape.statutoryCovers": {
       "text": "Exportações NLRD e Edu.Dex, declarações WSP e ATR e o registo estatutário que lhes serve de base.",
-      "from": "NLRD and Edu.Dex exports, WSP and ATR returns, and the statutory register behind them."
+      "from": "NLRD and Edu.Dex exports, WSP and ATR returns and the statutory register behind them."
     },
     "shape.statutoryWhen": {
       "text": "está fora da África do Sul ou outra entidade submete por sua conta.",
@@ -241708,7 +241708,7 @@
     },
     "shape.delivery.courses.covers": {
       "text": "Um curso é aquilo em que um formando é colocado e que percorre: as suas lições, os seus cadernos de exercícios, as suas avaliações. Pode estar sob um programa e não precisa de responder a nenhuma qualificação.",
-      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification."
+      "from": "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification."
     },
     "shape.delivery.courses.when": {
       "text": "As suas pessoas dizem curso, ou constrói formação que nenhuma qualificação rege.",
@@ -241720,7 +241720,7 @@
     },
     "shape.delivery.study_units.covers": {
       "text": "Uma unidade de estudo é o que um formando percorre e substitui totalmente o curso. Fica dentro de uma qualificação, agrupando os módulos de conhecimento, de prática e de local de trabalho que servem um resultado de nível de saída.",
-      "from": "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
+      "from": "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome."
     },
     "shape.delivery.study_units.when": {
       "text": "As suas pessoas dizem unidade de estudo e não curso. O currículo publica módulos e deixa o agrupamento a seu cargo, pelo que esta é a sua própria estrutura. Exige uma qualificação no topo.",
@@ -242228,7 +242228,7 @@
     },
     "ext.openaiCreate": {
       "text": "Crie uma chave em {site}, em {menu}, e cole-a acima. Começa por {prefix}.",
-      "from": "Create a key at {site}, under {menu}, and paste it above. It begins {prefix}."
+      "from": "Create a key at {site}, under {menu} and paste it above. It begins {prefix}."
     },
     "ext.apiKeys": {
       "text": "Chaves API",
@@ -244132,7 +244132,7 @@
     },
     "templates.goesTo.certificate": {
       "text": "O formando e as pessoas a quem o mostrar.",
-      "from": "The learner, and whoever they show it to."
+      "from": "The learner and whoever they show it to."
     },
     "templates.goesTo.workplace_statement": {
       "text": "O processo do formando, assinado por um orientador na entidade empregadora de acolhimento.",
@@ -244140,7 +244140,7 @@
     },
     "templates.goesTo.enrolment_form": {
       "text": "Arquivado como evidência e entregue a um monitor do QCTO numa visita.",
-      "from": "Filed as evidence, and handed to a QCTO monitor on a visit."
+      "from": "Filed as evidence and handed to a QCTO monitor on a visit."
     },
     "templates.produces": {
       "text": "O que a plataforma produz",
@@ -244896,7 +244896,7 @@
     },
     "enrolForm.completePrint": {
       "text": "Completo. Imprima-a, peça ao formando que a assine e arquive-a.",
-      "from": "Complete. Print it, have the learner sign it, and file it."
+      "from": "Complete. Print it, have the learner sign it and file it."
     },
     "enrolForm.back": {
       "text": "Voltar à ficha",
@@ -244920,7 +244920,7 @@
     },
     "enrolForm.titleHint": {
       "text": "Sr., Sr.ª, Dr. e assim por diante.",
-      "from": "Mr, Ms, Dr, and so on."
+      "from": "Mr, Ms, Dr and so on."
     },
     "enrolForm.middle": {
       "text": "Segundo nome",
@@ -245852,7 +245852,7 @@
     },
     "verifyPage.withdrawnDetail": {
       "text": "Foi emitido a {holder} por {title} e retirado em {date}.",
-      "from": "It was issued to {holder} for {title}, and withdrawn on {date}."
+      "from": "It was issued to {holder} for {title} and withdrawn on {date}."
     },
     "verifyPage.reason": {
       "text": "Motivo indicado: {reason}",
@@ -247462,9 +247462,9 @@
       "text": "Indique concretamente o que é alegado. Um formando não pode responder a \"má atitude\", nem uma audiência o pode.",
       "from": "Say what is alleged, specifically. A learner cannot answer 'poor attitude', and neither can a hearing."
     },
-    "said.conduct.b0dcbd53": {
+    "said.conduct.451e8515": {
       "text": "Decidido, e o formando tem-no por escrito.",
-      "from": "Decided, and the learner has it in writing."
+      "from": "Decided and the learner has it in writing."
     },
     "said.conduct.c0b5ee62": {
       "text": "Esse caso está encerrado.",
@@ -248606,9 +248606,9 @@
       "text": "Escolha o ficheiro de declarações a importar.",
       "from": "Choose the file of statements to import."
     },
-    "said.learning-records.9d274a8d": {
+    "said.learning-records.c9c22275": {
       "text": "Desligado, e a respetiva chave foi apagada.",
-      "from": "Disconnected, and its key forgotten."
+      "from": "Disconnected and its key forgotten."
     },
     "said.learning-records.d9fcb881": {
       "text": "Não há nenhum repositório ligado, ou está desativado.",
@@ -249258,9 +249258,9 @@
       "text": "Carregue primeiro o documento {label} para esta qualificação.",
       "from": "Upload the {label} against this qualification first."
     },
-    "said.programme-readiness.4f7aeccd": {
+    "said.programme-readiness.73e388d9": {
       "text": "Verifique se o ficheiro do currículo foi transcrito até aos critérios de avaliação interna e importe-o novamente.",
-      "from": "Check the curriculum file was transcribed down to its internal assessment criteria, and import it again."
+      "from": "Check the curriculum file was transcribed down to its internal assessment criteria and import it again."
     },
     "said.programme-readiness.77290746": {
       "text": "Carregar o ficheiro não é o mesmo que ter os seus módulos, tópicos e critérios na base de dados. Enquanto não estiverem, nenhuma pergunta pode ser associada a nada e nada consegue verificar a cobertura.",
@@ -249946,9 +249946,9 @@
       "text": "Não foi possível ler essa tabela. Volte a abri-la e tente novamente.",
       "from": "That table could not be read. Reopen it and try again."
     },
-    "said.settings-sso-actions.4bbd36a4": {
+    "said.settings-sso-actions.bb3c5743": {
       "text": "Desativado, e o respetivo segredo foi apagado.",
-      "from": "Switched off, and its secret forgotten."
+      "from": "Switched off and its secret forgotten."
     },
     "said.settings-sso-actions.52db415d": {
       "text": "Guardado. Termine sessão e experimente a partir da página de início de sessão.",
@@ -250246,9 +250246,9 @@
       "text": "O número de acreditação da própria entidade formadora, das definições da organização.",
       "from": "The provider's own accreditation number, from the tenant's settings."
     },
-    "said.statutory-notification.6a2cb727": {
+    "said.statutory-notification.7345a95f": {
       "text": "Obrigatório, e tem de coincidir com o número de identificação.",
-      "from": "Required, and must match the identity number."
+      "from": "Required and must match the identity number."
     },
     "said.statutory-notification.83725bbd": {
       "text": "O identificador SAQA daquilo em que o formando está inscrito.",

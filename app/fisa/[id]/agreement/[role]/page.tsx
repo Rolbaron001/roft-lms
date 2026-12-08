@@ -79,7 +79,7 @@ export default async function AgreementPage({
 
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-[var(--muted)]">
-          Print this, have it signed, and record the signature on the FISA.
+          Print this, have it signed and record the signature on the FISA.
         </p>
       </div>
 

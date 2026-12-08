@@ -289,7 +289,7 @@ export const STATUTORY_BLOCKS: Record<DocumentKind, string[]> = {
     "This statement records workplace experience signed off by the coach named on it. It is not an assessment decision and does not on its own confirm competence.",
   ],
   enrolment_form: [
-    "The learner named above confirmed these details, and agreed that they may be held and submitted to the Quality Council for Trades and Occupations for the purposes of their enrolment, as the Protection of Personal Information Act requires.",
+    "The learner named above confirmed these details and agreed that they may be held and submitted to the Quality Council for Trades and Occupations for the purposes of their enrolment, as the Protection of Personal Information Act requires.",
     "Where a detail here is wrong, tell the provider rather than correcting this printed copy: the record they submit is the one held on the platform.",
   ],
 };

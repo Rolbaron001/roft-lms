@@ -176,7 +176,7 @@ export default async function StatementPage({
         <p className="mb-4">
           The signature below records that the Workplace Coach understands the
           process of Work Integrated Learning, that the learner&rsquo;s evidence
-          was checked, and that the Workplace Coach will attest to the
+          was checked and that the Workplace Coach will attest to the
           truthfulness of that evidence if contacted by the Assessor.
         </p>
 

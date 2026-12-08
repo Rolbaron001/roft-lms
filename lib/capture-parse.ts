@@ -1577,7 +1577,7 @@ export function mergeMemorandum(
   // (scope in one scheme, tasks in another) are still worth a word.
   if (familiesDiffer) {
     notes.push(
-      `The scope lists ${[...declaredFamilies].join(" and ")} codes (${paper.declaredCriteria.join(", ")}), and the tasks name ${[...taggedFamilies].join(" and ")} codes (${[...otherScheme, ...tested].sort().join(", ")}).`,
+      `The scope lists ${[...declaredFamilies].join(" and ")} codes (${paper.declaredCriteria.join(", ")}) and the tasks name ${[...taggedFamilies].join(" and ")} codes (${[...otherScheme, ...tested].sort().join(", ")}).`,
     );
   }
 

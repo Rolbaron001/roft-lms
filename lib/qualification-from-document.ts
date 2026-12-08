@@ -397,7 +397,7 @@ export async function readQualificationSources(
 
     if (!parent) {
       notes.push(
-        "This is a part qualification, and its full qualification is not on the platform yet. Import the full qualification first.",
+        "This is a part qualification and its full qualification is not on the platform yet. Import the full qualification first.",
       );
     } else {
       /**
@@ -642,7 +642,7 @@ export async function createQualificationFromDocuments(
   // qualification is, then marked as what it is (job sheet D39).
   if (reading.details.kind === "part") {
     throw new QualificationImportError(
-      "Its document says this is a part qualification, and its full qualification is not on the platform. Import the full qualification first.",
+      "Its document says this is a part qualification and its full qualification is not on the platform. Import the full qualification first.",
       "not_a_curriculum",
     );
   }

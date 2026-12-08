@@ -494,7 +494,7 @@ export async function uploadProgrammeDocument(
         const foreign = foreignCurriculum(extractedText ?? "", own?.code ?? null, [own?.saqaId ?? null]);
         if (foreign) {
           throw new AlignmentMatrixError(
-            `This matrix maps curriculum ${foreign}, not this programme's ${own?.code}. It is filed, and is not used for this programme. Check whether it belongs in this folder.`,
+            `This matrix maps curriculum ${foreign}, not this programme's ${own?.code}. It is filed and is not used for this programme. Check whether it belongs in this folder.`,
           );
         }
         try {

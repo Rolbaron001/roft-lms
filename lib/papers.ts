@@ -350,7 +350,7 @@ export async function paperProblems(
       for (const [itemIndex, item] of own.entries()) {
         if (item.type === "long_answer" && !item.markingGuide) {
           problems.push(
-            `Question ${printed(sectionIndex, itemIndex)} of "${section.title}" ("${item.stem.slice(0, 60)}…") is marked by a person, and the assessor guide gives no marking guidance for it.`,
+            `Question ${printed(sectionIndex, itemIndex)} of "${section.title}" ("${item.stem.slice(0, 60)}…") is marked by a person and the assessor guide gives no marking guidance for it.`,
           );
         }
       }

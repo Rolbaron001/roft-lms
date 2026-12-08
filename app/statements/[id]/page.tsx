@@ -309,7 +309,7 @@ export default async function StatementPage({
           <p className="mb-4">
             The Skills Development Provider named above confirms that the
             learner named above has achieved all internal assessment criteria
-            for all modules in the curriculum document for this qualification,
+            for all modules in the curriculum document for this qualification
             and is therefore eligible to be entered for the External Integrated
             Summative Assessment.
           </p>
@@ -441,7 +441,7 @@ export default async function StatementPage({
         <p className="mt-2">
           This statement can be checked at any time by entering the verification
           reference above at {tenant.displayName}. A withdrawn statement reports
-          itself as withdrawn rather than as unknown, and one past its two years
+          itself as withdrawn rather than as unknown and one past its two years
           reports itself as expired.
         </p>
       </section>

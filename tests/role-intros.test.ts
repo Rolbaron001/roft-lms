@@ -29,7 +29,9 @@ describe("the introductions", () => {
   it("uses Heidi's wording for the roles she named", () => {
     const catalogue = en as Record<string, string>;
     expect(catalogue["intro.facilitatorAssessor.welcome"]).toMatch(/^Welcome to the Facilitator & Assessor Portal\./);
-    expect(catalogue["intro.moderator.welcome"]).toMatch(/uphold the integrity, fairness, and consistency/);
+    // Heidi's words, with her own later rule applied (8 December 2026): no
+    // comma before "and".
+    expect(catalogue["intro.moderator.welcome"]).toMatch(/uphold the integrity, fairness and consistency/);
     expect(catalogue["intro.coach.welcome"]).toMatch(/link between theoretical learning/);
   });
 

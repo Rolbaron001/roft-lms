@@ -367,7 +367,7 @@ export async function commitPlan(
           );
         } else if (filed.outcome === "superseded") {
           report.alreadyHeld.push(
-            `${document.title}: a newer version of one already filed. It is now the current one, and the previous version is kept.`,
+            `${document.title}: a newer version of one already filed. It is now the current one and the previous version is kept.`,
           );
           report.libraryDocuments += 1;
         } else {
@@ -469,7 +469,7 @@ async function commitModule(
   // rather than an error anybody sees.
   if (!COMPONENTS.has(component)) {
     report.refused.push(
-      `${module.code}: no usable component: it says "${module.component ?? "nothing"}", and it has to be knowledge, practical or workplace.`,
+      `${module.code}: no usable component: it says "${module.component ?? "nothing"}" and it has to be knowledge, practical or workplace.`,
     );
     return;
   }

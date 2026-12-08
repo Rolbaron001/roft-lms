@@ -121,7 +121,7 @@ export function resolveCriterion(
       const match = inSkill.filter((c) => c.positionInTopic === position);
       if (match.length === 1) return { id: match[0].id };
       if (inSkill.length === 0 && candidates.some((c) => moduleOf(c.moduleCode) === skills[0].slice(0, 4))) {
-        return { id: null, reason: `${code} belongs to practical skill ${skills[0]}, and the curriculum as recorded here holds no assessment criteria for ${skills[0]}.` };
+        return { id: null, reason: `${code} belongs to practical skill ${skills[0]} and the curriculum as recorded here holds no assessment criteria for ${skills[0]}.` };
       }
       break;
     }
@@ -142,13 +142,13 @@ export function resolveCriterion(
     if (inTopic.length > 1) {
       return {
         id: null,
-        reason: `${code} could be any of ${inTopic.length} criteria in this study unit (${[...new Set(inTopic.map((c) => c.topicCode))].join(", ")}), and the paper does not say which module it means here.`,
+        reason: `${code} could be any of ${inTopic.length} criteria in this study unit (${[...new Set(inTopic.map((c) => c.topicCode))].join(", ")}) and the paper does not say which module it means here.`,
       };
     }
   }
 
   if (exact.length > 1) {
-    return { id: null, reason: `${code} names ${exact.length} criteria in this study unit, and the paper does not say which module it means here.` };
+    return { id: null, reason: `${code} names ${exact.length} criteria in this study unit and the paper does not say which module it means here.` };
   }
   return { id: null, reason: `${code} is not one of this study unit's assessment criteria.` };
 }

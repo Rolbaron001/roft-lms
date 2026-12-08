@@ -43,19 +43,19 @@ export const DEFAULT_CHECKLIST: Checklist = {
   introduction:
     "Before you begin this study unit, your facilitator must make sure you understand how you will be assessed. The SETA and QCTO assessment guidelines require that every learner is told about the assessment process, their rights and their responsibilities before learning and assessment begin. Read each statement and tick it once you understand it. If anything is unclear, ask your facilitator before you continue.",
   items: [
-    { title: "I know what I will be assessed on", detail: "The study unit's outcomes, its knowledge and practical requirements, and the assessment methods that will be used." },
+    { title: "I know what I will be assessed on", detail: "The study unit's outcomes, its knowledge and practical requirements and the assessment methods that will be used." },
     { title: "I know the assessment dates and format", detail: "When, where and how (online or in person) each assessment will take place." },
     { title: "I understand the assessment criteria", detail: "Assessment is competency-based: the result is Competent or Not Yet Competent, not a mark." },
     { title: "I know what evidence I must submit", detail: "This includes my Portfolio of Evidence and any workplace or practical evidence required." },
-    { title: "My work must be my own", detail: "I understand the rules on authenticity and plagiarism, and the consequences of dishonest practice." },
+    { title: "My work must be my own", detail: "I understand the rules on authenticity and plagiarism and the consequences of dishonest practice." },
     { title: "I know how I will be assessed fairly", detail: "The assessment must be valid, reliable, fair and transparent for all learners." },
     { title: "I know I can ask for reasonable accommodation", detail: "If I have a special need, I may ask for support before the assessment." },
     { title: "I know the re-assessment process", detail: "If I am Not Yet Competent, I understand I may be given feedback and another opportunity." },
     { title: "I know how to lodge an appeal", detail: "I understand the appeals procedure and who to contact if I disagree with an outcome." },
-    { title: "I have the resources and identification I need", detail: "A device, internet access, my learner material, and a valid ID or learner number." },
+    { title: "I have the resources and identification I need", detail: "A device, internet access, my learner material and a valid ID or learner number." },
   ],
   declaration:
-    "I confirm that I have read and understood this pre-assessment notification. The assessment process, my rights and my responsibilities have been explained to me, I have had the opportunity to ask questions, and I am ready to proceed with the study unit.",
+    "I confirm that I have read and understood this pre-assessment notification. The assessment process, my rights and my responsibilities have been explained to me, I have had the opportunity to ask questions and I am ready to proceed with the study unit.",
 };
 
 async function read(tx: TenantDatabase): Promise<Checklist> {

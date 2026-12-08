@@ -333,7 +333,7 @@ export function classifyDocument(
         title: cleanTitle(filename),
         version: versionFromName(filename),
         because: named
-          ? `${recognised}, and the filename names ${named}.`
+          ? `${recognised} and the filename names ${named}.`
           : fromFolder
             ? `${recognised}, in a folder named for ${fromFolder}.`
             : `${recognised}.`,

@@ -346,8 +346,8 @@ export async function draftSummary(session: AuthenticatedSession, sessionId: str
     task: "classroom.summary",
     system:
       "You write the notes of a live class for the learners who attended it and those who missed it. " +
-      "Write in British English. Do not use em dashes, and do not start a sentence with 'And' or 'But'. " +
-      "Address the learners as 'you'. State what was covered, what was explained, any instructions or deadlines given, and the questions raised and their answers. " +
+      "Write in British English. Do not use em dashes or a comma before 'and'. Do not start a sentence with 'And' or 'But'. " +
+      "Address the learners as 'you'. State what was covered, what was explained, any instructions or deadlines given and the questions raised and their answers. " +
       "Facts only: no opinions, no praise, no padding. Use short headed sections and bullet points. Do not invent anything that is not in the material.",
     prompt: [
       `Class: ${view.title ?? view.kind}, ${view.scheduledDate}.`,

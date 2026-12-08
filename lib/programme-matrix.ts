@@ -75,7 +75,7 @@ export async function writeMatrix(plan: IngestionPlan, about: { title: string; c
         ["Programme", about.title],
         ["Curriculum code", about.code ?? ""],
         ["Prepared", new Date().toISOString().slice(0, 10)],
-        ["How to use it", "Change what is wrong, save it in the programme's folder as Programme map.xlsx, and upload the folder. It is read before anything else."],
+        ["How to use it", "Change what is wrong, save it in the programme's folder as Programme map.xlsx and upload the folder. It is read before anything else."],
       ],
       widths: [20, 100],
     },

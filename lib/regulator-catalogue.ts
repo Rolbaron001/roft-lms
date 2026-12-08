@@ -51,7 +51,7 @@ const CATALOGUE: Record<string, CatalogueEntry> = {
     kind: "policy",
     reference: "11/P/1, version 2.0",
     issuedOn: "2022-06",
-    governs: "Accreditation records, the scope a provider may deliver, and the warnings before an accreditation expires.",
+    governs: "Accreditation records, the scope a provider may deliver and the warnings before an accreditation expires.",
   },
   "application for replacement occupational certificate - 2026.pdf": {
     title: "Request for replacement or re-issue of an occupational certificate: information",
@@ -86,7 +86,7 @@ const CATALOGUE: Record<string, CatalogueEntry> = {
     issuer: "QCTO",
     kind: "policy",
     issuedOn: "2022-08-04",
-    governs: "Internal assessment, moderation, appeals, and when a learner is ready for the EISA.",
+    governs: "Internal assessment, moderation, appeals and when a learner is ready for the EISA.",
   },
   "cat policy_rev aug 2022.pdf": {
     title: "Credit Accumulation and Transfer (CAT) Policy",
@@ -101,7 +101,7 @@ const CATALOGUE: Record<string, CatalogueEntry> = {
     kind: "policy",
     reference: "AQP Delegation 002/14",
     issuedOn: "2016-03-09",
-    governs: "Who sets and conducts the EISA for a qualification, and what the provider sends them.",
+    governs: "Who sets and conducts the EISA for a qualification and what the provider sends them.",
   },
   "draft joint communique 2023 doel & qcto (002) final 23 october 2023.pdf": {
     title: "Joint Communiqué 1 of 2023: accreditation of providers offering regulatory skills programmes",
@@ -114,7 +114,7 @@ const CATALOGUE: Record<string, CatalogueEntry> = {
     title: "External Integrated Summative Assessment (EISA)",
     issuer: "QCTO",
     kind: "guideline",
-    governs: "EISA readiness, registration with the assessment centre, and the LEISA return.",
+    governs: "EISA readiness, registration with the assessment centre and the LEISA return.",
   },
   "language_policy.pdf": {
     title: "Language Policy",
@@ -139,13 +139,13 @@ const CATALOGUE: Record<string, CatalogueEntry> = {
     issuer: "QCTO",
     kind: "guideline",
     issuedOn: "2022-07",
-    governs: "Every code and format in the LEISA: dates as yyyymmdd, the alternative ID codes, POPIA, and the file name.",
+    governs: "Every code and format in the LEISA: dates as yyyymmdd, the alternative ID codes, POPIA and the file name.",
   },
   "qcto leisa file capacitation workshop presentation - final.pptx": {
     title: "LEISA file capacitation workshop",
     issuer: "QCTO",
     kind: "guideline",
-    governs: "How the QCTO checks a LEISA on upload, and the mistakes that get one rejected.",
+    governs: "How the QCTO checks a LEISA on upload and the mistakes that get one rejected.",
   },
   "monitoring of curriculum implementation - full qualification.docx": {
     title: "Monitoring of Curriculum Implementation: full qualification",
@@ -202,7 +202,7 @@ const CATALOGUE: Record<string, CatalogueEntry> = {
     kind: "policy",
     reference: "QCTO CERT 002/18",
     issuedOn: "2022-11",
-    governs: "Statements of Results, certification, and replacement certificates.",
+    governs: "Statements of Results, certification and replacement certificates.",
   },
   "qcto circular 1 of 2026_extension of the lifespan of listed skills programmes previously scheduled to expire in 2024 2025 and 2026.pdf": {
     title: "Circular 1 of 2026: extension of the lifespan of listed skills programmes",
@@ -210,7 +210,7 @@ const CATALOGUE: Record<string, CatalogueEntry> = {
     kind: "circular",
     reference: "11/1/1/4",
     issuedOn: "2026",
-    governs: "Registration end dates of skills programmes, and the last date to enrol.",
+    governs: "Registration end dates of skills programmes and the last date to enrol.",
   },
   "qcto circular 2 of 2026 - confirmation of approved occupational certificates for re-registration and de-registration - responding to government gazette 54859.pdf": {
     title: "Circular 2 of 2026: re-registration and de-registration of occupational certificates",
@@ -218,7 +218,7 @@ const CATALOGUE: Record<string, CatalogueEntry> = {
     kind: "circular",
     reference: "9/3, Government Gazette 54859",
     issuedOn: "2026-06-17",
-    governs: "Registration end dates of qualifications, and the last date to enrol.",
+    governs: "Registration end dates of qualifications and the last date to enrol.",
   },
   "qcto contacts for fisa and eisa.png": {
     title: "QCTO contacts for FISA and EISA",
@@ -285,7 +285,7 @@ const CATALOGUE: Record<string, CatalogueEntry> = {
     issuer: "Platform summary",
     kind: "summary",
     issuedOn: "2026-12-08",
-    governs: "A summary of what is sent to the QCTO, when, and in what form, drawn from the documents in this library.",
+    governs: "A summary of what is sent to the QCTO, when and in what form, drawn from the documents in this library.",
   },
 };
 

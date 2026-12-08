@@ -314,7 +314,7 @@ export async function decideGrievanceAction(
         meetingHeldOn: values.meetingHeldOn,
         decision: values.decision,
       }),
-    "Decided, and the learner has it in writing.",
+    "Decided and the learner has it in writing.",
     ["/conduct"],
     { previous, values },
   ));

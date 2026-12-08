@@ -236,7 +236,7 @@ export function outstandingFor(profile: {
   if (!learner.consentGivenAt) {
     missing.push({
       field: "POPIA agreement",
-      why: "The return requires whether consent was given for these details to be used, and the date.",
+      why: "The return requires whether consent was given for these details to be used and the date.",
     });
   }
 

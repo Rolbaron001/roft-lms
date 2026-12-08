@@ -125,7 +125,7 @@ export async function assistCapture(
       paper: withProblem(
         paper,
         state.on
-          ? "The usual reading found no questions in this paper, and the AI extension that would try a second reading cannot run on this machine."
+          ? "The usual reading found no questions in this paper and the AI extension that would try a second reading cannot run on this machine."
           : "The usual reading found no questions in this paper. An AI extension would try a second reading of it; without one, the questions have to be added by hand.",
       ),
       assisted: false,

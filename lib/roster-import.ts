@@ -196,7 +196,7 @@ export async function proposeRoster(
   if (layout) {
     detection.unmatched = [];
     warnings.push(
-      "This is the QCTO's LEISA. Every column is kept with each learner, and the learner's record is filled from it where it is empty.",
+      "This is the QCTO's LEISA. Every column is kept with each learner and the learner's record is filled from it where it is empty.",
     );
   }
 

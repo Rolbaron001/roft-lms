@@ -116,7 +116,7 @@ export const DELIVERY_CHOICES: Choice<Delivery>[] = [
     value: "courses",
     label: "Courses",
     covers:
-      "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme, and it need answer to no qualification.",
+      "A course is what a learner is put onto and works through: its lessons, its workbooks, its assessments. It may sit under a programme and it need answer to no qualification.",
     chooseWhen:
       "Your people say course, or you build training that no qualification governs.",
   },
@@ -124,7 +124,7 @@ export const DELIVERY_CHOICES: Choice<Delivery>[] = [
     value: "study_units",
     label: "Study units",
     covers:
-      "A study unit is what a learner works through, and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome.",
+      "A study unit is what a learner works through and it replaces the course entirely. It sits inside a qualification, bundling the knowledge, practical and workplace modules that serve one exit level outcome.",
     chooseWhen:
       "Your people say study unit rather than course. The curriculum publishes modules and leaves the grouping to you, so this is your own structure. Requires a qualification at the top.",
   },

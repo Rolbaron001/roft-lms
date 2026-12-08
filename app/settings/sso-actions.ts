@@ -43,5 +43,5 @@ export async function removeSsoAction(_previous: SsoState, formData: FormData): 
     return said({ error: problem(error) });
   }
   revalidatePath("/settings");
-  return said({ notice: "Switched off, and its secret forgotten." });
+  return said({ notice: "Switched off and its secret forgotten." });
 }

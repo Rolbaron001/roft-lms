@@ -1540,7 +1540,7 @@ async function publishCheckedCourse(
           userId: learner.userId,
           kind: "course.new_version",
           subject: `${published.title} has been updated`,
-          body: `You are working on an earlier version. Version ${published.version} is now current, and you may be asked to move to it.`,
+          body: `You are working on an earlier version. Version ${published.version} is now current and you may be asked to move to it.`,
           linkPath: `/learn/${courseId}`,
           entityType: "course",
           entityId: courseId,

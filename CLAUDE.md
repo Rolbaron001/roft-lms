@@ -154,3 +154,13 @@ English'." Heidi is pedantic about language. British spelling and usage
 throughout: organise, colour, programme, enrol, enrolment, catalogue, centre,
 judgement, cancelled, labelled; "fill in", not "fill out"; no "gotten", "reach
 out" or "learnings".
+
+Heidi, 8 December 2026: "there is no comma before the word AND." No serial
+comma in a list ("shelves, search and the reader"). No comma before "and"
+joining two clauses either ("The backup ran and the log was clean"). Where a long
+sentence wants a pause, split it or use a semicolon. Where a list would be
+ambiguous without the comma, reorder or bullet it rather than add the comma.
+The one comma allowed directly before "and" closes a bracketing pair ("The
+report, which Heidi checked, and the register"); even that reads better
+reworded. Words quoted from a person or a source document keep their own
+punctuation.

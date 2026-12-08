@@ -679,7 +679,7 @@ async function leisaRows(
         EquityCode: need(person.equityCode, "Equity code", "Required on every learner record."),
         NationalityCode: need(person.nationality, "Nationality", "Required on every learner record."),
         HomeLanguageCode: need(profile?.homeLanguageCode, "Home language", "From the learner's enrolment form."),
-        GenderCode: need(person.gender, "Gender", "Required, and must match the identity number."),
+        GenderCode: need(person.gender, "Gender", "Required and must match the identity number."),
         CitizenResidentStatusCode: need(profile?.citizenResidentStatusCode, "Citizenship", "From the learner's enrolment form."),
         SocioeconomicStatusCode: need(profile?.socioeconomicStatusCode, "Employment status", "From the learner's enrolment form."),
         DisabilityStatusCode: disability,
