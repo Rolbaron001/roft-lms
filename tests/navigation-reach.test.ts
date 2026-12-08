@@ -60,6 +60,9 @@ const ARRIVED_AT_DIRECTLY = [
   "/verify",
   // Reached when the platform forces a password change.
   "/account/password",
+  // The regulator library's first address (8 December 2026), kept so a saved
+  // link still lands on the Library's Regulator documents shelf.
+  "/regulator",
 ];
 
 describe("every screen can be got to", () => {

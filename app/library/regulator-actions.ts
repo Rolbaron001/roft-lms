@@ -43,7 +43,7 @@ export async function addRegulatorDocumentsAction(
         })),
       ),
     );
-    revalidatePath("/regulator");
+    revalidatePath("/library");
     const added = results.filter((result) => result.outcome === "added");
     const held = results.filter((result) => result.outcome === "already_held").length;
     const skipped = results.filter((result) => result.outcome === "skipped").length;

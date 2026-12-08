@@ -1552,6 +1552,13 @@ export const libraryDocuments = pgTable(
      */
     visibleToAll: boolean("visible_to_all").notNull().default(false),
 
+    /**
+     * The words inside the file, for searching the library (Roland, 8
+     * December 2026; lib/document-text.ts). Empty when there are none to read,
+     * null until read.
+     */
+    searchText: text("search_text"),
+
     uploadedById: uuid("uploaded_by_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),

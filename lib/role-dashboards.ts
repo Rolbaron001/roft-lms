@@ -866,7 +866,7 @@ export async function verifierDashboard(session: AuthenticatedSession, { t, day 
     ],
     side: [
       { id: "live-qualifications", title: t("rd.v.qualifications"), empty: t("rd.v.qualificationsNone"), rows: live.map((row) => ({ primary: row.title, secondary: row.saqaId ? `SAQA ${row.saqaId}` : undefined, href: "/cohorts" })) },
-      { id: "read-only", title: t("rd.v.readOnly"), intro: t("rd.v.readOnlyIntro"), empty: "", rows: [{ primary: t("rd.v.records"), secondary: t("rd.v.recordsNote"), href: "/records" }] },
+      { id: "read-only", title: t("rd.v.readOnly"), intro: t("rd.v.readOnlyIntro"), empty: "", rows: [{ primary: t("rd.v.records"), secondary: t("rd.v.recordsNote"), href: "/library" }] },
     ],
   };
 }

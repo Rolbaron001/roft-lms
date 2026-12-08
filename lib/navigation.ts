@@ -128,15 +128,17 @@ export const NAV: NavSection[] = [
       { href: "/discussions", label: "Discussions", permission: "course:read", notWith: "guest:preview" },
       // A reference, not a record. Every signed-in person can read it,
       // learners included - it exists so that everybody uses the same words.
+      // One library, on shelves (Roland, 8 December 2026): the provider's own
+      // documents, the Learner shelf and the regulator's documents. Learners
+      // see the Learner shelf only.
       {
-        href: "/records",
-        label: "Policies & documents",
+        href: "/library",
+        label: "Library",
         permission: "course:read",
         notWith: "guest:preview",
       },
-      // The QCTO's own documents the platform follows, one copy for every
-      // provider (job sheet D119). Staff only.
-      { href: "/regulator", label: "Regulator documents", permission: "regulator:read" },
+      // What is expiring or past retention, and the disposal register. Staff.
+      { href: "/records", label: "Records & retention", permission: "records:read" },
       { href: "/dictionary", label: "Dictionary", permission: "report:own" },
       // Designed alongside the courses they recognise rather than under Admin:
       // a badge is part of how an intervention is set up, not a setting.

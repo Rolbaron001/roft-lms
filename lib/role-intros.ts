@@ -68,7 +68,7 @@ export const INTRO_ITEMS: Record<IntroKey, IntroItem[]> = {
   verifier: [
     item("readiness", "/readiness", "enrolment:read_all"),
     item("qualifications", "/qualifications", "course:read"),
-    item("records", "/records", "records:read"),
+    item("records", "/library", "records:read"),
   ],
   admin: [
     item("dashboard", "/", "report:own"),

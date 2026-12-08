@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { recordAudit } from "./audit";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
+import { searchableText } from "./document-text";
 import { buildStorageKey, getObject, hashBytes, putObject } from "./storage";
 
 /**
@@ -236,6 +237,9 @@ export async function fileLibraryDocument(
   );
 
   await putObject(storageKey, input.bytes, input.mimeType);
+  // Read before the transaction opens: a long PDF takes a moment, and a
+  // transaction should not be held open while it does.
+  const searchText = await searchableText(input.filename, input.bytes);
 
   return withTenant(session.organisationId, async (tx) => {
     // The current document of the same name and kind, which this replaces
@@ -275,6 +279,7 @@ export async function fileLibraryDocument(
         expiresOn: parsed.expiresOn ?? null,
         supersedesId,
         visibleToAll: visibilityFor(parsed.category, parsed.visibleToAll ?? false),
+        searchText,
         uploadedById: session.userId,
       })
       .returning();

@@ -12,6 +12,7 @@ import {
   type RegulatorKind,
 } from "./regulator-catalogue";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
+import { searchableText } from "./document-text";
 import { getObject, hashBytes, putObject } from "./storage";
 
 /**
@@ -141,6 +142,7 @@ export async function storeRegulatorDocument(
   // Not under any tenant's prefix: the platform's own area of the bucket.
   const storageKey = `platform/regulator/${randomUUID()}-${safe}`;
   await putObject(storageKey, upload.bytes, mimeType);
+  const searchText = await searchableText(upload.filename, upload.bytes);
 
   const id = await withPlatformScope("adding a document to the shared regulator library", async (tx) => {
     const [row] = await tx
@@ -158,6 +160,7 @@ export async function storeRegulatorDocument(
         storageKey,
         contentHash,
         supersedesId: upload.supersedesId ?? null,
+        searchText,
       })
       .returning({ id: regulatorDocuments.id });
 

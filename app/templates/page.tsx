@@ -99,7 +99,7 @@ export default async function TemplatesPage() {
       <Card title={t("templates.supplied")} description={t("templates.suppliedNote")}>
         <ul className="space-y-2 text-sm">
           <li>
-            <Link href="/records" className="underline underline-offset-2">
+            <Link href="/library" className="underline underline-offset-2">
               {t("templates.policies")}
             </Link>
             <span className="text-[var(--muted)]">: {t("templates.policiesNote")}</span>

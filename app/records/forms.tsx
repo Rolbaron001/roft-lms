@@ -21,7 +21,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   contract: "Contracts",
   statutory: "Statutory",
   operational: "Operational",
-  learner_guide: "Learner guides",
+  learner_guide: "Learner shelf",
   other: "Other",
 };
 

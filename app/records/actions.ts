@@ -68,6 +68,7 @@ export async function fileDocumentAction(
   }
 
   revalidatePath("/records");
+  revalidatePath("/library");
   return said({ notice: "Filed." });
 }
 

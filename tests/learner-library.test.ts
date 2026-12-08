@@ -128,7 +128,7 @@ describe("the rule is applied everywhere it has to be", () => {
 
   it("offers the category on the filing form", () => {
     expect(source("app/records/forms.tsx")).toMatch(
-      /learner_guide: "Learner guides"/,
+      /learner_guide: "Learner shelf"/,
     );
   });
 

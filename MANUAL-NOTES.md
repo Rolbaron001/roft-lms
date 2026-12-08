@@ -1619,24 +1619,42 @@ file the QCTO's Learner Enrolments Guideline asks for:
 - The expected training completion date is required for every learner; the
   platform lists any learner without one before the file is sent.
 
-## 6ai6. Regulator documents (8 December 2026)
+## 6ai6. The Library and its shelves (8 December 2026)
 
-**Regulator documents** (in the Learning menu) holds the QCTO's own
-policies, guidelines, templates, forms and circulars, with a line on each
-saying what in the platform it governs. It is one library for every provider
-on the platform, kept by the platform owner; a provider does not load or
-maintain it.
+**Library** (in the Learning menu) holds every document in one place, on
+shelves:
 
-- Every member of a provider's staff can read it. Learners, guests, workplace
-  coaches and line managers cannot.
-- A PDF or picture opens in a new tab; **Download** beside it saves it. Word
-  files and workbooks download.
-- These are genuine QCTO documents shown as what they are. Nothing the
-  platform itself produces carries a QCTO or SAQA logo.
-- A provider's own policies and its accreditation letter belong in
-  **Policies & documents**, not here.
+| Shelf | What goes on it | Who sees it |
+|---|---|---|
+| Learner shelf | Documents filed as "Learner shelf": handbooks, learner guides, anything learners may open | Staff and learners |
+| Regulator documents | The QCTO's own policies, guidelines, templates, forms and circulars | Staff of every provider |
+| Policies and procedures, Accreditation, Contracts, Statutory, Operational, Other | The provider's own documents, by the category chosen when filing | Staff who hold the records permission |
 
-For the platform owner: add documents on the same page, several at once. A
+- **Search** looks inside PDFs, Word documents, PowerPoint decks and text
+  files, as well as at titles, and quotes the passage it found. A scanned PDF
+  has pictures of words, not words, so it is found by its title only: file a
+  text PDF where one exists.
+- A learner sees the Learner shelf and nothing else; a search never finds a
+  document a person may not open.
+- A PDF or Word document opens as its pages on screen; a picture shows as it
+  is; anything else downloads. **Download** is beside every document.
+- To put a document in front of learners, file it under **Learner shelf**.
+  A statutory document marked for learners also reaches them, and staff see it
+  marked "on the Learner shelf too".
+- Retention, expiring documents and the disposal register are on **Records &
+  retention**, for staff.
+
+**Regulator documents** is one shelf for every provider on the platform,
+kept by the platform owner; a provider does not load or maintain it. Each
+document carries a line saying what in the platform it governs. These are
+genuine QCTO documents shown as what they are; nothing the platform itself
+produces carries a QCTO or SAQA logo.
+
+For the platform owner: documents filed before the search existed (8 December
+2026) are read once with `npx tsx scripts/index-library-text.mts`; `--all`
+reads every document again.
+
+For the platform owner: add regulator documents on the Library page, several at once. A
 file the platform knows (the QCTO's published file names) is described
 automatically; any other is titled from its file name and listed for
 checking. A file already held is recognised and not added twice. To replace

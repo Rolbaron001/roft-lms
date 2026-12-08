@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { useT } from "@/components/i18n";
 import { REGULATOR_KINDS } from "@/lib/regulator-catalogue";
-import { addRegulatorDocumentsAction, type RegulatorActionState } from "./actions";
+import { addRegulatorDocumentsAction, type RegulatorActionState } from "./regulator-actions";
 
 const inputClass = "rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-sm";
 

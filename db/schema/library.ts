@@ -120,6 +120,11 @@ export const regulatorDocuments = pgTable(
     status: text("status").notNull().default("current"),
     /** The edition this one replaced. */
     supersedesId: uuid("supersedes_id"),
+    /**
+     * The words inside the file, for searching the library (lib/document-text.ts).
+     * Empty when the file has none to read (a scan, a workbook); null until read.
+     */
+    searchText: text("search_text"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("regulator_documents_hash_idx").on(t.contentHash)],
