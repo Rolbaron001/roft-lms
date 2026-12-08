@@ -131,6 +131,14 @@ export const PERMISSIONS = [
   "records:read",
   "records:manage",
 
+  // The regulator library (job sheet D119, 8 December 2026): the QCTO's own
+  // policies, guidelines, templates and circulars, which the platform is built
+  // to follow. One copy for the whole platform, loaded by the platform owner,
+  // read by every provider's staff. Not learners, not guests, and not the
+  // employer's people (workplace coach, line manager), who are not the
+  // provider's staff. Uploading is `platform:manage_tenants`.
+  "regulator:read",
+
   // Model assistance.
   //
   // Held by every member of the provider's own staff, not by administrators
@@ -200,9 +208,10 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
    * design document is explicit that the Platform Owner does not get to read
    * a client's records simply by virtue of hosting them.
    */
-  platform_owner: ["platform:manage_tenants", "platform:view_health"],
+  platform_owner: ["platform:manage_tenants", "platform:view_health", "regulator:read"],
 
   tenant_admin: [
+    "regulator:read",
     "extension:use",
     "appeal:manage",
     "records:read",
@@ -263,6 +272,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   workplace_coach: ["workplace:sign"],
 
   instructor: [
+    "regulator:read",
     "extension:use",
     "appeal:manage",
     "records:read",
@@ -292,6 +302,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
    * and cannot issue the certificate that follows from it.
    */
   assessor: [
+    "regulator:read",
     "extension:use",
     "support:act",
     "user:read",
@@ -308,6 +319,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
    * assessing permission at all: the separation is the point of the role.
    */
   moderator: [
+    "regulator:read",
     "extension:use",
     "appeal:manage",
     "support:act",
@@ -336,6 +348,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
    * over content or assessment outcomes.
    */
   skills_development_facilitator: [
+    "regulator:read",
     "extension:use",
     "support:act",
     "user:read",
@@ -356,6 +369,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
    * no permission whose name implies a write.
    */
   external_verifier: [
+    "regulator:read",
     "records:read",
     "course:read",
     "enrolment:read_all",
@@ -375,6 +389,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
    * accommodation, which an audit does not need.
    */
   quality_assurer: [
+    "regulator:read",
     "records:read",
     "course:read",
     "user:read",
@@ -395,6 +410,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
    * record or grades: no enrolment, people or evidence permission.
    */
   instructional_designer: [
+    "regulator:read",
     "extension:use",
     "course:read",
     "course:author",

@@ -9,9 +9,11 @@
  * rather than the arithmetic. Heidi named the leading zero on 9 September as
  * the thing that makes their submissions manual: Excel turns `01` into `1` and
  * the loader rejects the whole workbook. That has to survive all the way into
- * the CSV, not just into the database.
+ * the file, not just into the database: since 8 December 2026 (D118) an Excel
+ * workbook of text cells, as the QCTO's guideline requires.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import JSZip from "jszip";
 import { eq, inArray } from "drizzle-orm";
 import { withPlatformScope } from "@/db/client";
 import {
@@ -31,7 +33,11 @@ import {
   daysAllowedFor,
   draftNotification,
   LEISA_COLUMNS,
-  leisaCsv,
+  LEISA_SHEET,
+  leisaFilename,
+  leisaPhone,
+  leisaXlsx,
+  leisaYmdFrom,
   listNotifications,
   markSubmitted,
   notificationDue,
@@ -377,19 +383,47 @@ describe("the workbook", () => {
    * The one Heidi named. A cell holding `1` where the loader wants `01` fails
    * the whole file, and Excel eats the zero the moment the cell is not text.
    */
-  it("keeps the leading zero all the way into the CSV", async () => {
+  it("keeps the leading zero all the way into the workbook, as text", async () => {
     const workbook = await buildLeisa(admin, notificationId);
-    const csv = leisaCsv(workbook);
 
     const row = workbook.rows[0];
-    expect(row.SocioeconomicStatusCode).toBe("'01");
-    expect(row.DisabilityStatusCode).toBe("'03");
-    expect(row.DisabilityRating).toBe("'02");
-    expect(row.ImmigrantStatus).toBe("'03");
+    // The value itself, with no apostrophe: a text cell needs none (D118).
+    expect(row.SocioeconomicStatusCode).toBe("01");
+    expect(row.DisabilityStatusCode).toBe("03");
+    expect(row.DisabilityRating).toBe("02");
+    expect(row.ImmigrantStatus).toBe("03");
 
-    // And it survives into the file itself, which is what actually gets sent.
-    expect(csv).toContain("'01");
-    expect(csv).toContain("'02");
+    // And in the file itself, which is what actually gets sent: an Excel
+    // workbook, every cell a string, every cell formatted as text.
+    const zip = await JSZip.loadAsync(await leisaXlsx(workbook));
+    const sheet = await zip.file("xl/worksheets/sheet1.xml")!.async("string");
+    expect(sheet).toContain(">01<");
+    expect(sheet).not.toContain("'01");
+    expect(sheet).not.toMatch(/<c [^>]*t="n"/);
+    const styles = await zip.file("xl/styles.xml")!.async("string");
+    expect(styles).toContain('numFmtId="49"');
+    const book = await zip.file("xl/workbook.xml")!.async("string");
+    expect(book).toContain(LEISA_SHEET);
+  });
+
+  it("writes every date as yyyymmdd, the way the QCTO wants it", async () => {
+    const row = (await buildLeisa(admin, notificationId)).rows[0];
+    for (const column of ["LearnerBirthDate", "POPIActDate", "DateStamp"] as const) {
+      expect(row[column]).toMatch(/^\d{8}$/);
+    }
+    expect(leisaYmdFrom("2026-11-30")).toBe("20261130");
+    expect(leisaYmdFrom("30 November")).toBe("30 November");
+  });
+
+  it("writes telephone numbers as digits only", () => {
+    expect(leisaPhone("+27 82 555 0101")).toBe("0825550101");
+    expect(leisaPhone("082-555-0101")).toBe("0825550101");
+    expect(leisaPhone(null)).toBe("");
+  });
+
+  it("names the file as the QCTO does: LEISA, the date, the provider's legal name", () => {
+    expect(leisaFilename("Curiosa Academy", new Date("2026-12-08T09:00:00Z"))).toBe("LEISA20261208-Curiosa Academy.xlsx");
+    expect(leisaFilename("A/B: Training", new Date("2026-12-08T09:00:00Z"))).toBe("LEISA20261208-A B Training.xlsx");
   });
 
   it("leaves a value alone that never had a zero to lose", async () => {
@@ -404,15 +438,18 @@ describe("the workbook", () => {
     expect(workbook.rows[0].QualificationId).toBe("118273");
   });
 
-  it("writes POPIA as an answer and a date", async () => {
+  it("writes POPIA as the QCTO's Yes and a date", async () => {
     const workbook = await buildLeisa(admin, notificationId);
-    expect(workbook.rows[0].POPIActAgree).toBe("Y");
-    expect(workbook.rows[0].POPIActDate).toBe("2026-03-01");
+    expect(workbook.rows[0].POPIActAgree).toBe("Yes");
+    expect(workbook.rows[0].POPIActDate).toBe("20260301");
   });
 
   it("has a header row with every column, in order", async () => {
-    const csv = leisaCsv(await buildLeisa(admin, notificationId));
-    expect(csv.split("\r\n")[0]).toBe(LEISA_COLUMNS.join(","));
+    const zip = await JSZip.loadAsync(await leisaXlsx(await buildLeisa(admin, notificationId)));
+    const sheet = await zip.file("xl/worksheets/sheet1.xml")!.async("string");
+    const firstRow = sheet.match(/<row r="1">(.*?)<\/row>/)![1];
+    const headings = [...firstRow.matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map((m) => m[1]);
+    expect(headings).toEqual([...LEISA_COLUMNS]);
   });
 
   /**

@@ -1597,6 +1597,54 @@ for this; it is how to find things. The places that were added for it:
   someone who also holds a staff role; from People, a person is seen with all
   their roles.
 
+## 6ai5. The LEISA file sent to the QCTO (8 December 2026)
+
+The LEISA the platform produces (a submission's **Download the LEISA**) is the
+file the QCTO's Learner Enrolments Guideline asks for:
+
+- **An Excel workbook**, not a CSV, with one sheet named as the QCTO's
+  template names it. Every cell is formatted as text, so a code such as `01`
+  stays `01` when the file is opened and saved again.
+- **Named `LEISAyyyymmdd-<provider>.xlsx`**, with the provider's **legal name
+  exactly as it appears on its accreditation letter**. The platform takes the
+  name from the provider's **registered legal name**, which the platform owner
+  sets under **Clients** when the provider is added, so it must match the
+  letter character for character. A provider whose legal name is recorded
+  differently sends a file the QCTO may not match to its accreditation; ask
+  the platform owner to correct it.
+- **Dates as `yyyymmdd`**, phone numbers as digits only, POPIA agreement as
+  `Yes` with its date, and the alternative ID type as the QCTO's code (527
+  passport, 538 work permit, 565 refugee number, 533 where the national ID
+  is used).
+- The expected training completion date is required for every learner; the
+  platform lists any learner without one before the file is sent.
+
+## 6ai6. Regulator documents (8 December 2026)
+
+**Regulator documents** (in the Learning menu) holds the QCTO's own
+policies, guidelines, templates, forms and circulars, with a line on each
+saying what in the platform it governs. It is one library for every provider
+on the platform, kept by the platform owner; a provider does not load or
+maintain it.
+
+- Every member of a provider's staff can read it. Learners, guests, workplace
+  coaches and line managers cannot.
+- A PDF or picture opens in a new tab; **Download** beside it saves it. Word
+  files and workbooks download.
+- These are genuine QCTO documents shown as what they are. Nothing the
+  platform itself produces carries a QCTO or SAQA logo.
+- A provider's own policies and its accreditation letter belong in
+  **Policies & documents**, not here.
+
+For the platform owner: add documents on the same page, several at once. A
+file the platform knows (the QCTO's published file names) is described
+automatically; any other is titled from its file name and listed for
+checking. A file already held is recognised and not added twice. To replace
+an edition, add the new file alone and choose the edition it replaces; the
+old one is kept under **Superseded editions**. A whole folder can also be
+loaded on the server with `npx tsx scripts/load-regulator-library.mts
+<folder>`.
+
 ## 7a. Enrolling a list into a cohort (18 November 2026)
 
 - **Where:** a cohort's page, **Learners**, "Add learners from a spreadsheet";

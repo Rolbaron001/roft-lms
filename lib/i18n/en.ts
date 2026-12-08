@@ -193,6 +193,7 @@ export const en = {
   "nav./skills-programmes": "Skills programmes",
   "nav./capture": "Capture",
   "nav./records": "Policies & documents",
+  "nav./regulator": "Regulator documents",
   "nav./material": "Learning material",
   "nav./dictionary": "Dictionary",
   "nav./badges": "Badges",

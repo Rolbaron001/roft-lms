@@ -60,6 +60,16 @@ export default async function RecordsPage() {
           {canReadAll ? t("records.intro") : t("records.introReader", { provider: tenant.displayName })}
           {canManage ? ` ${t("records.introManage")}` : ""}
         </p>
+        {/* The QCTO's own documents are a separate, shared library (job
+            sheet D119); staff look for them here first. Not for learners. */}
+        {session.permissions.includes("regulator:read") ? (
+          <p className="mt-2 text-sm">
+            <Link href="/regulator" className="font-medium underline underline-offset-2">
+              {t("records.regulatorLink")}
+            </Link>
+            <span className="text-[var(--muted)]"> {t("records.regulatorNote")}</span>
+          </p>
+        ) : null}
       </div>
 
       <PageNav />

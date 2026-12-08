@@ -74,3 +74,53 @@ export const libraryLinks = pgTable(
     index("library_links_org_idx").on(t.organisationId),
   ],
 );
+
+/**
+ * The regulator library (job sheet D119, 8 December 2026): the QCTO's own
+ * policies, guidelines, templates, forms and circulars.
+ *
+ * Roland, 8 December: "One of the critical roles of the library is that the
+ * documents are used to guide the functionality of the LMS." So each entry
+ * says what in the platform it governs, and a provider's staff can open the
+ * rule the platform is following.
+ *
+ * The one table with no organisation_id, on purpose: these documents are the
+ * same for every provider, so the platform keeps one copy rather than one per
+ * tenant. Every signed-in session may read it; the application role cannot
+ * write it at all (db/policies.sql, section 2a), so only the platform owner,
+ * through the owner connection, adds or replaces a document.
+ *
+ * They are genuine QCTO documents shown as what they are. The rule against a
+ * QCTO or SAQA logo is about what the platform produces: nothing it generates
+ * may be mistaken for a document from either body (Roland, 8 December).
+ */
+export const regulatorDocuments = pgTable(
+  "regulator_documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Who issued it: QCTO, SAQA, DHET, DoEL, STATSSA, or the platform's own summary. */
+    issuer: text("issuer").notNull().default("QCTO"),
+    /** policy, guideline, template, form, circular, reference or summary. */
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    /** The issuer's own reference or revision, where the document carries one. */
+    reference: text("reference"),
+    /** The date on the document, as `yyyy-mm-dd`, where it gives one. */
+    issuedOn: text("issued_on"),
+    description: text("description"),
+    /** What in the platform follows this document, in a sentence. */
+    governs: text("governs"),
+    filename: text("filename").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    storageKey: text("storage_key").notNull(),
+    /** SHA-256 of the bytes; also how a reload recognises a file already held. */
+    contentHash: text("content_hash").notNull(),
+    /** current, or superseded once a newer edition replaces it. */
+    status: text("status").notNull().default("current"),
+    /** The edition this one replaced. */
+    supersedesId: uuid("supersedes_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("regulator_documents_hash_idx").on(t.contentHash)],
+);

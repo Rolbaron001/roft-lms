@@ -16,7 +16,8 @@ import {
 } from "@/db/schema";
 import { addWorkingDays, workingDaysBetween } from "./working-days";
 import { holidaysForTenant } from "./tenant-holidays";
-import { forSpreadsheet, labelFor } from "./learner-codes";
+import { qctoAlternateIdType } from "./learner-codes";
+import { writeXlsx } from "./xlsx-write";
 import { recordAudit } from "./audit";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
 
@@ -526,16 +527,21 @@ export type LeisaWorkbook = {
   rows: LeisaRow[];
   /** What would be rejected, said plainly, before it is sent. */
   problems: { learner: string; field: string; why: string }[];
+  /** The provider's legal name, as on its accreditation letter: the file is named with it. */
+  providerName: string;
 };
 
 /**
  * Builds the workbook for one submission.
  *
- * Every value is written as the specification wants it, not as it reads best.
- * `forSpreadsheet` puts a leading apostrophe on the codes where a lost zero
- * changes the meaning - Heidi named this on 9 September as what makes their
- * submissions manual today, because Excel turns `01` into `1` the moment a cell
- * is not explicitly text and the loader then rejects the whole file.
+ * Every value is written as the specification wants it, not as it reads best:
+ * the QCTO's *Learner Enrolments Guideline* (July 2022) rejects a file that
+ * does not comply "100%" (job sheet D118, 8 December 2026). Dates are
+ * `yyyymmdd`, "not a date format field"; POPIA is `Yes` or `No`; the
+ * alternative ID type is the QCTO's code. Codes such as `01` keep their zero
+ * because the workbook (`leisaXlsx`) holds every cell as text, which is what
+ * the guideline asks for and what Heidi named on 9 September: Excel turns `01`
+ * into `1` the moment a cell is not text, and the loader rejects the file.
  *
  * Problems are reported rather than thrown. A workbook ten learners short is
  * still worth looking at, and the coordinator needs to see every gap at once
@@ -560,7 +566,7 @@ export async function buildLeisa(
     const [provider] = await tx
       .select({
         sdpCode: organisations.accreditationNumber,
-        name: organisations.displayName,
+        name: organisations.legalName,
       })
       .from(organisations)
       .where(eq(organisations.id, session.organisationId));
@@ -586,7 +592,7 @@ export async function cohortLeisa(session: AuthenticatedSession, cohortId: strin
   const due = (await dueWithin(session.organisationId, today)).filter((row) => row.cohortId === cohortId);
   const workbook = await withTenant(session.organisationId, async (tx) => {
     const [provider] = await tx
-      .select({ sdpCode: organisations.accreditationNumber, name: organisations.displayName })
+      .select({ sdpCode: organisations.accreditationNumber, name: organisations.legalName })
       .from(organisations)
       .where(eq(organisations.id, session.organisationId));
     const members = await tx
@@ -603,7 +609,8 @@ async function leisaRows(
   provider: { sdpCode: string | null; name: string } | null,
   ids: string[],
 ): Promise<LeisaWorkbook> {
-    if (ids.length === 0) return { rows: [], problems: [] };
+    const providerName = provider?.name ?? "";
+    if (ids.length === 0) return { rows: [], problems: [], providerName };
 
     const people = await tx
       .select({
@@ -639,7 +646,7 @@ async function leisaRows(
       .where(inArray(enrolments.userId, ids));
 
     const problems: LeisaWorkbook["problems"] = [];
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = leisaYmd(new Date());
 
     const rows = people.map((person) => {
       const profile = profiles.find((p) => p.userId === person.id);
@@ -664,35 +671,29 @@ async function leisaRows(
         QualificationId: need(enrolment?.saqaId, "Qualification", "The SAQA identifier of what the learner is enrolled on."),
         NationalId: person.nationalId ?? "",
         LearnerAlternateID: profile?.alternateId ?? "",
-        AlternativeIdType: profile?.alternateIdType
-          ? labelFor("alternateIdType", profile.alternateIdType)
-          : asSubmitted("AlternativeIdType"),
+        // The QCTO's code, never our label: 533 when the national ID is the
+        // identifier, 527, 538 or 565 for the alternative document.
+        AlternativeIdType:
+          qctoAlternateIdType(profile?.alternateIdType ?? null, Boolean(person.nationalId?.trim())) ??
+          asSubmitted("AlternativeIdType"),
         EquityCode: need(person.equityCode, "Equity code", "Required on every learner record."),
         NationalityCode: need(person.nationality, "Nationality", "Required on every learner record."),
         HomeLanguageCode: need(profile?.homeLanguageCode, "Home language", "From the learner's enrolment form."),
         GenderCode: need(person.gender, "Gender", "Required, and must match the identity number."),
         CitizenResidentStatusCode: need(profile?.citizenResidentStatusCode, "Citizenship", "From the learner's enrolment form."),
-        SocioeconomicStatusCode: forSpreadsheet(
-          "socioeconomicStatusCode",
-          need(profile?.socioeconomicStatusCode, "Employment status", "From the learner's enrolment form."),
-        ),
-        DisabilityStatusCode: forSpreadsheet("disabilityStatusCode", disability),
-        DisabilityRating: forSpreadsheet(
-          "disabilityRating",
+        SocioeconomicStatusCode: need(profile?.socioeconomicStatusCode, "Employment status", "From the learner's enrolment form."),
+        DisabilityStatusCode: disability,
+        DisabilityRating:
           disability && disability !== "N"
             ? need(profile?.disabilityRating, "Disability rating", "A disability is recorded, so the QCTO requires how much difficulty it causes.")
             : "",
-        ),
-        ImmigrantStatus: forSpreadsheet(
-          "immigrantStatus",
-          need(profile?.immigrantStatus, "Immigrant status", "From the learner's enrolment form."),
-        ),
+        ImmigrantStatus: need(profile?.immigrantStatus, "Immigrant status", "From the learner's enrolment form."),
         LearnerLastName: person.lastName,
         LearnerFirstName: person.firstName,
         LearnerMiddleName: profile?.middleName ?? "",
         LearnerTitle: profile?.title ?? "",
         LearnerBirthDate: person.dateOfBirth
-          ? person.dateOfBirth.toISOString().slice(0, 10)
+          ? leisaYmd(person.dateOfBirth)
           : need(null, "Date of birth", "Required. It is contained in the identity number."),
         LearnerHomeAddress1: need(profile?.homeAddress1, "Home address", "From the learner's enrolment form."),
         LearnerHomeAddress2: profile?.homeAddress2 ?? "",
@@ -702,27 +703,29 @@ async function leisaRows(
         LearnerPostalAddress3: profile?.postalAddress3 ?? "",
         LearnerHomeAddressPostalCode: need(profile?.homeAddressPostalCode, "Home postal code", "From the learner's enrolment form."),
         LearnerPostalAddressPostCode: profile?.postalAddressPostalCode ?? "",
-        LearnerPhoneNumber: profile?.phoneNumber ?? "",
-        LearnerCellPhoneNumber: need(profile?.cellPhoneNumber, "Cell phone", "From the learner's enrolment form."),
-        LearnerFaxNumber: profile?.faxNumber ?? "",
+        // Digits only, as the guideline allows for every number column.
+        LearnerPhoneNumber: leisaPhone(profile?.phoneNumber),
+        LearnerCellPhoneNumber: leisaPhone(need(profile?.cellPhoneNumber, "Cell phone", "From the learner's enrolment form.")),
+        LearnerFaxNumber: leisaPhone(profile?.faxNumber),
         LearnerEmailAddress: person.email,
         ProvinceCode: need(profile?.provinceCode, "Province", "The province the learner works in."),
         STATSSAAreaCode: need(profile?.statssaAreaCode, "STATSSA area code", "From the STATSSA area code list the QCTO publishes."),
         /**
-         * POPIA. "Y" and the date, because the return asks for both and
-         * consent without a date is not evidence of anything.
+         * POPIA. `Yes` and the date, because the return asks for both and
+         * consent without a date is not evidence of anything. `No` leaves
+         * the date blank, as the guideline says, and is reported.
          */
-        POPIActAgree: person.consentGivenAt ? "Y" : need(null, "POPIA agreement", "The learner has not agreed on the enrolment form."),
-        POPIActDate: person.consentGivenAt
-          ? person.consentGivenAt.toISOString().slice(0, 10)
-          : "",
+        POPIActAgree: person.consentGivenAt
+          ? "Yes"
+          : (need(null, "POPIA agreement", "The learner has not agreed on the enrolment form."), "No"),
+        POPIActDate: person.consentGivenAt ? leisaYmd(person.consentGivenAt) : "",
         ExpectedTrainingCompletionDate: enrolment?.completionDate
-          ? enrolment.completionDate.toISOString().slice(0, 10)
-          : "",
+          ? leisaYmd(enrolment.completionDate)
+          : need(null, "Expected completion date", "Required. The date training is expected to finish, from the cohort."),
         // Filled at the end of training, not at enrolment: empty until the
         // provider's second submission says otherwise.
         StatementofResultsStatus: asSubmitted("StatementofResultsStatus"),
-        StatementofResultsIssueDate: asSubmitted("StatementofResultsIssueDate"),
+        StatementofResultsIssueDate: leisaYmdFrom(asSubmitted("StatementofResultsIssueDate")),
         AssessmentCentreCode: asSubmitted("AssessmentCentreCode"),
         LearnerReadinessforEISATypeId: asSubmitted("LearnerReadinessforEISATypeId"),
         FLC: profile?.flc ?? "",
@@ -733,23 +736,64 @@ async function leisaRows(
       return row;
     });
 
-    return { rows, problems };
+    return { rows, problems, providerName };
+}
+
+/** A date as the QCTO writes it: `yyyymmdd`, "not a date format field". */
+export function leisaYmd(date: Date): string {
+  return date.toISOString().slice(0, 10).replace(/-/g, "");
+}
+
+/** A date somebody else wrote (an imported LEISA), put into `yyyymmdd`, or left as it was if it is not a date. */
+export function leisaYmdFrom(value: string): string {
+  if (!value.trim()) return "";
+  // Not leisaDate from leisa-import: that module reads LEISA_COLUMNS from this
+  // one as it loads, so importing back would be circular.
+  const digits = value.replace(/\D/g, "");
+  if (digits.length !== 8) return value;
+  const [year, month, day] = [digits.slice(0, 4), digits.slice(4, 6), digits.slice(6, 8)].map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const real = date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  return real ? digits : value;
 }
 
 /**
- * The workbook as a CSV the QCTO's loader will take.
- *
- * A leading apostrophe survives into the file, which is what keeps `01` from
- * becoming `1` when the coordinator opens it in Excel to check it before
- * uploading - the step where the zero was being lost.
+ * A telephone number as the guideline allows it: digits only. A South African
+ * number written internationally (+27 82 ...) becomes the local 082 ...
  */
-export function leisaCsv(workbook: LeisaWorkbook): string {
-  const escape = (value: string) =>
-    /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+export function leisaPhone(value: string | null | undefined): string {
+  const digits = (value ?? "").replace(/\D/g, "");
+  if (digits.startsWith("27") && digits.length === 11) return `0${digits.slice(2)}`;
+  return digits;
+}
 
-  const lines = [LEISA_COLUMNS.join(",")];
-  for (const row of workbook.rows) {
-    lines.push(LEISA_COLUMNS.map((column) => escape(row[column] ?? "")).join(","));
-  }
-  return lines.join("\r\n");
+/** The sheet's name in the QCTO's own template, so the file opens as theirs does. */
+export const LEISA_SHEET = "2 - Learner Enrolment and EISA.";
+
+/**
+ * The QCTO's file name: `LEISAyyyymmdd-` and the provider's name as on its
+ * accreditation letter. Only the characters no file system accepts are taken
+ * out.
+ */
+export function leisaFilename(providerLegalName: string, on = new Date()): string {
+  const name = providerLegalName.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+  return `LEISA${leisaYmd(on)}-${name}.xlsx`;
+}
+
+/**
+ * The workbook the QCTO takes: Excel, the forty-three columns in their order,
+ * every cell held as text (job sheet D118). The guideline: "All data in the
+ * Excel sheet must be entered as TEXT", and the file "should be submitted only
+ * in Excel". Text cells are also what keep `01` from becoming `1` when the
+ * coordinator opens it to check it (D115), which is where the zero was lost.
+ */
+export async function leisaXlsx(workbook: LeisaWorkbook): Promise<Uint8Array> {
+  return writeXlsx([
+    {
+      name: LEISA_SHEET,
+      asText: true,
+      rows: [[...LEISA_COLUMNS], ...workbook.rows.map((row) => LEISA_COLUMNS.map((column) => row[column] ?? ""))],
+      widths: LEISA_COLUMNS.map((column) => Math.max(12, Math.min(column.length + 2, 34))),
+    },
+  ]);
 }

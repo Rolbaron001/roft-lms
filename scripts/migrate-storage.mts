@@ -78,6 +78,8 @@ const SOURCES: { table: string; column: string; archived?: boolean }[] = [
   { table: "cohort_files", column: "storage_key", archived: true },
   // Voice notes, videos and documents attached to feedback (14 October 2026).
   { table: "feedback_attachments", column: "storage_key" },
+  // The shared regulator library (job sheet D119, 8 December 2026).
+  { table: "regulator_documents", column: "storage_key" },
 ];
 
 async function main() {

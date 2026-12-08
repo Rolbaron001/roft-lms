@@ -80,6 +80,24 @@ create policy tenant_isolation on public.organisations
   with check (id = nullif(current_setting('app.current_organisation', true), '')::uuid);
 
 -- ---------------------------------------------------------------------------
+-- 2a. The regulator library: shared, read-only
+-- ---------------------------------------------------------------------------
+-- The QCTO's own documents (job sheet D119) are the same for every provider,
+-- so `regulator_documents` has no organisation_id and one copy serves all.
+-- Every tenant context may read it; the application role may not write it at
+-- all, so no tenant can add, alter or remove a document another tenant reads.
+-- The platform owner loads them through the owner connection.
+
+alter table public.regulator_documents enable row level security;
+drop policy if exists shared_read on public.regulator_documents;
+create policy shared_read on public.regulator_documents
+  as permissive
+  for select
+  to roft_app
+  using (true);
+revoke insert, update, delete on public.regulator_documents from roft_app;
+
+-- ---------------------------------------------------------------------------
 -- 3. Segregation of duties
 -- ---------------------------------------------------------------------------
 -- A moderator may not moderate their own assessment decision. Enforced here

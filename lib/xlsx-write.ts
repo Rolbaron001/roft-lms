@@ -13,7 +13,16 @@ export type SheetSpec = {
   widths?: number[];
   /** A drop-down list on a column (0-based), from row 2 down. */
   lists?: { column: number; values: string[] }[];
+  /**
+   * Every cell, and every column for anything typed in later, formatted as
+   * text (Excel's "@"). For a regulator's return where `01` must stay `01`:
+   * the QCTO's LEISA (job sheet D118).
+   */
+  asText?: boolean;
 };
+
+// Cell formats in styles.xml: 0 plain, 1 bold, 2 text, 3 bold text.
+const TEXT = 2;
 
 const escape = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
@@ -31,13 +40,19 @@ export function columnName(index: number): string {
 }
 
 function sheetXml(sheet: SheetSpec): string {
+  const text = sheet.asText ? ` style="${TEXT}"` : "";
   const cols = sheet.widths?.length
-    ? `<cols>${sheet.widths.map((width, index) => `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`).join("")}</cols>`
+    ? `<cols>${sheet.widths.map((width, index) => `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"${text}/>`).join("")}</cols>`
     : "";
+  const style = (r: number) => {
+    const bold = r === 0;
+    if (sheet.asText) return ` s="${bold ? TEXT + 1 : TEXT}"`;
+    return bold ? ' s="1"' : "";
+  };
   const rows = sheet.rows
     .map((row, r) => {
       const cells = row
-        .map((value, c) => `<c r="${columnName(c)}${r + 1}" t="inlineStr"${r === 0 ? ' s="1"' : ""}><is><t xml:space="preserve">${escape(value ?? "")}</t></is></c>`)
+        .map((value, c) => `<c r="${columnName(c)}${r + 1}" t="inlineStr"${style(r)}><is><t xml:space="preserve">${escape(value ?? "")}</t></is></c>`)
         .join("");
       return `<row r="${r + 1}">${cells}</row>`;
     })
@@ -80,7 +95,7 @@ export async function writeXlsx(sheets: SheetSpec[]): Promise<Uint8Array> {
   );
   zip.file(
     "xl/styles.xml",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf fontId="0"/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`,
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf fontId="0"/><xf fontId="1" applyFont="1"/><xf numFmtId="49" fontId="0" applyNumberFormat="1"/><xf numFmtId="49" fontId="1" applyFont="1" applyNumberFormat="1"/></cellXfs></styleSheet>`,
   );
   sheets.forEach((sheet, index) => zip.file(`xl/worksheets/sheet${index + 1}.xml`, sheetXml(sheet)));
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });

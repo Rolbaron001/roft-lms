@@ -1,6 +1,6 @@
 import { currentSession, said } from "@/lib/request";
 import { can } from "@/lib/rbac";
-import { buildLeisa, leisaCsv } from "@/lib/statutory-notification";
+import { buildLeisa, leisaFilename, leisaXlsx } from "@/lib/statutory-notification";
 
 /**
  * The LEISA workbook for one submission, as a file.
@@ -11,7 +11,10 @@ import { buildLeisa, leisaCsv } from "@/lib/statutory-notification";
  * a file a coordinator wants in front of them, because seeing the gaps in the
  * spreadsheet is often how they get filled.
  *
- * The gaps are listed on the page. What is downloaded is what would be sent.
+ * The gaps are listed on the page. What is downloaded is what would be sent:
+ * an Excel workbook of text cells, named as the QCTO's guideline names it
+ * (job sheet D118, 8 December 2026). It was a CSV named with part of an
+ * internal identifier until then, which the QCTO does not accept.
  */
 export async function GET(
   _request: Request,
@@ -26,21 +29,16 @@ export async function GET(
 
   const { id } = await params;
   const workbook = await buildLeisa(session, id);
-  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const filename = leisaFilename(workbook.providerName || "Provider");
+  const bytes = await leisaXlsx(workbook);
 
-  /**
-   * Named the way the QCTO's own template is named - LEISAyyyymmdd followed by
-   * the provider - so a coordinator uploading it does not have to rename it
-   * first.
-   */
-  const filename = `LEISA${stamp}-${session.organisationId.slice(0, 8)}.csv`;
-
-  // Byte-order mark, so Excel reads it as UTF-8 rather than the system
-  // codepage and does not mangle an accented name.
-  return new Response(`﻿${leisaCsv(workbook)}`, {
+  // The provider's name may carry characters a plain header cannot: the
+  // UTF-8 form is what browsers use, the plain one a fallback.
+  const plain = filename.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "");
+  return new Response(bytes as BodyInit, {
     headers: {
-      "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="${filename}"`,
+      "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "content-disposition": `attachment; filename="${plain}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
     },
   });
 }

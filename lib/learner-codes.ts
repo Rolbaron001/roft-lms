@@ -160,9 +160,9 @@ export const PROVINCE_CODES: CodeOption[] = [
  * Column E. What kind of document a learner without a South African identity
  * number is enrolled on.
  *
- * Not a coded list in the specification, which asks only for the type as text.
  * These are the three the enrolment form itself offers, so the platform records
- * one of them rather than free text nobody can report on.
+ * one of them rather than free text nobody can report on. The LEISA carries the
+ * QCTO's code for each, not this label: see `qctoAlternateIdType`.
  */
 export const ALTERNATE_ID_TYPES: CodeOption[] = [
   { code: "passport", label: "Passport" },
@@ -210,31 +210,21 @@ export function ratingRequiredFor(disabilityStatusCode: string): boolean {
 }
 
 /**
- * Fields the QCTO writes as text but a spreadsheet reads as a number.
- *
- * `01` is not `1`. Excel drops the leading zero the moment the cell is anything
- * but text, and the QCTO's loader then rejects the file. Heidi raised this
- * specifically on 9 September as the thing that makes their submissions manual.
- *
- * The export writes these with a leading apostrophe, which is Excel's own way
- * of saying "this is text, leave it alone".
+ * Column E as the QCTO codes it (Learner Enrolments Guideline, July 2022):
+ * 527 passport or foreign ID, 538 work permit, 565 refugee number, and 533
+ * "none" when the national ID is the identifier. Until 8 December 2026 the
+ * LEISA carried our label ("Passport") here, which the loader rejects (job
+ * sheet D118). Null when there is nothing to say, so a value from an imported
+ * LEISA can stand.
  */
-export const LEADING_ZERO_FIELDS: readonly CodedField[] = [
-  "socioeconomicStatusCode",
-  "disabilityStatusCode",
-  "disabilityRating",
-  "immigrantStatus",
-] as const;
+const QCTO_ALTERNATE_ID: Record<string, string> = {
+  passport: "527",
+  work_permit: "538",
+  asylum_permit: "565",
+};
 
-/**
- * A value as it must appear in the QCTO's spreadsheet.
- *
- * Anything that could be read as a number, and whose leading zero matters, is
- * prefixed so the cell stays text. Everything else is written as it is.
- */
-export function forSpreadsheet(field: CodedField, value: string): string {
-  if (!value) return "";
-  const needsQuoting =
-    LEADING_ZERO_FIELDS.includes(field) && /^0\d/.test(value);
-  return needsQuoting ? `'${value}` : value;
+export function qctoAlternateIdType(type: string | null, hasNationalId: boolean): string | null {
+  if (type && QCTO_ALTERNATE_ID[type]) return QCTO_ALTERNATE_ID[type];
+  if (hasNationalId) return "533";
+  return null;
 }

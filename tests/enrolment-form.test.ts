@@ -17,7 +17,7 @@ import { organisations, userRoles, users } from "@/db/schema";
 import {
   CODE_LISTS,
   DISABILITY_STATUS_CODES,
-  forSpreadsheet,
+  qctoAlternateIdType,
   GENDER_CODES,
   isValidCode,
   labelFor,
@@ -134,29 +134,23 @@ describe("the codes a return will accept", () => {
   });
 });
 
-describe("the leading zero, which Excel eats", () => {
+describe("the alternative ID type, as the QCTO codes it (D118)", () => {
   /**
-   * Heidi, 9 September: the QCTO's loader wants `01`, and a spreadsheet cell
-   * that is not explicitly text turns that into `1`. The apostrophe is Excel's
-   * own way of saying "leave this alone".
+   * The Learner Enrolments Guideline, column E. The LEISA carried our label
+   * ("Passport") until 8 December 2026, which the loader rejects.
    */
-  it("quotes a code whose leading zero matters", () => {
-    expect(forSpreadsheet("socioeconomicStatusCode", "01")).toBe("'01");
-    expect(forSpreadsheet("disabilityStatusCode", "05")).toBe("'05");
-    expect(forSpreadsheet("immigrantStatus", "03")).toBe("'03");
+  it("gives the QCTO's code for each document", () => {
+    expect(qctoAlternateIdType("passport", false)).toBe("527");
+    expect(qctoAlternateIdType("work_permit", false)).toBe("538");
+    expect(qctoAlternateIdType("asylum_permit", false)).toBe("565");
   });
 
-  it("leaves alone a value that was never at risk", () => {
-    // No leading zero to lose.
-    expect(forSpreadsheet("socioeconomicStatusCode", "10")).toBe("10");
-    expect(forSpreadsheet("socioeconomicStatusCode", "U")).toBe("U");
-    // Not a field where a leading zero occurs at all.
-    expect(forSpreadsheet("provinceCode", "7")).toBe("7");
-    expect(forSpreadsheet("genderCode", "F")).toBe("F");
+  it("is 533, none, when the national ID is the identifier", () => {
+    expect(qctoAlternateIdType(null, true)).toBe("533");
   });
 
-  it("writes nothing for a value nobody gave", () => {
-    expect(forSpreadsheet("socioeconomicStatusCode", "")).toBe("");
+  it("says nothing when it knows nothing, so an imported value can stand", () => {
+    expect(qctoAlternateIdType(null, false)).toBeNull();
   });
 });
 

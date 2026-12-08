@@ -40,6 +40,7 @@ export const af: Catalogue = {
   "nav./skills-programmes": "Vaardigheidsprogramme",
   "nav./capture": "Vaslegging",
   "nav./records": "Beleide en dokumente",
+  "nav./regulator": "Reguleerderdokumente",
   "nav./material": "Leermateriaal",
   "nav./dictionary": "Woordeboek",
   "nav./badges": "Kentekens",
