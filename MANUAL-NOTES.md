@@ -1738,6 +1738,15 @@ them a candidate registration number. Record it on the cohort's EISA page,
 in the learner's row (**Candidate no.**), once the learner is entered. The
 learner sees it on their calendar beside the EISA date.
 
+## 6ai14. The accreditation period per programme (9 December 2026)
+
+Each programme's page has **Your accreditation for this programme**. Enter
+the accreditation number, the date of the letter and the period from the
+accreditation letter. One letter often covers several programmes; enter it on
+each. The platform warns six months before the period ends and names any
+cohort running outside it. The QCTO accepts learner data only within the
+period, so the LEISA lists any learner it would reject.
+
 ## 6ai13. EISA results from the partner's spreadsheet (9 December 2026)
 
 Upload the assessment partner's results on the cohort's external assessment

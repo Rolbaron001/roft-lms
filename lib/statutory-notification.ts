@@ -21,6 +21,7 @@ import { addWorkingDays, workingDaysBetween } from "./working-days";
 import { holidaysForTenant } from "./tenant-holidays";
 import { qctoAlternateIdType } from "./learner-codes";
 import { writeXlsx } from "./xlsx-write";
+import { leisaAccreditationProblem } from "./accreditation-period";
 import { recordAudit } from "./audit";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
 
@@ -643,6 +644,9 @@ async function leisaRows(
         qualificationId: enrolments.qualificationId,
         saqaId: qualifications.saqaId,
         nqfLevel: qualifications.nqfLevel,
+        // The accreditation period the data must fall within (D121).
+        accreditationStart: qualifications.accreditationStart,
+        accreditationEnd: qualifications.accreditationEnd,
         // The date training is expected to finish, which the return asks for.
         completionDate: enrolments.dueDate,
       })
@@ -730,6 +734,16 @@ async function leisaRows(
         },
       });
       for (const problem of readiness.problems) problems.push({ learner: who, ...problem });
+
+      // Within the provider's accreditation period for the programme (D121).
+      const outside = enrolment
+        ? leisaAccreditationProblem(
+            { start: enrolment.accreditationStart, end: enrolment.accreditationEnd },
+            new Date().toISOString().slice(0, 10),
+            enrolment.completionDate ? enrolment.completionDate.toISOString().slice(0, 10) : null,
+          )
+        : null;
+      if (outside) problems.push({ learner: who, field: "Accreditation period", why: outside });
 
       const row = {
         SDPCode: need(provider?.sdpCode, "SDP code", "The provider's own accreditation number, from the tenant's settings."),

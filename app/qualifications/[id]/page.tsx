@@ -40,6 +40,8 @@ import { ImportNotice } from "@/components/import-notice";
 import { connectionsFor } from "@/lib/drive";
 import { programmeDates } from "@/lib/programme-dates";
 import { RegistrationDates } from "./registration-dates";
+import { AccreditationForm } from "./accreditation-form";
+import { accreditationPeriodFor } from "@/lib/accreditation-period";
 
 /**
  * What the curriculum document says, as the platform holds it.
@@ -112,6 +114,7 @@ export default async function QualificationPage({
   const drives = canManage ? await connectionsFor(session) : [];
   // Registration dates and the QCTO's circulars (D120): for whoever manages programmes.
   const registration = canManage ? await programmeDates(session, id) : null;
+  const accreditation = canManage ? await accreditationPeriodFor(session, id) : null;
 
   const outline = await curriculumOutline(session, id);
   const { qualification, modules, studyUnits, outcomes, unplacedModules } = outline;
@@ -332,6 +335,49 @@ export default async function QualificationPage({
             .join(" · ")}
         </p>
         {registration ? <RegistrationDates qualificationId={id} dates={registration} /> : null}
+        {/* The provider's accreditation for this programme (D121). */}
+        {accreditation ? (
+          <details
+            open={!accreditation.end || accreditation.notices.length > 0}
+            className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm"
+          >
+            <summary className="cursor-pointer font-semibold">
+              {t("accr.title")}
+              {accreditation.start && accreditation.end ? (
+                <span className="font-normal text-[var(--muted)]">
+                  {" "}
+                  · {t("accr.period", { start: day(accreditation.start), end: day(accreditation.end) })}
+                </span>
+              ) : null}
+            </summary>
+            <p className="mt-1 text-xs text-[var(--muted)]">{t("accr.explain")}</p>
+            {accreditation.notices.map((notice) => (
+              <p
+                key={`${notice.key}-${notice.cohortId ?? ""}`}
+                className={`mt-2 ${notice.level === "warning" ? "text-[var(--danger)]" : "text-[var(--muted)]"}`}
+              >
+                {notice.key === "ended"
+                  ? t("accr.ended", { date: day(notice.values.date) })
+                  : notice.key === "ends"
+                    ? t("accr.ends", { date: day(notice.values.date) })
+                    : notice.key === "notStarted"
+                      ? t("accr.notStarted", { date: day(notice.values.date) })
+                      : t("accr.cohortOutside", { cohort: notice.values.cohort })}
+                {notice.cohortId ? (
+                  <>
+                    {" "}
+                    <Link href={`/cohorts/${notice.cohortId}/plan`} className="text-[var(--brand-primary)] hover:underline">
+                      {t("progDates.openCohort")} →
+                    </Link>
+                  </>
+                ) : null}
+              </p>
+            ))}
+            <div className="mt-3">
+              <AccreditationForm qualificationId={id} current={accreditation} />
+            </div>
+          </details>
+        ) : null}
         <p className="mt-2 text-sm text-[var(--muted)]">
           {t("qualPage.summary", {
             modules: modules.length,

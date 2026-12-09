@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  date,
   foreignKey,
   index,
   integer,
@@ -163,6 +164,15 @@ export const qualifications = pgTable(
      * number and say which one they used.
      */
     accreditationNumber: text("accreditation_number"),
+    /**
+     * The accreditation letter's date and the period it grants for this
+     * programme (D121, 9 December 2026). The QCTO accepts learner data only
+     * when its dates fall within the period (LEISA guideline, section 1), and
+     * its monitors ask for all three.
+     */
+    accreditationLetterDate: date("accreditation_letter_date", { mode: "string" }),
+    accreditationStart: date("accreditation_start", { mode: "string" }),
+    accreditationEnd: date("accreditation_end", { mode: "string" }),
     registrationStartDate: timestamp("registration_start_date", {
       withTimezone: false,
     }),
