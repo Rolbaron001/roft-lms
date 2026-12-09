@@ -13,6 +13,7 @@ import {
 } from "@/db/schema";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
 import { getCohort } from "./cohorts";
+import { papersState } from "./invigilation";
 import { cohortLifecycle } from "./cohort-lifecycle";
 import { cohortLeisa } from "./statutory-notification";
 import { requiredDocuments } from "./enrolment-document-shape";
@@ -76,7 +77,13 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
       : [];
     const sittings = sessionIds.length
       ? await tx
-          .select({ sessionId: invigilatedSittings.sessionId, invigilatorId: invigilatedSittings.invigilatorId })
+          .select({
+            sessionId: invigilatedSittings.sessionId,
+            invigilatorId: invigilatedSittings.invigilatorId,
+            status: invigilatedSittings.status,
+            closedAt: invigilatedSittings.closedAt,
+            papersDisposedAt: invigilatedSittings.papersDisposedAt,
+          })
           .from(invigilatedSittings)
           .where(inArray(invigilatedSittings.sessionId, sessionIds))
       : [];
@@ -244,6 +251,10 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
   // 11. EISA readiness: the entries, and invigilators who are not the facilitators.
   const selfInvigilated = held.sittings.filter((row) => row.invigilatorId && held.facilitators.has(row.invigilatorId)).length;
   const noInvigilator = held.sittings.filter((row) => !row.invigilatorId).length;
+  // Printed papers not recorded as destroyed within 24 hours (D123).
+  const papersOverdue = held.sittings.filter(
+    (row) => papersState({ status: row.status, closedAt: row.closedAt, disposedAt: row.papersDisposedAt, now: new Date() }) === "overdue",
+  );
   // Each links to the first sitting it names, where the invigilator is recorded.
   const sittingHref = (rows: typeof held.sittings) => (rows[0] ? `${base}/sessions/${rows[0].sessionId}#sitting` : undefined);
   answer(
@@ -255,6 +266,7 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
         ? [{ code: "mon.gap.invigilator", values: { count: selfInvigilated }, href: sittingHref(held.sittings.filter((row) => row.invigilatorId && held.facilitators.has(row.invigilatorId))) }]
         : []),
       ...(noInvigilator > 0 ? [{ code: "mon.gap.noInvigilator", values: { count: noInvigilator }, href: sittingHref(held.sittings.filter((row) => !row.invigilatorId)) }] : []),
+      ...(papersOverdue.length > 0 ? [{ code: "mon.gap.papers", values: { count: papersOverdue.length }, href: sittingHref(papersOverdue) }] : []),
     ],
     !life.cohort.eisaDate,
   );

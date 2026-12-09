@@ -17,6 +17,35 @@ import { enrolUser } from "./enrolment";
 import { cohortCourseIds, dayFrom } from "./schedule";
 import { resolveTitles } from "./spine";
 import { cohortsWithin, inReach, qualificationsWithin, reachWithin } from "./staff-scope";
+import { enrolmentClosedReason } from "./programme-dates";
+
+/**
+ * Refuses a cohort or a learner joining a programme after its last date for
+ * enrolment (job sheet D120). The programme is the cohort's qualification, or
+ * the one its course's study unit belongs to.
+ */
+async function assertEnrolmentOpen(
+  tx: TenantDatabase,
+  cohort: { courseId?: string | null; qualificationId?: string | null },
+  on: string,
+) {
+  let qualificationId = cohort.qualificationId ?? null;
+  if (!qualificationId && cohort.courseId) {
+    const [unit] = await tx
+      .select({ qualificationId: studyUnits.qualificationId })
+      .from(courses)
+      .innerJoin(studyUnits, eq(studyUnits.id, courses.studyUnitId))
+      .where(eq(courses.id, cohort.courseId));
+    qualificationId = unit?.qualificationId ?? null;
+  }
+  if (!qualificationId) return;
+  const [programme] = await tx
+    .select({ title: qualifications.title, lastEnrolmentDate: qualifications.lastEnrolmentDate })
+    .from(qualifications)
+    .where(eq(qualifications.id, qualificationId));
+  const reason = programme ? enrolmentClosedReason(programme, on) : null;
+  if (reason) throw new CohortError(reason, "invalid");
+}
 
 // Re-exported so callers keep one import for everything about a cohort.
 export { dayFrom, scheduleForLearner, type ScheduledStep } from "./schedule";
@@ -78,6 +107,7 @@ export async function createCohort(
     if (!inReach(await reachWithin(tx, session), { courseId: input.courseId, qualificationId: input.qualificationId })) {
       throw new CohortError("This is not one of the programmes you are assigned to.", "not_permitted");
     }
+    await assertEnrolmentOpen(tx, input, input.startDate);
 
     const [cohort] = await tx
       .insert(cohorts)
@@ -161,7 +191,15 @@ export async function rescheduleCohort(
 export async function setEisaDates(
   session: AuthenticatedSession,
   cohortId: string,
-  input: { registrationCloses: string | null; eisaDate: string | null; note: string | null },
+  input: {
+    registrationCloses: string | null;
+    eisaDate: string | null;
+    note: string | null;
+    /** LEISA column AM (D114). Left as it is when not given. */
+    assessmentCentreCode?: string | null;
+    /** LEISA column AN for learners trained here: "4" or "5" (D114). Left as it is when not given. */
+    preparation?: string | null;
+  },
 ) {
   assertSessionCan(session, "enrolment:manage");
   const iso = /^\d{4}-\d{2}-\d{2}$/;
@@ -172,6 +210,10 @@ export async function setEisaDates(
     throw new CohortError("Registration closes before the EISA, not after it.", "invalid");
   }
   const note = input.note?.trim().slice(0, 500) || null;
+  if (input.preparation && !["4", "5"].includes(input.preparation)) {
+    throw new CohortError("Choose how the learners were prepared from the list.", "invalid");
+  }
+  const centre = input.assessmentCentreCode === undefined ? undefined : input.assessmentCentreCode?.trim().slice(0, 50) || null;
 
   return withTenant(session.organisationId, async (tx) => {
     const [before] = await tx.select().from(cohorts).where(eq(cohorts.id, cohortId));
@@ -181,7 +223,14 @@ export async function setEisaDates(
     }
     const [after] = await tx
       .update(cohorts)
-      .set({ eisaRegistrationDate: input.registrationCloses, eisaDate: input.eisaDate, eisaNote: note, updatedAt: new Date() })
+      .set({
+        eisaRegistrationDate: input.registrationCloses,
+        eisaDate: input.eisaDate,
+        eisaNote: note,
+        ...(centre !== undefined ? { assessmentCentreCode: centre } : {}),
+        ...(input.preparation !== undefined ? { eisaPreparation: input.preparation || null } : {}),
+        updatedAt: new Date(),
+      })
       .where(eq(cohorts.id, cohortId))
       .returning();
     await recordAudit(tx, {
@@ -190,8 +239,20 @@ export async function setEisaDates(
       action: "cohort.eisa_dates",
       entityType: "cohort",
       entityId: cohortId,
-      before: { eisaRegistrationDate: before.eisaRegistrationDate, eisaDate: before.eisaDate, eisaNote: before.eisaNote },
-      after: { eisaRegistrationDate: after.eisaRegistrationDate, eisaDate: after.eisaDate, eisaNote: after.eisaNote },
+      before: {
+        eisaRegistrationDate: before.eisaRegistrationDate,
+        eisaDate: before.eisaDate,
+        eisaNote: before.eisaNote,
+        assessmentCentreCode: before.assessmentCentreCode,
+        eisaPreparation: before.eisaPreparation,
+      },
+      after: {
+        eisaRegistrationDate: after.eisaRegistrationDate,
+        eisaDate: after.eisaDate,
+        eisaNote: after.eisaNote,
+        assessmentCentreCode: after.assessmentCentreCode,
+        eisaPreparation: after.eisaPreparation,
+      },
     });
     return after;
   });
@@ -214,6 +275,13 @@ export async function addMember(
   const cohort = await withTenant(session.organisationId, async (tx) => {
     const [row] = await tx.select().from(cohorts).where(eq(cohorts.id, cohortId));
     if (!row) throw new CohortError("No such cohort.", "not_found");
+    // Someone already on the cohort, re-joining after a break, was enrolled
+    // before the cut-off; only a newcomer is held to it (D120).
+    const [already] = await tx
+      .select({ id: cohortMembers.id })
+      .from(cohortMembers)
+      .where(and(eq(cohortMembers.cohortId, cohortId), eq(cohortMembers.userId, userId)));
+    if (!already) await assertEnrolmentOpen(tx, row, new Date().toISOString().slice(0, 10));
     return row;
   });
 

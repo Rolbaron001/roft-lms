@@ -209,16 +209,18 @@ const CATALOGUE: Record<string, CatalogueEntry> = {
     issuer: "QCTO",
     kind: "circular",
     reference: "11/1/1/4",
-    issuedOn: "2026",
-    governs: "Registration end dates of skills programmes and the last date to enrol.",
+    // The date on its signature line.
+    issuedOn: "2026-06-03",
+    governs: "Each listed skills programme's registration with the QCTO: its end date, the last date for first-time learners to enrol and the last date for achievement. Applied on the programme's page.",
   },
   "qcto circular 2 of 2026 - confirmation of approved occupational certificates for re-registration and de-registration - responding to government gazette 54859.pdf": {
     title: "Circular 2 of 2026: re-registration and de-registration of occupational certificates",
     issuer: "QCTO",
     kind: "circular",
     reference: "9/3, Government Gazette 54859",
-    issuedOn: "2026-06-17",
-    governs: "Registration end dates of qualifications and the last date to enrol.",
+    // Signed 3 December 2026; 17 June 2026 is the Gazette it implements.
+    issuedOn: "2026-12-03",
+    governs: "Each listed occupational certificate's registration with the QCTO: a new registration end date, or deregistration. Applied on the qualification's page.",
   },
   "qcto contacts for fisa and eisa.png": {
     title: "QCTO contacts for FISA and EISA",

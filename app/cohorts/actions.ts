@@ -41,9 +41,11 @@ import {
   acknowledgeScript,
   admitCandidate,
   confirmCamera,
+  confirmIdentity,
   InvigilationError,
   recordDropOut,
   recordIncident,
+  recordPaperDisposal,
 } from "@/lib/invigilation";
 import { PermissionDeniedError } from "@/lib/rbac";
 import { FacilitationPlanError, savePlanNotes } from "@/lib/facilitation-plan";
@@ -748,6 +750,36 @@ export async function confirmCameraAction(
       ),
     "Camera confirmed.",
     [`/cohorts/${cohortId}`],
+  ));
+}
+
+/** The identity check at the door (D123, Assessment Policy 6.3.7). */
+export async function confirmIdentityAction(
+  _previous: CohortActionState,
+  formData: FormData,
+): Promise<CohortActionState> {
+  const session = await requirePermission("attendance:record");
+  const cohortId = field(formData, "cohortId");
+
+  return said(run(
+    () => confirmIdentity(session, field(formData, "sittingId"), field(formData, "userId")),
+    "Identity checked.",
+    [`/cohorts/${cohortId}`, `/cohorts/${cohortId}/sessions/${field(formData, "sessionId")}`],
+  ));
+}
+
+/** What became of the printed papers (D123, Assessment Policy 6.2.11). */
+export async function recordPaperDisposalAction(
+  _previous: CohortActionState,
+  formData: FormData,
+): Promise<CohortActionState> {
+  const session = await requirePermission("attendance:record");
+  const cohortId = field(formData, "cohortId");
+
+  return said(run(
+    () => recordPaperDisposal(session, field(formData, "sittingId"), field(formData, "disposal")),
+    "Printed papers recorded.",
+    [`/cohorts/${cohortId}`, `/cohorts/${cohortId}/sessions/${field(formData, "sessionId")}`, `/cohorts/${cohortId}/monitoring`],
   ));
 }
 

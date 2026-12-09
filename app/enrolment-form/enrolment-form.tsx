@@ -15,7 +15,11 @@ import {
   ratingRequiredFor,
   type CodeOption,
 } from "@/lib/learner-codes";
+import { FLC_CODES, FLC_LABELS } from "@/lib/leisa-readiness";
 import { saveEnrolmentFormAction, type FormState } from "./actions";
+
+/** The QCTO's eight FLC codes, in its own words (LEISA column AO, job sheet D114). */
+const FLC_OPTIONS: CodeOption[] = FLC_CODES.map((code) => ({ code, label: FLC_LABELS[code] }));
 import { useDay, useT } from "@/components/i18n";
 
 /**
@@ -355,11 +359,12 @@ export function EnrolmentForm({
         </h2>
         <p className="text-sm text-[var(--muted)]">{t("enrolForm.flcNote")}</p>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("enrolForm.flcShort")} name="flc" value={profile.flc} />
+          <Choice label={t("enrolForm.flcShort")} name="flc" value={profile.flc} options={FLC_OPTIONS} />
           <Field
             label={t("enrolForm.flcNumber")}
             name="flcStatementNumber"
             value={profile.flcStatementNumber}
+            hint={t("enrolForm.flcNumberHint")}
           />
         </div>
       </section>

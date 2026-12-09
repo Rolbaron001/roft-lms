@@ -135,7 +135,22 @@ export async function storeRegulatorDocument(
       .from(regulatorDocuments)
       .where(eq(regulatorDocuments.contentHash, contentHash)),
   );
-  if (held) return { outcome: "already_held", id: held.id, title: held.title };
+  if (held) {
+    // The catalogue is the platform's own description of the document, so a
+    // correction to it (a circular's date, what it governs) reaches a copy
+    // already held when the folder is loaded again (9 December 2026: Circular
+    // 2 was dated by its Gazette, not by its signature).
+    if (entry) {
+      await withPlatformScope("refreshing a held regulator document's description", (tx) =>
+        tx
+          .update(regulatorDocuments)
+          .set({ title: entry.title, reference: entry.reference ?? null, issuedOn: entry.issuedOn ?? null, governs: entry.governs ?? null })
+          .where(eq(regulatorDocuments.id, held.id)),
+      );
+      return { outcome: "already_held", id: held.id, title: entry.title };
+    }
+    return { outcome: "already_held", id: held.id, title: held.title };
+  }
 
   const mimeType = mimeTypeFor(upload.filename);
   const safe = upload.filename.replace(/[^A-Za-z0-9._-]/g, "_").slice(-120);

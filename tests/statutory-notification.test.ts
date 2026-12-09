@@ -25,6 +25,7 @@ import {
   learnerProfiles,
   organisations,
   qualifications,
+  statementsOfResults,
   userRoles,
   users,
 } from "@/db/schema";
@@ -52,6 +53,7 @@ let admin: AuthenticatedSession;
 let cohortId: string;
 let onTime: string;
 let lateJoiner: string;
+let qualificationId: string;
 
 const INDUCTION = "2026-03-02"; // a Monday
 
@@ -198,10 +200,11 @@ beforeAll(async () => {
       learners.push(learner.id);
     }
 
-    return { orgId, staff: staff.id, cohort: cohort.id, learners };
+    return { orgId, staff: staff.id, cohort: cohort.id, learners, qualification: qualification.id };
   });
 
   organisationId = made.orgId;
+  qualificationId = made.qualification;
   cohortId = made.cohort;
   onTime = made.learners[0];
   lateJoiner = made.learners[1];
@@ -477,6 +480,46 @@ describe("the workbook", () => {
     expect(
       workbook.problems.every((p) => p.why.length > 10),
     ).toBe(true);
+  });
+
+  /**
+   * The second submission, AK to AP (D114), from the platform's own records:
+   * the statement it issued, the cohort's assessment centre, the learner's FLC.
+   */
+  it("fills the readiness columns from the statement the platform issued", async () => {
+    const before = (await buildLeisa(admin, notificationId)).rows.find((r) => r.LearnerLastName === "Ontime")!;
+    expect(before.StatementofResultsStatus).toBe("02");
+    expect(before.StatementofResultsIssueDate).toBe("");
+    expect(before.LearnerReadinessforEISATypeId).toBe("1");
+
+    await withPlatformScope("issue a statement", async (tx) => {
+      await tx.insert(statementsOfResults).values({
+        organisationId,
+        userId: onTime,
+        qualificationId,
+        verificationReference: `TEST-${Date.now()}`,
+        statement: {
+          learner: { firstName: "Thandi", lastName: "Ontime", nationalId: null },
+          qualification: { title: "Test", saqaId: "118273", curriculumCode: null, nqfLevel: 4, totalCredits: 120, assessmentQualityPartner: null },
+          provider: { legalName: "Test", accreditationNumber: null },
+          modules: [],
+        },
+        issuedAt: new Date("2026-11-20T08:00:00Z"),
+      });
+      await tx.update(cohorts).set({ assessmentCentreCode: "07-QCTO/AC0042", eisaDate: "2027-03-10" }).where(eq(cohorts.id, cohortId));
+      await tx.update(learnerProfiles).set({ flc: "3", flcStatementNumber: "NSC-55501" }).where(eq(learnerProfiles.userId, onTime));
+    });
+
+    const workbook = await buildLeisa(admin, notificationId);
+    const after = workbook.rows.find((r) => r.LearnerLastName === "Ontime")!;
+    expect(after.StatementofResultsStatus).toBe("01");
+    expect(after.StatementofResultsIssueDate).toBe("20261120");
+    expect(after.AssessmentCentreCode).toBe("07-QCTO/AC0042");
+    expect(after.LearnerReadinessforEISATypeId).toBe("4");
+    expect(after.FLC).toBe("03");
+    expect(after.FLCStatementofresultnumber).toBe("NSC-55501");
+    const readinessFields = ["Assessment centre code", "Statement of Results issue date", "FLC", "FLC statement number"];
+    expect(workbook.problems.filter((p) => p.learner.includes("Ontime") && readinessFields.includes(p.field))).toEqual([]);
   });
 });
 

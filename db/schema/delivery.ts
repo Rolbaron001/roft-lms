@@ -458,6 +458,20 @@ export const cohorts = pgTable(
     /** "No EISA dates available", "Awaiting rewrite date", and so on. */
     eisaNote: text("eisa_note"),
     /**
+     * The accreditation number of the assessment centre where this cohort's
+     * learners sit the EISA: LEISA column AM, which the QCTO requires once a
+     * learner's Statement of Results is issued (job sheet D114). Per cohort,
+     * because a cohort is entered at one centre.
+     */
+    assessmentCentreCode: text("assessment_centre_code"),
+    /**
+     * How the provider prepared the cohort for the EISA, as the LEISA's
+     * column AN codes it: "4" training and assessment, "5" e-learning. Null
+     * is "4", the ordinary case. A learner admitted through RPL is coded from
+     * the RPL record instead (lib/leisa-readiness.ts).
+     */
+    eisaPreparation: text("eisa_preparation"),
+    /**
      * The mock EISA score, as a percentage, at or above which a learner is
      * ready; below it they need remediation (Heidi's life cycle, D99). Set
      * per cohort, because each programme's mock is its own instrument.
@@ -1185,6 +1199,18 @@ export const invigilatedSittings = pgTable(
     openedAt: timestamp("opened_at", { withTimezone: true }),
     closedAt: timestamp("closed_at", { withTimezone: true }),
 
+    /**
+     * What became of the printed question papers (D123, 9 December 2026).
+     * The Assessment Policy (6.2.11) has them collected and destroyed within
+     * 24 hours of the sitting. "destroyed", or "none_printed" for a sitting
+     * written entirely on screen. Null until somebody records it.
+     */
+    papersDisposal: text("papers_disposal"),
+    papersDisposedAt: timestamp("papers_disposed_at", { withTimezone: true }),
+    papersDisposedById: uuid("papers_disposed_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1251,6 +1277,16 @@ export const sittingCandidates = pgTable(
      * to catch.
      */
     cameraConfirmedAt: timestamp("camera_confirmed_at", { withTimezone: true }),
+
+    /**
+     * When the invigilator checked the candidate's identity document (and,
+     * at an external assessment, their Statement of Results) against the
+     * person in front of them. Assessment Policy 6.3.7 (D123).
+     */
+    identityCheckedAt: timestamp("identity_checked_at", { withTimezone: true }),
+    identityCheckedById: uuid("identity_checked_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
 
     /**
      * When they dropped out of the meeting.

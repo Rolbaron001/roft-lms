@@ -38,6 +38,8 @@ import { RolloutTemplateForm } from "./rollout-template-form";
 import { templateForQualification } from "@/lib/rollout-templates";
 import { ImportNotice } from "@/components/import-notice";
 import { connectionsFor } from "@/lib/drive";
+import { programmeDates } from "@/lib/programme-dates";
+import { RegistrationDates } from "./registration-dates";
 
 /**
  * What the curriculum document says, as the platform holds it.
@@ -108,6 +110,8 @@ export default async function QualificationPage({
   // Reading the material where it already lives, for somebody who connected
   // a drive. Absent for everybody else rather than offered and refused.
   const drives = canManage ? await connectionsFor(session) : [];
+  // Registration dates and the QCTO's circulars (D120): for whoever manages programmes.
+  const registration = canManage ? await programmeDates(session, id) : null;
 
   const outline = await curriculumOutline(session, id);
   const { qualification, modules, studyUnits, outcomes, unplacedModules } = outline;
@@ -327,6 +331,7 @@ export default async function QualificationPage({
             .filter(Boolean)
             .join(" · ")}
         </p>
+        {registration ? <RegistrationDates qualificationId={id} dates={registration} /> : null}
         <p className="mt-2 text-sm text-[var(--muted)]">
           {t("qualPage.summary", {
             modules: modules.length,

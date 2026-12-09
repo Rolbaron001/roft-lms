@@ -21,7 +21,7 @@ import {
   userRoles,
   users,
 } from "@/db/schema";
-import { sittingRegister } from "@/lib/invigilation";
+import { cohortTrainers, papersState, sittingRegister } from "@/lib/invigilation";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { cohortCourseIds } from "@/lib/schedule";
 import { heldInClassroom } from "@/lib/classroom";
@@ -105,6 +105,8 @@ export default async function SessionRegisterPage({
   const canSetUp =
     session.permissions.includes("session:manage") && supervisable;
 
+  // Read whenever the invigilator can be chosen: on setting up, or on an
+  // existing sitting.
   const options =
     !canSetUp
       ? { assessments: [], invigilators: [] }
@@ -148,7 +150,11 @@ export default async function SessionRegisterPage({
             )
             .orderBy(users.lastName);
 
-          const seen = new Set<string>();
+          // Nobody who trained the cohort may invigilate its final
+          // assessment (Assessment Policy 6.2.9, D123); the library refuses
+          // them, so they are not offered.
+          const trainers = await cohortTrainers(tx, id);
+          const seen = new Set<string>(trainers);
           return {
             assessments: papers.map((row) => ({
               id: row.id,
@@ -230,6 +236,7 @@ export default async function SessionRegisterPage({
 
             <Sitting
               cohortId={id}
+              sessionId={sessionId}
               zone={tenant.timezone}
               sitting={{
                 id: supervised.sitting.id,
@@ -245,6 +252,14 @@ export default async function SessionRegisterPage({
                 meetingUrl: supervised.sitting.meetingUrl,
                 venue: supervised.sitting.venue,
                 deliveryMode: supervised.sitting.deliveryMode,
+                papers: papersState({
+                  status: supervised.sitting.status,
+                  closedAt: supervised.sitting.closedAt,
+                  disposedAt: supervised.sitting.papersDisposedAt,
+                  now: new Date(),
+                }),
+                papersDisposal: supervised.sitting.papersDisposal,
+                papersDisposedAt: supervised.sitting.papersDisposedAt?.toISOString() ?? null,
               }}
               lines={supervised.lines}
               incidents={supervised.incidents}

@@ -1,10 +1,11 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { withTenant } from "@/db/client";
+import { withTenant, type TenantDatabase } from "@/db/client";
 import {
   assessments,
   cohortMembers,
   cohortSessions,
+  cohorts,
   invigilatedSittings,
   sittingCandidates,
   sittingIncidents,
@@ -97,6 +98,42 @@ export function sittingStartsAt(
 }
 
 // ---------------------------------------------------------------------------
+// Who may not invigilate
+// ---------------------------------------------------------------------------
+
+/**
+ * Everybody who trained this cohort: its facilitator and whoever facilitated
+ * any of its sessions.
+ *
+ * The Assessment Policy (6.2.9(c)) requires that the invigilators, assessors
+ * and moderators of a final assessment "were not involved in the training of
+ * the learners at all" (D123, 9 December 2026). The monitoring visit already
+ * reported it after the event; this stops it before.
+ */
+export async function cohortTrainers(tx: TenantDatabase, cohortId: string): Promise<Set<string>> {
+  const [cohort] = await tx.select({ facilitatorId: cohorts.facilitatorId }).from(cohorts).where(eq(cohorts.id, cohortId));
+  const sessions = await tx
+    .selectDistinct({ facilitatorId: cohortSessions.facilitatorId })
+    .from(cohortSessions)
+    .where(and(eq(cohortSessions.cohortId, cohortId), isNotNull(cohortSessions.facilitatorId)));
+  return new Set(
+    [cohort?.facilitatorId, ...sessions.map((row) => row.facilitatorId)].filter((id): id is string => Boolean(id)),
+  );
+}
+
+async function assertNotTrainer(tx: TenantDatabase, cohortId: string, invigilatorId: string | null | undefined) {
+  if (!invigilatorId) return;
+  const trainers = await cohortTrainers(tx, cohortId);
+  if (!trainers.has(invigilatorId)) return;
+  const [person] = await tx.select({ firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.id, invigilatorId));
+  const name = person ? `${person.firstName} ${person.lastName}` : "This person";
+  throw new InvigilationError(
+    `${name} facilitated this cohort. Nobody involved in the learners' training may invigilate their final assessment (Assessment Policy 6.2.9). Choose someone else.`,
+    "invalid_state",
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Setting one up
 // ---------------------------------------------------------------------------
 
@@ -120,7 +157,7 @@ export async function createSitting(
 
   return withTenant(session.organisationId, async (tx) => {
     const [event] = await tx
-      .select({ id: cohortSessions.id, kind: cohortSessions.kind })
+      .select({ id: cohortSessions.id, kind: cohortSessions.kind, cohortId: cohortSessions.cohortId })
       .from(cohortSessions)
       .where(eq(cohortSessions.id, parsed.sessionId));
 
@@ -141,6 +178,8 @@ export async function createSitting(
       .from(assessments)
       .where(eq(assessments.id, parsed.assessmentId));
     if (!paper) throw new InvigilationError("Assessment not found.", "not_found");
+
+    await assertNotTrainer(tx, event.cohortId, parsed.invigilatorId);
 
     const [created] = await tx
       .insert(invigilatedSittings)
@@ -187,14 +226,16 @@ export async function setSittingInvigilator(
 
   return withTenant(session.organisationId, async (tx) => {
     const [sitting] = await tx
-      .select({ id: invigilatedSittings.id, invigilatorId: invigilatedSittings.invigilatorId })
+      .select({ id: invigilatedSittings.id, invigilatorId: invigilatedSittings.invigilatorId, cohortId: cohortSessions.cohortId })
       .from(invigilatedSittings)
+      .innerJoin(cohortSessions, eq(cohortSessions.id, invigilatedSittings.sessionId))
       .where(eq(invigilatedSittings.id, sittingId));
     if (!sitting) throw new InvigilationError("Sitting not found.", "not_found");
 
     if (parsed) {
       const [person] = await tx.select({ id: users.id }).from(users).where(eq(users.id, parsed));
       if (!person) throw new InvigilationError("That person is not on the platform.", "not_found");
+      await assertNotTrainer(tx, sitting.cohortId, parsed);
     }
 
     await tx
@@ -692,6 +733,130 @@ export async function recordIncident(
   });
 }
 
+/**
+ * Records that the candidate's identity was checked (D123).
+ *
+ * Assessment Policy 6.3.7: the candidate's identity is checked against their
+ * identity document and, at an external assessment, their Statement of
+ * Results. Allowed before admission, since that is when it happens at the
+ * door; the row is created if the candidate has none yet.
+ */
+export async function confirmIdentity(
+  session: AuthenticatedSession,
+  sittingId: string,
+  userId: string,
+) {
+  assertSessionCan(session, "attendance:record");
+
+  return withTenant(session.organisationId, async (tx) => {
+    const [sitting] = await tx
+      .select({ status: invigilatedSittings.status, cohortId: cohortSessions.cohortId })
+      .from(invigilatedSittings)
+      .innerJoin(cohortSessions, eq(cohortSessions.id, invigilatedSittings.sessionId))
+      .where(eq(invigilatedSittings.id, sittingId));
+    if (!sitting) throw new InvigilationError("Sitting not found.", "not_found");
+    if (sitting.status === "closed" || sitting.status === "cancelled") {
+      throw new InvigilationError("This sitting is over.", "invalid_state");
+    }
+
+    const [member] = await tx
+      .select({ userId: cohortMembers.userId })
+      .from(cohortMembers)
+      .where(and(eq(cohortMembers.cohortId, sitting.cohortId), eq(cohortMembers.userId, userId), isNull(cohortMembers.leftAt)));
+    if (!member) throw new InvigilationError("That person is not on this cohort.", "invalid_state");
+
+    const now = new Date();
+    await tx
+      .insert(sittingCandidates)
+      .values({
+        organisationId: session.organisationId,
+        sittingId,
+        userId,
+        identityCheckedAt: now,
+        identityCheckedById: session.userId,
+      })
+      .onConflictDoUpdate({
+        target: [sittingCandidates.sittingId, sittingCandidates.userId],
+        set: { identityCheckedAt: now, identityCheckedById: session.userId },
+      });
+
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      actorRole: session.roles[0],
+      action: "sitting.identity_checked",
+      entityType: "invigilated_sitting",
+      entityId: sittingId,
+      after: { userId },
+    });
+  });
+}
+
+export const PAPER_DISPOSALS = ["destroyed", "none_printed"] as const;
+export type PaperDisposal = (typeof PAPER_DISPOSALS)[number];
+
+/** How long after the sitting closes the printed papers must be destroyed. */
+export const PAPERS_WITHIN_HOURS = 24;
+
+/**
+ * Whether the record of the printed papers is outstanding, or was made late.
+ * Pure, so the 24 hours can be tested against a fixed clock.
+ */
+export function papersState(input: {
+  status: string;
+  closedAt: Date | null;
+  disposedAt: Date | null;
+  now: Date;
+}): "not_yet" | "due" | "overdue" | "recorded" | "recorded_late" {
+  if (input.status !== "closed" || !input.closedAt) return "not_yet";
+  const deadline = input.closedAt.getTime() + PAPERS_WITHIN_HOURS * 3_600_000;
+  if (input.disposedAt) return input.disposedAt.getTime() > deadline ? "recorded_late" : "recorded";
+  return input.now.getTime() > deadline ? "overdue" : "due";
+}
+
+/**
+ * Records that the printed papers were collected and destroyed, or that none
+ * were printed (Assessment Policy 6.2.11, D123). Only once the sitting has
+ * closed: before then the papers are still in the room.
+ */
+export async function recordPaperDisposal(
+  session: AuthenticatedSession,
+  sittingId: string,
+  disposal: string,
+) {
+  assertSessionCan(session, "attendance:record");
+  if (!(PAPER_DISPOSALS as readonly string[]).includes(disposal)) {
+    throw new InvigilationError("Say whether the papers were destroyed or none were printed.", "invalid_state");
+  }
+
+  return withTenant(session.organisationId, async (tx) => {
+    const [sitting] = await tx
+      .select({ status: invigilatedSittings.status, papersDisposal: invigilatedSittings.papersDisposal })
+      .from(invigilatedSittings)
+      .where(eq(invigilatedSittings.id, sittingId));
+    if (!sitting) throw new InvigilationError("Sitting not found.", "not_found");
+    if (sitting.status !== "closed") {
+      throw new InvigilationError("Close the sitting first. The papers are destroyed after it.", "invalid_state");
+    }
+
+    await tx
+      .update(invigilatedSittings)
+      .set({ papersDisposal: disposal, papersDisposedAt: new Date(), papersDisposedById: session.userId, updatedAt: new Date() })
+      .where(eq(invigilatedSittings.id, sittingId));
+
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      actorRole: session.roles[0],
+      action: "sitting.papers_disposed",
+      entityType: "invigilated_sitting",
+      entityId: sittingId,
+      before: { papersDisposal: sitting.papersDisposal },
+      after: { papersDisposal: disposal },
+    });
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Reading it back
 // ---------------------------------------------------------------------------
@@ -704,6 +869,7 @@ export type SittingRegisterLine = {
   refusedReason: string | null;
   declarationAcceptedAt: string | null;
   cameraConfirmedAt: string | null;
+  identityCheckedAt: string | null;
   droppedOffAt: string | null;
   droppedOffReason: string | null;
   scriptReceivedAt: string | null;
@@ -736,6 +902,9 @@ export async function sittingRegister(
         cameraRequired: invigilatedSittings.cameraRequired,
         arriveBeforeMinutes: invigilatedSittings.arriveBeforeMinutes,
         invigilatorId: invigilatedSittings.invigilatorId,
+        closedAt: invigilatedSittings.closedAt,
+        papersDisposal: invigilatedSittings.papersDisposal,
+        papersDisposedAt: invigilatedSittings.papersDisposedAt,
       })
       .from(invigilatedSittings)
       .innerJoin(
@@ -796,6 +965,7 @@ export async function sittingRegister(
           cameraConfirmedAt: row?.cameraConfirmedAt
             ? row.cameraConfirmedAt.toISOString()
             : null,
+          identityCheckedAt: row?.identityCheckedAt ? row.identityCheckedAt.toISOString() : null,
           droppedOffAt: row?.droppedOffAt ? row.droppedOffAt.toISOString() : null,
           droppedOffReason: row?.droppedOffReason ?? null,
           scriptReceivedAt: row?.scriptReceivedAt

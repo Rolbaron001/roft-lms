@@ -19,6 +19,8 @@ export async function eisaDatesAction(_previous: EisaDatesState, formData: FormD
       registrationCloses: value("registrationCloses"),
       eisaDate: value("eisaDate"),
       note: value("note"),
+      assessmentCentreCode: formData.has("assessmentCentreCode") ? value("assessmentCentreCode") : undefined,
+      preparation: formData.has("preparation") ? (value("preparation") ?? "") : undefined,
     });
     const mark = value("mockPassMark");
     if (mark !== null) await setMockPassMark(session, cohortId, Number(mark));

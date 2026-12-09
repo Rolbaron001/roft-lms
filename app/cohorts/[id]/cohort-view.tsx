@@ -578,6 +578,8 @@ export async function CohortView({
                   eisaDate={detail.cohort.eisaDate}
                   note={detail.cohort.eisaNote}
                   mockPassMark={detail.cohort.mockPassMark}
+                  assessmentCentreCode={detail.cohort.assessmentCentreCode}
+                  preparation={detail.cohort.eisaPreparation}
                 />
               ) : (
               <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
@@ -591,6 +593,8 @@ export async function CohortView({
                     <dd>{detail.cohort.eisaNote}</dd>
                   </>
                 ) : null}
+                <dt className="text-[var(--muted)]">{t("eisaLeisa.centre")}</dt>
+                <dd>{detail.cohort.assessmentCentreCode ?? "—"}</dd>
               </dl>
               )}
               <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">

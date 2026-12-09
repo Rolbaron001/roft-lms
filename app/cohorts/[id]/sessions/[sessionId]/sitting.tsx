@@ -4,6 +4,8 @@ import { useActionState, useSyncExternalStore } from "react";
 import {
   admitCandidateAction,
   confirmCameraAction,
+  confirmIdentityAction,
+  recordPaperDisposalAction,
   recordDropOutAction,
   acknowledgeScriptAction,
   acceptDeclarationAction,
@@ -27,6 +29,7 @@ export type SittingLine = {
   refusedReason: string | null;
   declarationAcceptedAt: string | null;
   cameraConfirmedAt: string | null;
+  identityCheckedAt: string | null;
   droppedOffAt: string | null;
   droppedOffReason: string | null;
   scriptReceivedAt: string | null;
@@ -47,6 +50,10 @@ export type SittingHeader = {
   meetingUrl: string | null;
   venue: string | null;
   deliveryMode: string;
+  /** From papersState: where the record of the printed papers stands. */
+  papers: "not_yet" | "due" | "overdue" | "recorded" | "recorded_late";
+  papersDisposal: string | null;
+  papersDisposedAt: string | null;
 };
 
 /**
@@ -59,12 +66,14 @@ export type SittingHeader = {
  */
 export function Sitting({
   cohortId,
+  sessionId,
   zone,
   sitting,
   lines,
   incidents,
 }: {
   cohortId: string;
+  sessionId: string;
   /** The provider's clock. Every time on this page is on it. */
   zone: string;
   sitting: SittingHeader;
@@ -84,6 +93,8 @@ export function Sitting({
   const [dropState, dropAction] = useActionState<CohortActionState, FormData>(recordDropOutAction, {});
   const [scriptState, scriptAction] = useActionState<CohortActionState, FormData>(acknowledgeScriptAction, {});
   const [declState, declAction] = useActionState<CohortActionState, FormData>(acceptDeclarationAction, {});
+  const [idState, idAction] = useActionState<CohortActionState, FormData>(confirmIdentityAction, {});
+  const [papersState, papersAction, recordingPapers] = useActionState<CohortActionState, FormData>(recordPaperDisposalAction, {});
   const [incidentState, incidentAction, filing] = useActionState<CohortActionState, FormData>(
     recordIncidentAction,
     {},
@@ -102,11 +113,14 @@ export function Sitting({
   const closesAt = new Date(startsAt.getTime() + sitting.closesAfter * 60_000);
 
   const admitted = lines.filter((line) => line.outcome === "admitted").length;
-  const error = state.error ?? cameraState.error ?? dropState.error ?? scriptState.error ?? declState.error;
+  const identified = lines.filter((line) => line.identityCheckedAt).length;
+  const error = state.error ?? idState.error ?? cameraState.error ?? dropState.error ?? scriptState.error ?? declState.error;
+  const over = sitting.status === "closed" || sitting.status === "cancelled";
 
   const hidden = (userId: string) => (
     <>
       <input type="hidden" name="cohortId" value={cohortId} />
+      <input type="hidden" name="sessionId" value={sessionId} />
       <input type="hidden" name="sittingId" value={sitting.id} />
       <input type="hidden" name="userId" value={userId} />
     </>
@@ -176,8 +190,49 @@ export function Sitting({
           </p>
         ) : null}
 
-        <p className="mt-3 text-sm tabular-nums">{t("room.admitted", { admitted, total: lines.length })}</p>
+        <p className="mt-3 text-sm tabular-nums">
+          {t("room.admitted", { admitted, total: lines.length })} ·{" "}
+          {t("room.identityCount", { checked: identified, total: lines.length })}
+        </p>
+        <p className="mt-1 text-xs text-[var(--muted)]">{t("room.identityHint")}</p>
       </div>
+
+      {sitting.papers !== "not_yet" ? (
+        <div
+          className={`rounded-lg border p-4 ${sitting.papers === "overdue" ? "border-[var(--danger,#b00020)]" : "border-[var(--border)]"}`}
+        >
+          <h3 className="text-sm font-medium">{t("room.papers")}</h3>
+          {sitting.papersDisposal && sitting.papersDisposedAt ? (
+            <p className="mt-1 text-sm">
+              <Rich
+                text={t(sitting.papersDisposal === "none_printed" ? "room.papersRecorded.none_printed" : "room.papersRecorded.destroyed")}
+                parts={{ time: <ZonedTime at={sitting.papersDisposedAt} zone={zone} withDate showViewer={false} /> }}
+              />
+              {sitting.papers === "recorded_late" ? (
+                <span className="ml-1 text-[var(--muted)]">{t("room.papersLate")}</span>
+              ) : null}
+            </p>
+          ) : (
+            <>
+              <p className={`mt-1 text-sm ${sitting.papers === "overdue" ? "text-[var(--danger,#b00020)]" : "text-[var(--muted)]"}`}>
+                {sitting.papers === "overdue" ? t("room.papersOverdue") : t("room.papersDue")}
+              </p>
+              <form action={papersAction} className="mt-2 flex flex-wrap gap-2">
+                <input type="hidden" name="cohortId" value={cohortId} />
+                <input type="hidden" name="sessionId" value={sessionId} />
+                <input type="hidden" name="sittingId" value={sitting.id} />
+                <button type="submit" name="disposal" value="destroyed" disabled={recordingPapers} className={small}>
+                  {t("room.papersDestroyed")}
+                </button>
+                <button type="submit" name="disposal" value="none_printed" disabled={recordingPapers} className={small}>
+                  {t("room.papersNone")}
+                </button>
+              </form>
+            </>
+          )}
+          {papersState.error ? <p className="mt-2 text-sm text-[var(--danger,#b00020)]">{papersState.error}</p> : null}
+        </div>
+      ) : null}
 
       {error ? <p className="text-sm text-[var(--danger,#b00020)]">{error}</p> : null}
 
@@ -186,6 +241,7 @@ export function Sitting({
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
               <th className="pb-2 pr-3">{t("room.candidate")}</th>
+              <th className="pb-2 pr-3">{t("room.identity")}</th>
               <th className="pb-2 pr-3">{t("room.admission")}</th>
               <th className="pb-2 pr-3">{t("room.declaration")}</th>
               {sitting.cameraRequired ? <th className="pb-2 pr-3">{t("room.camera")}</th> : null}
@@ -206,6 +262,21 @@ export function Sitting({
                       {line.droppedOffReason ? `: ${line.droppedOffReason}` : ""}
                     </span>
                   ) : null}
+                </td>
+
+                <td className="py-2 pr-3">
+                  {line.identityCheckedAt ? (
+                    <ZonedTime at={line.identityCheckedAt} zone={zone} showViewer={false} />
+                  ) : !over && line.outcome !== "refused" ? (
+                    <form action={idAction}>
+                      {hidden(line.userId)}
+                      <button type="submit" className={`${small} whitespace-nowrap`}>
+                        {t("room.identityCheck")}
+                      </button>
+                    </form>
+                  ) : (
+                    <span className="text-[var(--muted)]">—</span>
+                  )}
                 </td>
 
                 <td className="py-2 pr-3">

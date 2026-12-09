@@ -15,12 +15,16 @@ export function EisaDatesForm({
   eisaDate,
   note,
   mockPassMark,
+  assessmentCentreCode,
+  preparation,
 }: {
   cohortId: string;
   registrationCloses: string | null;
   eisaDate: string | null;
   note: string | null;
   mockPassMark: number;
+  assessmentCentreCode: string | null;
+  preparation: string | null;
 }) {
   const t = useT();
   const [state, act, working] = useActionState<EisaDatesState, FormData>(eisaDatesAction, {});
@@ -44,6 +48,22 @@ export function EisaDatesForm({
         <label className="block space-y-1.5">
           <span className="block text-sm font-medium">{t("life.passMark")}</span>
           <input name="mockPassMark" type="number" min={1} max={100} step={1} defaultValue={mockPassMark} className={`${field} w-full`} />
+        </label>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-1.5">
+          <span className="block text-sm font-medium">{t("eisaLeisa.centre")}</span>
+          <input name="assessmentCentreCode" defaultValue={assessmentCentreCode ?? ""} className={`${field} w-full`} />
+          <span className="block text-xs text-[var(--muted)]">{t("eisaLeisa.centreHint")}</span>
+        </label>
+        <label className="block space-y-1.5">
+          <span className="block text-sm font-medium">{t("eisaLeisa.preparation")}</span>
+          {/* Keyed to the saved value: the form's reset after saving would otherwise show the old choice. */}
+          <select key={preparation ?? "4"} name="preparation" defaultValue={preparation ?? "4"} className={`${field} w-full`}>
+            <option value="4">{t("eisaLeisa.preparation4")}</option>
+            <option value="5">{t("eisaLeisa.preparation5")}</option>
+          </select>
+          <span className="block text-xs text-[var(--muted)]">{t("eisaLeisa.preparationHint")}</span>
         </label>
       </div>
       <button type="submit" disabled={working} className="rounded-md border border-[var(--border)] px-3 py-2 text-sm disabled:opacity-60">

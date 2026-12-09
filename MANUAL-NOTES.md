@@ -1619,6 +1619,84 @@ file the QCTO's Learner Enrolments Guideline asks for:
 - The expected training completion date is required for every learner; the
   platform lists any learner without one before the file is sent.
 
+**The second submission: readiness for the EISA (9 December 2026).** The
+same file carries columns AK to AP, which the QCTO wants by the EISA
+registration closing date. The platform fills them from its own records:
+
+- **Statement of Results status and date** (AK, AL): `01` and the issue date
+  once the learner's whole-qualification Statement of Results has been issued
+  on the platform; `02` and no date until then. A statement for one study unit
+  does not count. A statement dated after the cohort's EISA date is reported,
+  because the QCTO refuses it.
+- **Assessment centre code** (AM): set once per cohort, on the cohort's
+  **EISA** page, as the accreditation number of the centre where its learners
+  sit the EISA. Required once a statement is issued.
+- **Readiness type** (AN): `1` (enrolled) until the statement is issued. Then
+  `4` for training and assessment by the provider, or `5` where the cohort's
+  EISA page says the learners were prepared by e-learning. A learner whose RPL
+  application was granted is `2`; partly granted, `3`.
+- **FLC and its number** (AO, AP): the learner chooses the FLC from the QCTO's
+  eight codes on the enrolment form, with the number it rests on (an FLC
+  statement number, or a Grade 12, NCV or N3 certificate number). Recognised
+  through RPL: `RPL` and the date of the assessment, as `RPL20260315`. For a
+  qualification at NQF 5 or above the platform writes `06` (not applicable)
+  itself. Missing FLC details are reported only once the statement is issued.
+- Where a learner's statement was issued before the platform held it, the
+  values from an imported LEISA are used instead.
+
+## 6ai7. A programme's registration with the QCTO and the QCTO's circulars (9 December 2026)
+
+The QCTO registers each qualification and skills programme for a set period.
+These dates belong to the programme's registration with the QCTO, not to the
+provider's own intake. The OQSF Policy (2021, section 23) sets out what they
+mean:
+
+- **Registration end:** the programme's registration with the QCTO ends.
+  First-time learners may still be enrolled after it, until the last date for
+  enrolment. The platform warns; it does not refuse.
+- **Last date for enrolment:** no first-time learner may be enrolled after it.
+  The platform refuses a new cohort starting after it, as well as a learner
+  joining a cohort after it. Learners already on the cohort keep their place;
+  a study unit made live later still reaches them.
+- **Last date for achievement:** everyone enrolled must achieve the programme
+  by then. A planned or running cohort ending after it is reported on the
+  programme's page, with a link to its calendar.
+
+The dates show on the programme's page under **The programme's registration
+with the QCTO**, for whoever manages programmes.
+
+**The QCTO's circulars.** The QCTO moves these dates by circular. The platform
+reads every current circular on the Library's Regulator shelf and, on each
+programme it names (by SAQA ID, or SP number for a skills programme), shows
+what it changes beside what is recorded, with **Apply these dates**. Applying
+it records who applied which circular in the audit trail. A circular that
+deregisters a programme is shown with its reason and has nothing to apply.
+
+What a provider must have in place: each programme's **SAQA ID or SP number
+recorded exactly** as the QCTO writes it (`118709`, `SP-220320`), because that
+is how a circular is matched to it. The platform owner keeps the circulars on
+the Regulator shelf current; a new circular is read as soon as it is loaded.
+
+## 6ai8. The final assessment's people and papers (9 December 2026)
+
+Three rules from the Assessment Policy are held on every supervised sitting
+(the session's page, under **Supervised sitting**):
+
+- **Who may invigilate (6.2.9).** Nobody involved in the learners' training
+  may invigilate their final assessment. The platform refuses the cohort's
+  facilitator as well as anyone who facilitated one of its sessions; neither
+  appears in the invigilator list. A provider therefore needs **at least one
+  person who did not train the cohort** to invigilate it.
+- **Identity (6.3.7).** The register has an **Identity** column: press **ID
+  checked** once you have checked the candidate's identity document (and, at
+  an external assessment, their Statement of Results). It can be pressed
+  before admission. The header counts how many have been checked.
+- **Printed papers (6.2.11).** Printed question papers are collected and
+  destroyed within 24 hours of the sitting. Once the sitting is closed, record
+  **Papers destroyed** or **No papers were printed**. After 24 hours with
+  nothing recorded, the sitting page shows it in red and the monitoring visit
+  lists it as a gap. A record made late is marked as late.
+
 ## 6ai6. The Library and its shelves (8 December 2026)
 
 **Library** (in the Learning menu) holds every document in one place, on

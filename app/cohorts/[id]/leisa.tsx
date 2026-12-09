@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { draftAction, type NotifyState } from "@/app/statutory/notify/actions";
 import { useDay, useT } from "@/components/i18n";
-import { addLearnersHref } from "@/components/where-to-fix";
+import { addLearnersHref, eisaHref } from "@/components/where-to-fix";
 
 /**
  * The LEISA on the cohort (job sheet D19, Heidi and Roland, 8 October 2026:
@@ -92,6 +92,14 @@ export function CohortLeisa({
             ))}
           </ul>
           <p className="mt-1 text-xs text-[var(--muted)]">{t("leisa.missingNote")}</p>
+          {gaps.some((gap) => gap.fields.includes("Assessment centre code")) ? (
+            // Column AM is the cohort's, not the learner's: fixed once, on the EISA page (D114).
+            <p className="mt-1 text-sm">
+              <Link href={eisaHref(cohortId, "eisa-dates")} className="text-[var(--brand-primary)] hover:underline">
+                {t("leisa.setCentre")} →
+              </Link>
+            </p>
+          ) : null}
         </div>
       ) : (
         <p className="text-[var(--success)]">{t("leisa.complete")}</p>

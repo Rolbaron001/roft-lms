@@ -10,10 +10,13 @@ import {
   learnerProfiles,
   organisations,
   qualifications,
+  rplApplications,
+  statementsOfResults,
   statutoryNotificationLearners,
   statutoryNotifications,
   users,
 } from "@/db/schema";
+import { readinessColumns } from "./leisa-readiness";
 import { addWorkingDays, workingDaysBetween } from "./working-days";
 import { holidaysForTenant } from "./tenant-holidays";
 import { qctoAlternateIdType } from "./learner-codes";
@@ -637,13 +640,47 @@ async function leisaRows(
     const enrolled = await tx
       .select({
         userId: enrolments.userId,
+        qualificationId: enrolments.qualificationId,
         saqaId: qualifications.saqaId,
+        nqfLevel: qualifications.nqfLevel,
         // The date training is expected to finish, which the return asks for.
         completionDate: enrolments.dueDate,
       })
       .from(enrolments)
       .leftJoin(qualifications, eq(qualifications.id, enrolments.qualificationId))
       .where(inArray(enrolments.userId, ids));
+
+    // The second submission's sources (D114): the whole-qualification
+    // Statement of Results, the cohort's EISA centre and preparation, and any
+    // RPL decision. Latest first, so the first match is the current one.
+    const statements = await tx
+      .select({ userId: statementsOfResults.userId, qualificationId: statementsOfResults.qualificationId, issuedAt: statementsOfResults.issuedAt })
+      .from(statementsOfResults)
+      .where(
+        and(
+          inArray(statementsOfResults.userId, ids),
+          isNull(statementsOfResults.studyUnitId),
+          isNull(statementsOfResults.revokedAt),
+        ),
+      )
+      .orderBy(desc(statementsOfResults.issuedAt));
+    const placements = await tx
+      .select({
+        userId: cohortMembers.userId,
+        qualificationId: cohorts.qualificationId,
+        eisaDate: cohorts.eisaDate,
+        centre: cohorts.assessmentCentreCode,
+        preparation: cohorts.eisaPreparation,
+      })
+      .from(cohortMembers)
+      .innerJoin(cohorts, eq(cohorts.id, cohortMembers.cohortId))
+      .where(and(inArray(cohortMembers.userId, ids), isNull(cohortMembers.leftAt)))
+      .orderBy(desc(cohorts.startDate));
+    const recognised = await tx
+      .select({ userId: rplApplications.learnerId, qualificationId: rplApplications.qualificationId, outcome: rplApplications.outcome })
+      .from(rplApplications)
+      .where(inArray(rplApplications.learnerId, ids))
+      .orderBy(desc(rplApplications.appliedOn));
 
     const problems: LeisaWorkbook["problems"] = [];
     const stamp = leisaYmd(new Date());
@@ -665,6 +702,32 @@ async function leisaRows(
       };
 
       const disability = person.disabilityCode ?? "";
+
+      const forQualification = <T extends { userId: string; qualificationId: string | null }>(list: T[]) =>
+        list.find((item) => item.userId === person.id && item.qualificationId === enrolment?.qualificationId) ??
+        list.find((item) => item.userId === person.id);
+      const placement = forQualification(placements);
+      const readiness = readinessColumns({
+        statementIssuedOn: enrolment?.qualificationId
+          ? (statements.find((s) => s.userId === person.id && s.qualificationId === enrolment.qualificationId)?.issuedAt ?? null)
+          : null,
+        eisaDate: placement?.eisaDate ?? null,
+        assessmentCentreCode: placement?.centre ?? null,
+        preparation: placement?.preparation ?? null,
+        rplOutcome: enrolment?.qualificationId
+          ? (recognised.find((r) => r.userId === person.id && r.qualificationId === enrolment.qualificationId)?.outcome ?? null)
+          : null,
+        nqfLevel: enrolment?.nqfLevel ?? null,
+        flc: profile?.flc ?? null,
+        flcNumber: profile?.flcStatementNumber ?? null,
+        imported: {
+          status: asSubmitted("StatementofResultsStatus"),
+          issueDate: leisaYmdFrom(asSubmitted("StatementofResultsIssueDate")),
+          centre: asSubmitted("AssessmentCentreCode"),
+          readiness: asSubmitted("LearnerReadinessforEISATypeId"),
+        },
+      });
+      for (const problem of readiness.problems) problems.push({ learner: who, ...problem });
 
       const row = {
         SDPCode: need(provider?.sdpCode, "SDP code", "The provider's own accreditation number, from the tenant's settings."),
@@ -722,14 +785,8 @@ async function leisaRows(
         ExpectedTrainingCompletionDate: enrolment?.completionDate
           ? leisaYmd(enrolment.completionDate)
           : need(null, "Expected completion date", "Required. The date training is expected to finish, from the cohort."),
-        // Filled at the end of training, not at enrolment: empty until the
-        // provider's second submission says otherwise.
-        StatementofResultsStatus: asSubmitted("StatementofResultsStatus"),
-        StatementofResultsIssueDate: leisaYmdFrom(asSubmitted("StatementofResultsIssueDate")),
-        AssessmentCentreCode: asSubmitted("AssessmentCentreCode"),
-        LearnerReadinessforEISATypeId: asSubmitted("LearnerReadinessforEISATypeId"),
-        FLC: profile?.flc ?? "",
-        FLCStatementofresultnumber: profile?.flcStatementNumber ?? "",
+        // The second submission, from the platform's own records (D114).
+        ...readiness.columns,
         DateStamp: stamp,
       } as LeisaRow;
 
