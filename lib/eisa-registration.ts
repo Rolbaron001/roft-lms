@@ -333,8 +333,18 @@ export async function registrationDue(
     await holidaysForTenant(session.organisationId, asAt),
   );
 
+  // One row per sitting and cohort: the join through members' enrolments
+  // returns a cohort once for each qualification its learners hold.
+  const seen = new Set<string>();
   return sittings.flatMap((sitting) =>
     running
+      .filter((cohort) => {
+        const key = `${sitting.id}:${cohort.id}`;
+        const applies = sitting.qualificationId === null || cohort.qualificationId === sitting.qualificationId;
+        if (!applies || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
       .filter(
         (cohort) =>
           sitting.qualificationId === null ||

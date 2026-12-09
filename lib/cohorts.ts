@@ -147,11 +147,23 @@ export async function rescheduleCohort(
   session: AuthenticatedSession,
   cohortId: string,
   startDate: string,
+  /**
+   * The expected end (D112: it chooses the EISA sitting). Given, it is set;
+   * left out, the end moves by as many days as the start, like every other
+   * date on the schedule.
+   */
+  endDate?: string | null,
 ) {
   assertSessionCan(session, "enrolment:manage");
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
     throw new CohortError("Give the start date as YYYY-MM-DD.", "invalid");
+  }
+  if (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+    throw new CohortError("Give the end date as YYYY-MM-DD.", "invalid");
+  }
+  if (endDate && endDate < startDate) {
+    throw new CohortError("The cohort ends before it starts.", "invalid");
   }
 
   return withTenant(session.organisationId, async (tx) => {
@@ -162,9 +174,20 @@ export async function rescheduleCohort(
 
     if (!before) throw new CohortError("No such cohort.", "not_found");
 
+    const dayMs = 86_400_000;
+    const shift = (on: string, days: number) =>
+      new Date(new Date(`${on}T00:00:00Z`).getTime() + days * dayMs).toISOString().slice(0, 10);
+    const moved = (new Date(`${startDate}T00:00:00Z`).getTime() - new Date(`${before.startDate}T00:00:00Z`).getTime()) / dayMs;
+    const end =
+      endDate !== undefined && endDate !== null && endDate !== ""
+        ? endDate
+        : before.endDate
+          ? shift(before.endDate, moved)
+          : null;
+
     const [after] = await tx
       .update(cohorts)
-      .set({ startDate, updatedAt: new Date() })
+      .set({ startDate, endDate: end, updatedAt: new Date() })
       .where(eq(cohorts.id, cohortId))
       .returning();
 
@@ -174,8 +197,8 @@ export async function rescheduleCohort(
       action: "cohort.rescheduled",
       entityType: "cohort",
       entityId: cohortId,
-      before: { startDate: before.startDate },
-      after: { startDate: after.startDate },
+      before: { startDate: before.startDate, endDate: before.endDate },
+      after: { startDate: after.startDate, endDate: after.endDate },
     });
 
     return after;

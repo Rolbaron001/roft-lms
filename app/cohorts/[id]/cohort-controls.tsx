@@ -50,9 +50,12 @@ function Result({ state }: { state: CohortActionState }) {
 export function Reschedule({
   cohortId,
   startDate,
+  endDate,
 }: {
   cohortId: string;
   startDate: string;
+  /** The expected end, which chooses the EISA sitting (D112). */
+  endDate: string | null;
 }) {
   const t = useT();
   const [state, act, pending] = useActionState<CohortActionState, FormData>(
@@ -68,6 +71,12 @@ export function Reschedule({
           <span className="block text-sm font-medium">{t("cohortCtl.start")}</span>
           <DateField name="startDate" defaultValue={startDate} required className={field} />
         </label>
+        <label className="space-y-1.5">
+          <span className="block text-sm font-medium">{t("cohortCtl.end")}</span>
+          <DateField name="endDate" defaultValue={endDate ?? ""} className={field} />
+        </label>
+        {/* Unchanged, the end moves with the start rather than staying put. */}
+        <input type="hidden" name="endWas" value={endDate ?? ""} />
         <button type="submit" disabled={pending} className={primary} style={{ background: "var(--brand-primary)" }}>
           {pending ? t("cohortCtl.moving") : t("cohortCtl.move")}
         </button>

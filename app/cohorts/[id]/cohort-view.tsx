@@ -32,6 +32,8 @@ import { Guide } from "@/components/ui";
 import { CohortNav } from "@/components/cohort-nav";
 import { eisaWindow } from "@/lib/cohort-journey";
 import { EisaDatesForm } from "./eisa/eisa-dates-form";
+import { applySittingAction } from "./eisa/actions";
+import { cohortsAgainstSchedule } from "@/lib/eisa-schedule";
 import { cohortLifecycleOnce } from "@/lib/cohort-lifecycle";
 import { LifecycleForm } from "./lifecycle-form";
 import { CohortTrack } from "./cohort-track";
@@ -130,6 +132,8 @@ export async function CohortView({
   // Only what this compartment shows is read.
   const choices = is("overview", "sessions") ? await sessionChoices(session, cohortId) : null;
   const rollout = is("overview", "sessions", "induction", "eisa") ? await cohortSchedule(session, cohortId) : [];
+  // The partner's published sittings against this cohort's end (D112).
+  const schedule = is("eisa") ? ((await cohortsAgainstSchedule(session, { cohortId }).catch(() => []))[0] ?? null) : null;
   // The sessions the induction and EISA steps point to (D99).
   const ofKind = (...kinds: string[]) => rollout.filter((row) => kinds.includes(row.kind));
   const blocked = is("overview", "today")
@@ -597,6 +601,48 @@ export async function CohortView({
                 <dd>{detail.cohort.assessmentCentreCode ?? "—"}</dd>
               </dl>
               )}
+              {/* The partner's schedule against this cohort's end (D112). */}
+              {schedule && canManage ? (
+                <div className="mt-3 rounded-md border border-[var(--border)] p-3 text-sm">
+                  {schedule.suggested ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="flex-1">
+                        {t("sched.suggested", {
+                          end: day(schedule.endDate),
+                          sitting: schedule.suggested.name,
+                          date: day(schedule.suggested.sittingDate),
+                          closes: day(schedule.suggested.registrationCloses),
+                        })}
+                      </span>
+                      {schedule.matches ? (
+                        <span className="text-[var(--muted)]">{t("sched.matches")}</span>
+                      ) : (
+                        <form action={applySittingAction}>
+                          <input type="hidden" name="cohortId" value={cohortId} />
+                          <input type="hidden" name="sittingId" value={schedule.suggested.id} />
+                          <button type="submit" className="rounded-md border border-[var(--border)] px-3 py-1.5 font-medium">
+                            {t("sched.use")}
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  ) : schedule.endDate ? (
+                    <p>
+                      {t("sched.none", { end: day(schedule.endDate) })}{" "}
+                      <Link href="/eisa#sittings" className="text-[var(--brand-primary)] hover:underline">
+                        {t("sched.addSittings")} →
+                      </Link>
+                    </p>
+                  ) : (
+                    <p>
+                      {t("sched.noEnd")}{" "}
+                      <Link href={`/cohorts/${cohortId}/plan#move`} className="text-[var(--brand-primary)] hover:underline">
+                        {t("sched.setEnd")} →
+                      </Link>
+                    </p>
+                  )}
+                </div>
+              ) : null}
               <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 <Link href={`/eisa/${cohortId}`} className="text-[var(--brand-primary)] hover:underline">
                   {t("cohortView.eisaRegister")} →
@@ -802,7 +848,7 @@ export async function CohortView({
 
         {is("plan") && canManage ? (
           <Card section={{ id: "move", label: t("cohort.move") }} title={t("cohort.move")} description={t("cohort.moveIntro")}>
-            <Reschedule cohortId={cohortId} startDate={detail.cohort.startDate} />
+            <Reschedule cohortId={cohortId} startDate={detail.cohort.startDate} endDate={detail.cohort.endDate} />
           </Card>
         ) : null}
 

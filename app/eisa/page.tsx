@@ -13,6 +13,7 @@ import { vocabulary } from "@/lib/terms";
 import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui";
 import { SittingForm } from "./sitting-form";
+import { cohortsAgainstSchedule } from "@/lib/eisa-schedule";
 
 /**
  * The external assessment calendar, and who has to be registered by when.
@@ -30,9 +31,10 @@ export default async function EisaPage() {
   const words = vocabulary(tenant.terminology, tenant.featureFlags, await currentLocale());
 
   const today = dateInZone(new Date(), tenant.timezone);
-  const [sittings, due] = await Promise.all([
+  const [sittings, due, againstSchedule] = await Promise.all([
     upcomingSittings(session, today),
     registrationDue(session, today),
+    cohortsAgainstSchedule(session),
   ]);
 
   const urgent = due.filter((row) => row.urgent);
@@ -84,7 +86,7 @@ export default async function EisaPage() {
         </div>
       ) : null}
 
-      <Card title={t("eisa.sittings")} description={t("eisa.sittingsIntro")}>
+      <Card section={{ id: "sittings", label: t("eisa.sittings") }} title={t("eisa.sittings")} description={t("eisa.sittingsIntro")}>
         {sittings.length === 0 ? (
           <p className="text-sm text-[var(--muted)]">{notice.text}</p>
         ) : (
@@ -135,6 +137,52 @@ export default async function EisaPage() {
           </div>
         ) : null}
       </Card>
+
+      {/* Each running cohort's end against the published sittings (D112). */}
+      {sittings.length > 0 && againstSchedule.length > 0 ? (
+        <div className="mt-6">
+          <Card
+            section={{ id: "cohort-sittings", label: t("sched.title") }}
+            title={t("sched.title")}
+            description={t("sched.intro")}
+          >
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
+                  <th className="pb-2 pr-3">{t("sched.cohort")}</th>
+                  <th className="pb-2 pr-3">{t("sched.ends")}</th>
+                  <th className="pb-2 pr-3">{t("sched.sitting")}</th>
+                  <th className="pb-2">{t("sched.state")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {againstSchedule.map((row) => (
+                  <tr key={row.cohortId} className="border-t border-[var(--border)] align-top">
+                    <td className="py-2 pr-3">
+                      <Link href={`/cohorts/${row.cohortId}/eisa#eisa-dates`} className="hover:underline">
+                        {row.cohortName}
+                      </Link>
+                    </td>
+                    <td className="py-2 pr-3 tabular-nums">{row.endDate ? day(row.endDate, { short: true }) : "—"}</td>
+                    <td className="py-2 pr-3">
+                      {row.suggested ? `${row.suggested.name}, ${day(row.suggested.sittingDate, { short: true })}` : "—"}
+                    </td>
+                    <td className="py-2 text-[var(--muted)]">
+                      {!row.endDate
+                        ? t("sched.stateNoEnd")
+                        : !row.suggested
+                          ? t("sched.stateNone")
+                          : row.matches
+                            ? t("sched.stateSet")
+                            : t("sched.stateToSet")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </div>
+      ) : null}
 
       {due.length > 0 ? (
         <div className="mt-6">

@@ -463,6 +463,7 @@ export const CLIENT_KEYS: readonly string[] = [
   "cohortCtl.dayZero",
   "cohortCtl.dueDay",
   "cohortCtl.dueLabel",
+  "cohortCtl.end",
   "cohortCtl.everybody",
   "cohortCtl.justReleased",
   "cohortCtl.justTakenBack",

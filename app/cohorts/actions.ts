@@ -148,8 +148,17 @@ export async function rescheduleCohortAction(
   const cohortId = field(formData, "cohortId");
 
   return said(run(
-    () => rescheduleCohort(session, cohortId, field(formData, "startDate")),
-    "Start date moved. Every date on the schedule moved with it.",
+    () =>
+      rescheduleCohort(
+        session,
+        cohortId,
+        field(formData, "startDate"),
+        // An end left as it was moves with the start; a changed one is set.
+        field(formData, "endDate") && field(formData, "endDate") !== field(formData, "endWas")
+          ? field(formData, "endDate")
+          : undefined,
+      ),
+    "Dates saved. Every date on the schedule moved with the start.",
     [`/cohorts/${cohortId}`, "/cohorts"],
   ));
 }

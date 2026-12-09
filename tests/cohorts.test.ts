@@ -339,6 +339,13 @@ describe("the schedule", () => {
     expect(
       after.steps.find((s) => s.id === stepIds[0])!.opensAt!.toISOString().slice(0, 10),
     ).toBe("2026-03-09");
+
+    // The expected end (D112): set when given, moved with the start when not.
+    await rescheduleCohort(admin, cohort.id, "2026-03-09", "2026-11-30");
+    expect((await getCohort(admin, cohort.id)).cohort.endDate).toBe("2026-11-30");
+    await rescheduleCohort(admin, cohort.id, "2026-03-16");
+    expect((await getCohort(admin, cohort.id)).cohort.endDate).toBe("2026-12-07");
+    await expect(rescheduleCohort(admin, cohort.id, "2026-03-16", "2026-01-01")).rejects.toThrow(/ends before it starts/);
   });
 
   it("refuses a step due before it opens", async () => {

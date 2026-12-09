@@ -1738,6 +1738,15 @@ them a candidate registration number. Record it on the cohort's EISA page,
 in the learner's row (**Candidate no.**), once the learner is entered. The
 learner sees it on their calendar beside the EISA date.
 
+## 6ai15. Choosing each cohort's EISA sitting (9 December 2026)
+
+Enter the partner's sittings for the year on **External assessment** as soon
+as the partner publishes them (usually December). Give each cohort an expected
+end date (on creating it, or later under **Start and expected end** on its
+plan). The platform then names the first sitting after each cohort's end whose
+registration is still open; **Use this sitting** on the cohort's EISA page
+sets its dates, and the 90-day EISA step runs from them.
+
 ## 6ai14. The accreditation period per programme (9 December 2026)
 
 Each programme's page has **Your accreditation for this programme**. Enter
