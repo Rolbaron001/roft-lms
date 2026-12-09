@@ -159,7 +159,12 @@ export function RoleChecklist({
     <fieldset className="space-y-2 rounded-md border border-[var(--border)] p-4">
       <legend className="px-1 text-sm font-medium">{t("person.roles")}</legend>
 
-      {ROLES.filter((role) => !(combined && role === "assessor")).map((role) => {
+      {/*
+        Line Manager is offered only to someone who already holds it (D111,
+        meeting of 8 December 2026): no provider has asked for it, so it is
+        kept underneath for a tenant that does rather than offered to everyone.
+      */}
+      {ROLES.filter((role) => !(combined && role === "assessor") && (role !== "line_manager" || selected.includes(role))).map((role) => {
         const label = t(roleLabelKey(role, combined));
         const note = combined && role === "instructor" ? t("person.roleNote.facilitatorAssessor") : maybe(t, `person.roleNote.${role}`);
         // The pair's registration is the assessor's.
