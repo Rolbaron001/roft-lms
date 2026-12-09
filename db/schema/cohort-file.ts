@@ -1,4 +1,4 @@
-import { index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { organisations, users } from "./tenancy";
 import { studyUnits } from "./curriculum";
 import { cohortSessions, cohorts } from "./delivery";
@@ -22,6 +22,8 @@ export const cohortFileKind = pgEnum("cohort_file_kind", [
   "monitoring_report",
   "correspondence",
   "other",
+  // Minutes of management and staff meetings, which the monitor asks for (D122).
+  "meeting_minutes",
 ]);
 
 export const cohortFiles = pgTable(
@@ -59,4 +61,35 @@ export const cohortFiles = pgTable(
     index("cohort_files_cohort_idx").on(t.organisationId, t.cohortId),
     index("cohort_files_session_idx").on(t.sessionId),
   ],
+);
+
+/**
+ * A QCTO monitoring visit to a cohort, recorded after it took place (job
+ * sheet D122). The instrument ends with a four-point rating of six key
+ * monitoring areas and an overall rating that is not their average, then the
+ * monitor's recommendations; the next monitor asks what was done about them.
+ */
+export const monitoringVisits = pgTable(
+  "monitoring_visits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    cohortId: uuid("cohort_id")
+      .notNull()
+      .references(() => cohorts.id, { onDelete: "cascade" }),
+    visitedOn: date("visited_on", { mode: "string" }).notNull(),
+    monitorName: text("monitor_name"),
+    /** 1 to 4 per area, keyed as lib/monitoring-areas.ts names them; an area not rated is absent. */
+    ratings: jsonb("ratings").$type<Record<string, number>>().notNull().default({}),
+    overall: integer("overall"),
+    recommendations: text("recommendations"),
+    response: text("response"),
+    respondedOn: date("responded_on", { mode: "string" }),
+    respondedById: uuid("responded_by_id").references(() => users.id, { onDelete: "set null" }),
+    recordedById: uuid("recorded_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("monitoring_visits_cohort_idx").on(t.organisationId, t.cohortId)],
 );

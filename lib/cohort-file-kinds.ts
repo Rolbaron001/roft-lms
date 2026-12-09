@@ -9,6 +9,7 @@ export const COHORT_FILE_KINDS = [
   "assessor_report",
   "programme_feedback",
   "monitoring_report",
+  "meeting_minutes",
   "correspondence",
   "other",
 ] as const;

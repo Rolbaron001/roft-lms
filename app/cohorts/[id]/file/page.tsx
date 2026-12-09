@@ -7,6 +7,7 @@ import { Guide } from "@/components/ui";
 import { CohortNav } from "@/components/cohort-nav";
 import { maybe } from "@/lib/i18n/maybe";
 import { FileUpload, RemoveFile } from "./file-forms";
+import { COHORT_FILE_KINDS } from "@/lib/cohort-file-kinds";
 
 /**
  * The cohort's file (job sheet D20), organised as the provider's own cohort
@@ -14,8 +15,17 @@ import { FileUpload, RemoveFile } from "./file-forms";
  * missing, and where it is worked on. Heidi's example folder of 8 October
  * 2026 set the folders and their order.
  */
-export default async function CohortFilePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CohortFilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ kind?: string }>;
+}) {
   const { id } = await params;
+  // A link from a gap can choose what is being filed (?kind=meeting_minutes#add).
+  const asked = (await searchParams).kind;
+  const initialKind = (COHORT_FILE_KINDS as readonly string[]).includes(asked ?? "") ? asked : undefined;
   const tenant = await requireTenant();
   const session = await requirePermission("enrolment:read_all");
   const { t, day } = await pageLocale();
@@ -150,7 +160,12 @@ export default async function CohortFilePage({ params }: { params: Promise<{ id:
             description={t("cohortFile.addIntro")}
             guide={<Guide label={t("guide.how")} points={[t("cohortFile.guide.1"), t("cohortFile.guide.2"), t("cohortFile.guide.3")]} />}
           >
-            <FileUpload cohortId={id} sessions={view.sessions.map((row) => ({ ...row, label: dated(row.label) }))} units={view.units} />
+            <FileUpload
+              cohortId={id}
+              sessions={view.sessions.map((row) => ({ ...row, label: dated(row.label) }))}
+              units={view.units}
+              initialKind={initialKind}
+            />
           </Card>
         ) : null}
       </div>

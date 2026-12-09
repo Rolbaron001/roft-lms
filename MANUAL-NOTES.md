@@ -1738,6 +1738,28 @@ them a candidate registration number. Record it on the cohort's EISA page,
 in the learner's row (**Candidate no.**), once the learner is entered. The
 learner sees it on their calendar beside the EISA date.
 
+## 6ai16. Preparing for a QCTO monitoring visit (9 December 2026)
+
+The cohort's **Monitoring visit** page asks the QCTO instrument's questions in
+its order and answers each from the records. For it to answer fully, the
+provider must have in place:
+
+- the programme's accreditation number, letter date and period (on the
+  programme's page, under the accreditation details);
+- support needs recorded for learners with special needs, and each learner's
+  citizen status on the enrolment form (foreign learners are those recorded as
+  "Other"; file their passport, study permit and SAQA evaluation with their
+  enrolment documents);
+- each workplace learner's agreement with a named mentor, and the signed
+  agreement filed as the learner's "Workplace agreement" document;
+- minutes of management and staff meetings, filed in the cohort file as
+  **Minutes of a management or staff meeting**.
+
+After each visit, record it under **Monitoring visits**: the date, the
+monitor, the ratings and the recommendations. Record what was done about the
+recommendations once it is done; until then the page shows it as a gap, and
+the next monitor will ask.
+
 ## 6ai15. Choosing each cohort's EISA sitting (9 December 2026)
 
 Enter the partner's sittings for the year on **External assessment** as soon

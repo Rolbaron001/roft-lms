@@ -51,6 +51,7 @@ import { commitEisaResults, proposeEisaResults } from "@/lib/eisa-results-import
 import { activateCohort, recordCandidateNumber, recordEisaEntries, recordMock, recordOutcome, setExpectedLearners } from "@/lib/cohort-lifecycle-records";
 import { recordCohortPayment } from "@/lib/enrolment-documents";
 import { monitoringVisit } from "@/lib/monitoring-visit";
+import { recordMonitoringVisit, respondToMonitoringVisit } from "@/lib/monitoring-records";
 import { learnerCalendar } from "@/lib/learner-calendar";
 import { draftFromTemplate, saveTemplateForQualification, saveTemplateFromCohort, templateForCohort, templateForQualification } from "@/lib/rollout-templates";
 import { scheduleSession, sessionChoices } from "@/lib/scheduling";
@@ -836,15 +837,35 @@ describe("a study unit released through its cohort (Heidi, 5 October 2026)", () 
     journey = await cohortJourney(admin, cohort.id);
     expect(journey.done.eisa).toBe(true);
 
-    // The monitoring visit (D86): the monitor's twelve questions, in order, gaps named.
+    // The monitoring visit (D86, D122): the instrument's questions, in its order, gaps named.
     const visit = await monitoringVisit(admin, cohort.id);
     expect(visit.answers.map((answer) => answer.key)).toEqual([
-      "timetable", "plans", "material", "enrolment", "documents", "registers",
-      "induction", "workplace", "records", "assessment", "eisa", "reports",
+      "provider", "learners", "timetable", "plans", "material", "enrolment", "documents", "registers",
+      "induction", "workplace", "records", "meetings", "assessment", "eisa", "reports", "followUp",
     ]);
     expect(visit.answers.find((answer) => answer.key === "eisa")!.holds[0].values).toMatchObject({ entered: 1, confirmed: 1 });
     expect(visit.gaps).toBe(visit.answers.reduce((sum, answer) => sum + answer.gaps.length, 0));
     expect(visit.answers.every((answer) => answer.state !== "gap" || answer.gaps.length > 0)).toBe(true);
+    expect(visit.answers.every((answer) => answer.gaps.every((gap) => gap.href || gap.code === "mon.gap.leisaLate"))).toBe(true);
+
+    // A visit recorded afterwards: its recommendations stay a gap until answered.
+    await expect(recordMonitoringVisit(admin, cohort.id, { visitedOn: "2099-01-01" })).rejects.toThrow(/once it has taken place/);
+    await expect(recordMonitoringVisit(learner, cohort.id, { visitedOn: "2026-11-02" })).rejects.toThrow();
+    const recorded = await recordMonitoringVisit(admin, cohort.id, {
+      visitedOn: "2026-11-02",
+      monitorName: "A Monitor",
+      ratings: { implementation: 3, people: 4, assessment: null },
+      overall: 3,
+      recommendations: "File the staff meeting minutes.",
+    });
+    let followUp = (await monitoringVisit(admin, cohort.id)).answers.find((answer) => answer.key === "followUp")!;
+    expect(followUp.gaps.map((gap) => gap.code)).toEqual(["mon.gap.followUp"]);
+    expect(followUp.gaps[0].href).toContain(`#visit-${recorded.id}`);
+    await respondToMonitoringVisit(admin, cohort.id, recorded.id, "Minutes filed from November.");
+    const after = await monitoringVisit(admin, cohort.id);
+    followUp = after.answers.find((answer) => answer.key === "followUp")!;
+    expect(followUp.state).toBe("answered");
+    expect(after.visits[0]).toMatchObject({ monitorName: "A Monitor", overall: 3, ratings: { implementation: 3, people: 4 }, response: "Minutes filed from November." });
 
     await expect(setEisaDates(admin, cohort.id, { registrationCloses: "2027-02-01", eisaDate: "2027-01-30", note: null })).rejects.toThrow(/before the EISA/);
     await expect(setEisaDates(learner, cohort.id, { registrationCloses: null, eisaDate: null, note: null })).rejects.toThrow();

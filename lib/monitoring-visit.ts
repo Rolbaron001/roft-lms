@@ -3,14 +3,23 @@ import { withTenant } from "@/db/client";
 import {
   attendanceRecords,
   cohortFiles,
+  cohortMembers,
   cohortSessions,
   cohorts,
+  courses,
   enrolmentDocuments,
   enrolments,
   feedbackRequests,
   invigilatedSittings,
+  learnerProfiles,
+  organisations,
+  qualifications,
+  studyUnits,
+  supportNeeds,
+  workplaceAgreements,
   workplaceLogbooks,
 } from "@/db/schema";
+import { monitoringVisitsFor } from "./monitoring-records";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
 import { getCohort } from "./cohorts";
 import { papersState } from "./invigilation";
@@ -23,6 +32,10 @@ import { requiredDocuments } from "./enrolment-document-shape";
  * questions a QCTO monitor asks of a cohort, in the monitor's order, each
  * answered from what the platform holds, with where the evidence is and each
  * gap named. Nothing is typed in for it; it is a reading of the records.
+ * Since D122 (9 December 2026) it follows the QCTO's own instrument, which
+ * opens with the provider's accreditation and the learner details and closes
+ * with the earlier visits' recommendations; the visits themselves are the one
+ * thing recorded by hand, after the monitor has been (lib/monitoring-records.ts).
  *
  * Words are left to the page: each answer carries a code and its numbers.
  */
@@ -31,6 +44,8 @@ export type MonitoringState = "answered" | "gap" | "check";
 
 export type MonitoringAnswer = {
   key:
+    | "provider"
+    | "learners"
     | "timetable"
     | "plans"
     | "material"
@@ -40,9 +55,11 @@ export type MonitoringAnswer = {
     | "induction"
     | "workplace"
     | "records"
+    | "meetings"
     | "assessment"
     | "eisa"
-    | "reports";
+    | "reports"
+    | "followUp";
   state: MonitoringState;
   /** What the platform holds: a phrase code and its numbers. */
   holds: { code: string; values?: Record<string, number | string> }[];
@@ -108,7 +125,64 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
           .from(enrolmentDocuments)
           .where(inArray(enrolmentDocuments.userId, ids))
       : [];
-    const [cohort] = await tx.select({ facilitatorId: cohorts.facilitatorId }).from(cohorts).where(eq(cohorts.id, cohortId));
+    const [cohort] = await tx
+      .select({ facilitatorId: cohorts.facilitatorId, qualificationId: cohorts.qualificationId, courseId: cohorts.courseId })
+      .from(cohorts)
+      .where(eq(cohorts.id, cohortId));
+
+    // The programme: the cohort's qualification, or the one its course's study unit is in.
+    let qualificationId = cohort?.qualificationId ?? null;
+    if (!qualificationId && cohort?.courseId) {
+      const [unit] = await tx
+        .select({ qualificationId: studyUnits.qualificationId })
+        .from(courses)
+        .innerJoin(studyUnits, eq(studyUnits.id, courses.studyUnitId))
+        .where(eq(courses.id, cohort.courseId));
+      qualificationId = unit?.qualificationId ?? null;
+    }
+    const [programme] = qualificationId
+      ? await tx
+          .select({
+            id: qualifications.id,
+            number: qualifications.accreditationNumber,
+            letterDate: qualifications.accreditationLetterDate,
+            start: qualifications.accreditationStart,
+            end: qualifications.accreditationEnd,
+            registrationEnd: qualifications.registrationEndDate,
+            lastEnrolment: qualifications.lastEnrolmentDate,
+          })
+          .from(qualifications)
+          .where(eq(qualifications.id, qualificationId))
+      : [];
+    const [provider] = await tx
+      .select({ number: organisations.accreditationNumber })
+      .from(organisations)
+      .where(eq(organisations.id, session.organisationId));
+
+    // The learner details the instrument tabulates: dropouts, special needs, foreign learners.
+    const [left] = await tx
+      .select({ n: count() })
+      .from(cohortMembers)
+      .where(and(eq(cohortMembers.cohortId, cohortId), eq(cohortMembers.departureReason, "left")));
+    const supported = ids.length
+      ? await tx
+          .selectDistinct({ userId: supportNeeds.learnerId })
+          .from(supportNeeds)
+          .where(and(inArray(supportNeeds.learnerId, ids), eq(supportNeeds.status, "active")))
+      : [];
+    const foreign = ids.length
+      ? await tx
+          .select({ userId: learnerProfiles.userId })
+          .from(learnerProfiles)
+          .where(and(inArray(learnerProfiles.userId, ids), eq(learnerProfiles.citizenResidentStatusCode, "O")))
+      : [];
+    // Workplace: each learner placed with a named mentor, and the signed agreement on file.
+    const placed = ids.length
+      ? await tx
+          .selectDistinct({ userId: workplaceAgreements.learnerId })
+          .from(workplaceAgreements)
+          .where(inArray(workplaceAgreements.learnerId, ids))
+      : [];
     // The cohort's facilitators, to compare with the invigilators.
     const facilitators = new Set([cohort?.facilitatorId, ...sessions.map((one) => one.facilitatorId)].filter((id): id is string => Boolean(id)));
     return {
@@ -122,8 +196,15 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
       documents,
       facilitators,
       assigned: Boolean(cohort?.facilitatorId),
+      programme: programme ?? null,
+      providerNumber: provider?.number ?? null,
+      left: left.n,
+      supported: supported.length,
+      foreign: foreign.map((row) => row.userId),
+      placed: placed.map((row) => row.userId),
     };
   });
+  const visits = await monitoringVisitsFor(session, cohortId);
 
   const fileCount = (kind: string) => held.files.find((row) => row.kind === kind)?.n ?? 0;
   const past = held.sessions.filter((one) => one.date < today && (REGISTER_KINDS as readonly string[]).includes(one.kind));
@@ -140,6 +221,47 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
     gaps: MonitoringAnswer["gaps"],
     check = false,
   ) => answers.push({ key, href, holds, gaps, state: gaps.length > 0 ? "gap" : check ? "check" : "answered" });
+
+  // The instrument's provider and qualification details (D122): the
+  // accreditation letter, its period and number, and the programme's dates.
+  const isoOf = (value: Date | string | null) => (value ? (typeof value === "string" ? value : value.toISOString()).slice(0, 10) : null);
+  const programme = held.programme;
+  if (!programme) {
+    answer("provider", "/qualifications", [{ code: "mon.hold.noProgramme" }], [], true);
+  } else {
+    const accreditationHref = `/qualifications/${programme.id}#accreditation`;
+    const number = programme.number ?? held.providerNumber;
+    const registrationEnd = isoOf(programme.registrationEnd);
+    const lastEnrolment = isoOf(programme.lastEnrolment);
+    answer(
+      "provider",
+      accreditationHref,
+      [
+        ...(number ? [{ code: "mon.hold.accrNumber", values: { number } }] : []),
+        ...(programme.letterDate ? [{ code: "mon.hold.accrLetter", values: { date: programme.letterDate } }] : []),
+        ...(programme.start && programme.end ? [{ code: "mon.hold.accrPeriod", values: { start: programme.start, end: programme.end } }] : []),
+        ...(registrationEnd ? [{ code: "mon.hold.registrationEnd", values: { date: registrationEnd } }] : []),
+        ...(lastEnrolment ? [{ code: "mon.hold.lastEnrolment", values: { date: lastEnrolment } }] : []),
+      ],
+      [
+        ...(!number ? [{ code: "mon.gap.accrNumber", href: accreditationHref }] : []),
+        ...(!programme.letterDate || !programme.start || !programme.end ? [{ code: "mon.gap.accrPeriod", href: accreditationHref }] : []),
+        ...(programme.end && programme.end < today ? [{ code: "mon.gap.accrEnded", values: { date: programme.end }, href: accreditationHref }] : []),
+      ],
+      !registrationEnd,
+    );
+  }
+
+  // The learner details: enrolled, on course for the EISA, dropouts, special needs.
+  answer(
+    "learners",
+    `/cohorts/${cohortId}/learners`,
+    [
+      { code: "mon.hold.learners", values: { enrolled: ids.length, eligible: life.counts.eligible, left: held.left } },
+      { code: "mon.hold.supported", values: { count: held.supported } },
+    ],
+    [],
+  );
 
   // 1. Timetables, with the summative assessments planned.
   answer(
@@ -200,9 +322,13 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
   answer(
     "documents",
     `/cohorts/${cohortId}/learners`,
-    [{ code: "mon.hold.documents", values: { complete: withRoute - missingDocs, total: ids.length } }],
+    [
+      { code: "mon.hold.documents", values: { complete: withRoute - missingDocs, total: ids.length } },
+      // Foreign learners also need a passport, a study permit and a SAQA evaluation (D122).
+      ...(held.foreign.length > 0 ? [{ code: "mon.hold.foreign", values: { count: held.foreign.length } }] : []),
+    ],
     missingDocs > 0 ? [{ code: "mon.gap.documents", values: { count: missingDocs }, href: `${base}/file#learnerDocs` }] : [],
-    withRoute < ids.length,
+    withRoute < ids.length || held.foreign.length > 0,
   );
 
   // 6. Attendance registers for every module.
@@ -227,7 +353,18 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
   );
 
   // 8. Workplace modules: agreement, mentor, logbooks. Not every programme has them.
-  answer("workplace", `/cohorts/${cohortId}/results#wem`, [{ code: "mon.hold.logbooks", values: { count: held.logbooks } }], [], held.logbooks === 0);
+  // The signed agreement is the MOU the instrument asks for, kept with the learner's documents.
+  const unsigned = held.placed.filter((userId) => !held.documents.some((row) => row.userId === userId && row.kind === "workplace_agreement")).length;
+  answer(
+    "workplace",
+    `/cohorts/${cohortId}/results#wem`,
+    [
+      { code: "mon.hold.placed", values: { placed: held.placed.length, total: ids.length, signed: held.placed.length - unsigned } },
+      { code: "mon.hold.logbooks", values: { count: held.logbooks } },
+    ],
+    unsigned > 0 ? [{ code: "mon.gap.unsigned", values: { count: unsigned }, href: `${base}/file#learnerDocs` }] : [],
+    held.placed.length === 0,
+  );
 
   // 9. Who captures the learner records and results.
   answer(
@@ -235,6 +372,16 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
     `/cohorts/${cohortId}`,
     held.assigned ? [{ code: "mon.hold.facilitator" }] : [],
     held.assigned ? [] : [{ code: "mon.gap.facilitator", href: `${base}#facilitator` }],
+  );
+
+  // Minutes of management and staff meetings (instrument item 1.4).
+  const minutes = fileCount("meeting_minutes");
+  answer(
+    "meetings",
+    minutes > 0 ? `/cohorts/${cohortId}/file#monitoring` : `/cohorts/${cohortId}/file?kind=meeting_minutes#add`,
+    [{ code: "mon.hold.minutes", values: { count: minutes } }],
+    [],
+    minutes === 0,
   );
 
   // 10. Ongoing assessment; summatives assessed and recorded.
@@ -256,11 +403,20 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
     (row) => papersState({ status: row.status, closedAt: row.closedAt, disposedAt: row.papersDisposedAt, now: new Date() }) === "overdue",
   );
   // Each links to the first sitting it names, where the invigilator is recorded.
+  const lastSent = life.learners
+    .map((learner) => learner.eisaRegistrationOn)
+    .filter((on): on is string => Boolean(on))
+    .sort()
+    .at(-1);
   const sittingHref = (rows: typeof held.sittings) => (rows[0] ? `${base}/sessions/${rows[0].sessionId}#sitting` : undefined);
   answer(
     "eisa",
     `/cohorts/${cohortId}/eisa`,
-    [{ code: "mon.hold.eisa", values: { entered: life.counts.entered, confirmed: life.counts.confirmed, eligible: life.counts.eligible } }],
+    [
+      { code: "mon.hold.eisa", values: { entered: life.counts.entered, confirmed: life.counts.confirmed, eligible: life.counts.eligible } },
+      // When the readiness entries went to the partner (instrument item 4.5).
+      ...(lastSent ? [{ code: "mon.hold.entriesSent", values: { date: lastSent } }] : []),
+    ],
     [
       ...(selfInvigilated > 0
         ? [{ code: "mon.gap.invigilator", values: { count: selfInvigilated }, href: sittingHref(held.sittings.filter((row) => row.invigilatorId && held.facilitators.has(row.invigilatorId))) }]
@@ -280,8 +436,19 @@ export async function monitoringVisit(session: AuthenticatedSession, cohortId: s
     fileCount("assessor_report") === 0 || held.feedback + fileCount("programme_feedback") === 0,
   );
 
+  // Earlier visits' recommendations, and what was done about them (instrument item 6.1).
+  const open = visits.filter((visit) => visit.recommendations && !visit.response);
+  answer(
+    "followUp",
+    `/cohorts/${cohortId}/monitoring#visits`,
+    [{ code: "mon.hold.visits", values: { count: visits.length } }],
+    open.length > 0 ? [{ code: "mon.gap.followUp", values: { count: open.length }, href: `${base}/monitoring#visit-${open[0].id}` }] : [],
+    visits.length === 0,
+  );
+
   return {
     cohort: { id: cohortId, name: detail.cohort.name, qualificationTitle: detail.qualificationTitle, startDate: detail.cohort.startDate },
+    visits,
     answers,
     gaps: answers.reduce((sum, one) => sum + one.gaps.length, 0),
     monitoringReports: fileCount("monitoring_report"),

@@ -7,6 +7,8 @@ import type { MessageKey } from "@/lib/i18n/en";
 import { AppShell, Card } from "@/components/app-shell";
 import { FlagMark } from "@/components/lifecycle-bits";
 import { CohortNav } from "@/components/cohort-nav";
+import { MONITORING_AREAS } from "@/lib/monitoring-areas";
+import { RecordVisit, Respond } from "./visit-forms";
 
 /**
  * The monitoring-visit view (job sheet D86): the QCTO monitor's questions in
@@ -26,7 +28,14 @@ export default async function MonitoringVisitPage({ params }: { params: Promise<
     if (error instanceof CohortError) notFound();
     throw error;
   }
-  const say = (code: string, values?: Record<string, string | number>) => t(code as MessageKey, values);
+  // Dates arrive as ISO strings and are shown the reader's way.
+  const ISO = /^\d{4}-\d{2}-\d{2}$/;
+  const say = (code: string, values?: Record<string, string | number>) =>
+    t(
+      code as MessageKey,
+      values && Object.fromEntries(Object.entries(values).map(([key, value]) => [key, typeof value === "string" && ISO.test(value) ? day(value) : value])),
+    );
+  const canManage = session.permissions.includes("enrolment:manage");
   const tone = { answered: "good", gap: "problem", check: "watch" } as const;
 
   return (
@@ -85,6 +94,56 @@ export default async function MonitoringVisitPage({ params }: { params: Promise<
               </li>
             ))}
           </ol>
+        </Card>
+      </div>
+
+      {/* The monitor's findings, recorded after each visit (D122). */}
+      <div className="mt-6">
+        <Card section={{ id: "visits", label: t("visit.title") }} title={t("visit.title")} description={t("visit.intro")}>
+          {visit.visits.length === 0 ? <p className="text-sm text-[var(--muted)]">{t("visit.none")}</p> : null}
+          <ul className="divide-y divide-[var(--border)]">
+            {visit.visits.map((one) => (
+              <li key={one.id} id={`visit-${one.id}`} className="scroll-mt-24 py-3 text-sm">
+                <p className="font-medium">
+                  {one.monitorName ? t("visit.heading", { date: day(one.visitedOn), monitor: one.monitorName }) : day(one.visitedOn)}
+                </p>
+                <dl className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                  {MONITORING_AREAS.map((area) => (
+                    <div key={area} className="flex justify-between gap-3">
+                      <dt className="text-[var(--muted)]">{t(`visit.area.${area}`)}</dt>
+                      <dd>{one.ratings[area] ? t(`visit.rating.${one.ratings[area]}` as MessageKey) : "—"}</dd>
+                    </div>
+                  ))}
+                  <div className="flex justify-between gap-3 font-medium">
+                    <dt>{t("visit.overall")}</dt>
+                    <dd>{one.overall ? t(`visit.rating.${one.overall}` as MessageKey) : "—"}</dd>
+                  </div>
+                </dl>
+                {one.recommendations ? (
+                  <div className="mt-2">
+                    <p className="font-medium">{t("visit.recommendations")}</p>
+                    <p className="whitespace-pre-line">{one.recommendations}</p>
+                  </div>
+                ) : null}
+                {one.response ? (
+                  <div className="mt-2">
+                    <p className="font-medium">{t("visit.done", { date: day(one.respondedOn!) })}</p>
+                    <p className="whitespace-pre-line">{one.response}</p>
+                  </div>
+                ) : one.recommendations && canManage ? (
+                  <Respond cohortId={cohortId} visitId={one.id} />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          {canManage ? (
+            <details className="mt-4 rounded-lg border border-[var(--border)] p-4" open={visit.visits.length === 0}>
+              <summary className="cursor-pointer text-sm font-semibold">{t("visit.add")}</summary>
+              <div className="mt-3">
+                <RecordVisit cohortId={cohortId} />
+              </div>
+            </details>
+          ) : null}
         </Card>
       </div>
     </AppShell>

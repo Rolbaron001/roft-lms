@@ -97,6 +97,7 @@ export const FOLDER_OF: Record<CohortFileKind, CohortFolder> = {
   monitoring_report: "monitoring",
   correspondence: "monitoring",
   other: "monitoring",
+  meeting_minutes: "monitoring",
 };
 
 const fileInput = z.object({

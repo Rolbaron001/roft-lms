@@ -338,8 +338,9 @@ export default async function QualificationPage({
         {/* The provider's accreditation for this programme (D121). */}
         {accreditation ? (
           <details
+            id="accreditation"
             open={!accreditation.end || accreditation.notices.length > 0}
-            className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm"
+            className="mt-3 scroll-mt-24 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm"
           >
             <summary className="cursor-pointer font-semibold">
               {t("accr.title")}
