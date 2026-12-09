@@ -2339,6 +2339,7 @@ export const staff = {
   "archive.intro":
     "Once a learner holds their Statement of Results and their qualification certificate is recorded on their EISA readiness page, you can move their Portfolio of Evidence off the platform into one archive that you keep. The archive opens in any browser. Files are removed only after your stored copy is checked against it and every record stays here, showing which archive holds the files.",
   "archive.ready": "Ready to archive ({count})",
+  "archive.portfolio": "Portfolio to take to another provider",
   "archive.readyFor": "Holding a statement of results and the qualification certificate for {qualification}.",
   "archive.noQualification": "This cohort's course counts towards no qualification.",
   "archive.nobody": "No one yet.",

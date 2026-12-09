@@ -1738,6 +1738,25 @@ them a candidate registration number. Record it on the cohort's EISA page,
 in the learner's row (**Candidate no.**), once the learner is entered. The
 learner sees it on their calendar beside the EISA date.
 
+## 6ai19. Online assessment: practice first and a portfolio that moves (9 December 2026)
+
+Two of the QCTO's e-assessment principles shape how online papers work:
+
+- **A practice paper before the summative** (principle 9). Where a course has
+  a published formative paper, a learner's first summative attempt in that
+  course waits until they have handed one in. Give every course that ends in
+  an online summative a short practice paper with the same kinds of question.
+  A course without one is not held.
+- **A portfolio the learner can take elsewhere** (principle 8.5). On a cohort's
+  **Archive** page, each learner not yet archived has **Portfolio to take to
+  another provider**: a zip of their evidence, decisions, statements and
+  certificates for the cohort's qualification, with a page that opens in any
+  browser and a manifest.json another system can read. Nothing is removed or
+  marked archived. Each download is recorded in the audit trail.
+
+The platform keeps answers as they are given and runs the clock on the server,
+so a dropped connection loses nothing already saved.
+
 ## 6ai18. Recognition of prior learning, step by step (9 December 2026)
 
 **Prior learning** lists every application in progress with its next step, in

@@ -77,7 +77,12 @@ export default async function CohortArchivePage({
           <>
             <ul className="mb-4 space-y-1 text-sm">
               {state.ready.map((learner) => (
-                <li key={learner.userId}>{learner.name}</li>
+                <li key={learner.userId}>
+                  {learner.name}
+                  <a href={`/cohorts/${id}/archive/portfolio/${learner.userId}`} className="ml-3 text-xs text-[var(--brand-primary)] underline">
+                    {t("archive.portfolio")}
+                  </a>
+                </li>
               ))}
             </ul>
             {building ? (
@@ -97,6 +102,11 @@ export default async function CohortArchivePage({
                 <li key={learner.userId}>
                   {learner.name}
                   <span className="ml-2 text-xs text-[var(--muted)]">{learner.reason}</span>
+                  {state.qualification ? (
+                    <a href={`/cohorts/${id}/archive/portfolio/${learner.userId}`} className="ml-3 text-xs text-[var(--brand-primary)] underline">
+                      {t("archive.portfolio")}
+                    </a>
+                  ) : null}
                 </li>
               ))}
             </ul>

@@ -12,6 +12,7 @@ import { beforeAll, afterAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { withPlatformScope, withTenant } from "@/db/client";
 import {
+  assessments,
   assessmentSubmissions,
   itemResponses,
   competencies,
@@ -536,6 +537,22 @@ describe("handing in", () => {
     expect((await getSitting(learner, two.submissionId)).status).toBe(
       "submitted",
     );
+  });
+
+  // QCTO e-assessment principles 9 (D129): the format met before a summative.
+  it("holds a first summative until the course's practice paper is handed in", async () => {
+    const summative = await buildWorkbook({ purpose: "summative" });
+    const practice = await buildWorkbook({ purpose: "formative" });
+    await withPlatformScope("move the practice paper into the summative's course", (tx) =>
+      tx.update(assessments).set({ courseId: summative.courseId }).where(eq(assessments.id, practice.assessmentId)),
+    );
+
+    await expect(startAttempt(learner, summative.assessmentId)).rejects.toThrow(/practice paper first/);
+
+    const tried = await startAttempt(learner, practice.assessmentId);
+    await submitAttempt(learner, { submissionId: tried.submissionId, declarationAccepted: true });
+    const sitting = await startAttempt(learner, summative.assessmentId);
+    expect(sitting.status).toBe("draft");
   });
 });
 

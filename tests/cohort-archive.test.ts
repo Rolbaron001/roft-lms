@@ -48,6 +48,8 @@ import {
   cohortArchiveState,
   confirmArchiveCopy,
   finishRestore,
+  learnerPortfolio,
+  portfolioStream,
   removeArchivedFiles,
   restoreProgress,
   startCohortArchive,
@@ -386,6 +388,22 @@ describe("who is ready", () => {
   it("is for a provider administrator only", async () => {
     await expect(cohortArchiveState(assessor, cohortId)).rejects.toThrow();
     await expect(startCohortArchive(assessor, cohortId, { wait: true })).rejects.toThrow();
+  });
+
+  // QCTO e-assessment principles 8.5 (D129): a portfolio the learner can take elsewhere.
+  it("gives one learner's portfolio as a zip, archiving nothing", async () => {
+    await expect(learnerPortfolio(assessor, cohortId, people.lerato)).rejects.toThrow();
+    const portfolio = await learnerPortfolio(admin, cohortId, people.lerato);
+    expect(portfolio.filename).toMatch(/portfolio \d{4}-\d{2}-\d{2}\.zip$/);
+    const bytes = new Uint8Array(await new Response(portfolioStream(portfolio.entries)).arrayBuffer());
+    const opened = unzipSync(bytes);
+    const paths = Object.keys(opened);
+    expect(paths).toContain("manifest.json");
+    expect(paths.some((path) => path.endsWith("/index.html"))).toBe(true);
+    const manifest = JSON.parse(new TextDecoder().decode(opened["manifest.json"]));
+    expect(manifest.learners.map((l: { userId: string }) => l.userId)).toEqual([people.lerato]);
+    const state = await cohortArchiveState(admin, cohortId);
+    expect(state.waiting.map((l) => l.userId)).toContain(people.lerato);
   });
 });
 

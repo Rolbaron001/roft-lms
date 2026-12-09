@@ -1153,6 +1153,91 @@ async function* entriesFor(
 }
 
 // ---------------------------------------------------------------------------
+// One learner's portfolio, to take to another provider
+// ---------------------------------------------------------------------------
+
+/**
+ * One learner's portfolio for the cohort's qualification, as a zip they can
+ * take to another provider (QCTO e-assessment principles, 8.5: e-portfolios
+ * should "enable learners to move their portfolios from one centre to
+ * another"; job sheet D129). The same folder a cohort archive gives them, with
+ * its own page and a manifest.json other systems can read. Nothing is removed
+ * from the server and nothing is recorded as archived.
+ *
+ * Offered only for learners not yet archived: an archived learner's files may
+ * already be off the server, and the provider's archive copy holds them.
+ */
+export async function learnerPortfolio(
+  session: AuthenticatedSession,
+  cohortId: string,
+  learnerId: string,
+): Promise<{ filename: string; entries: AsyncGenerator<ArchiveEntry> }> {
+  assertSessionCan(session, "records:manage");
+  const organisationId = session.organisationId;
+
+  const { manifest, learners } = await withTenant(organisationId, async (tx) => {
+    const state = await readState(tx, organisationId, cohortId);
+    if (!state.qualification) {
+      throw new ArchiveError("This cohort is not tied to a qualification, so there is no portfolio to gather.", "not_found");
+    }
+    const onServer = [...state.ready, ...state.waiting].some((row) => row.userId === learnerId);
+    if (!onServer) {
+      throw new ArchiveError("That learner is not in this cohort, or their records are already in an archive.", "not_found");
+    }
+    const learners = await planLearners(tx, state.qualification.id, [learnerId]);
+    if (learners.length === 0) throw new ArchiveError("No such learner.", "not_found");
+
+    const [organisation] = await tx
+      .select({ displayName: organisations.displayName, years: organisations.dataRetentionYears })
+      .from(organisations)
+      .where(eq(organisations.id, organisationId));
+
+    const manifest: ArchiveManifest = {
+      formatVersion: ARCHIVE_FORMAT_VERSION,
+      archiveId: randomUUID(),
+      provider: organisation?.displayName ?? "",
+      cohort: state.cohort,
+      qualification: state.qualification.title,
+      builtAt: new Date().toISOString(),
+      builtBy: fullName(session),
+      retentionYears: organisation?.years ?? 5,
+      learners: learners.map((learner) => ({ ...learner, files: learner.files.map(stripPlanned) })),
+      cohortFiles: [],
+    };
+
+    await recordAudit(tx, {
+      organisationId,
+      actorId: session.userId,
+      action: "portfolio.downloaded",
+      entityType: "user",
+      entityId: learnerId,
+      after: { cohortId, files: manifest.learners[0].files.length },
+    });
+    return { manifest, learners };
+  });
+
+  const stamp = manifest.builtAt.slice(0, 10);
+  return {
+    filename: `${safeName(manifest.learners[0].name, "Learner")} portfolio ${stamp}.zip`,
+    entries: entriesFor(manifest, learners, []),
+  };
+}
+
+/** Writes a portfolio's entries as a zip, piece by piece, for a download route. */
+export function portfolioStream(entries: AsyncGenerator<ArchiveEntry>): ReadableStream<Uint8Array> {
+  return new ReadableStream<Uint8Array>({
+    async start(controller) {
+      try {
+        await writeArchive(entries, async (piece) => controller.enqueue(piece), sha256);
+        controller.close();
+      } catch (error) {
+        controller.error(error);
+      }
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Downloading and checking the provider's copy
 // ---------------------------------------------------------------------------
 

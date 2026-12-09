@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import { DEFAULT_DECLARATION } from "./declaration";
 import { ALREADY_COMPETENT_MESSAGE, alreadyCompetent } from "./already-competent";
 import { withTenant, type TenantDatabase } from "@/db/client";
@@ -558,6 +558,51 @@ export async function startAttempt(
 
       const refusal = await refusalOfNewAttempt(tx, assessment, attempts, session.userId);
       if (refusal) throw refusal;
+
+      // The format met first (QCTO e-assessment principles, 9: learners "must
+      // be given access to and be familiar with the assessment format,
+      // question types and the technology prior to the summative"; job sheet
+      // D129). A first summative attempt waits until the learner has handed in
+      // a practice paper of the same course, where the course has one.
+      if (assessment.purpose === "summative" && attempts.length === 0 && assessment.courseId) {
+        const practice = await tx
+          .selectDistinct({ id: assessments.id, title: assessments.title })
+          .from(assessments)
+          .innerJoin(
+            assessmentPapers,
+            and(
+              eq(assessmentPapers.assessmentId, assessments.id),
+              eq(assessmentPapers.status, "published"),
+              eq(assessmentPapers.mode, "written"),
+            ),
+          )
+          .where(
+            and(
+              eq(assessments.courseId, assessment.courseId),
+              eq(assessments.purpose, "formative"),
+              eq(assessments.status, "published"),
+            ),
+          );
+        if (practice.length > 0) {
+          const [sat] = await tx
+            .select({ id: assessmentSubmissions.id })
+            .from(assessmentSubmissions)
+            .where(
+              and(
+                eq(assessmentSubmissions.userId, session.userId),
+                inArray(assessmentSubmissions.assessmentId, practice.map((row) => row.id)),
+                ne(assessmentSubmissions.status, "draft"),
+              ),
+            )
+            .limit(1);
+          if (!sat) {
+            throw new PaperError(
+              `Sit a practice paper first: ${practice[0].title}. It uses the same kinds of question and the same screens as this one.`,
+              "closed",
+            );
+          }
+        }
+      }
 
       const attemptNumber = attempts.length + 1;
       const paper = paperForAttempt(
