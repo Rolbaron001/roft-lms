@@ -17,6 +17,9 @@ import {
   recordCreditTransfer,
   withinCreditTransferWindow,
   recordRplJudgement,
+  recordRplDiagnostic,
+  lodgeRplAppeal,
+  decideRplAppeal,
 } from "@/lib/recognition";
 import { permissionsFor, type Role } from "@/lib/rbac";
 import type { AuthenticatedSession } from "@/lib/session";
@@ -240,6 +243,34 @@ describe("the advisory session", () => {
     ).rejects.toThrow(/advisory session/);
   });
 
+  // RPL Policy 6.7.1 (D128): approved as a candidate through a diagnostic assessment first.
+  it("refuses the advisory session before the diagnostic assessment", async () => {
+    await expect(
+      recordAdvisory(coordinator, {
+        applicationId,
+        advisedOn: "2026-03-05",
+        adviceGiven: "Explained that testimonials alone are not evidence and asked for dated work samples per criterion.",
+      }),
+    ).rejects.toThrow(/diagnostic/);
+    await expect(
+      recordRplDiagnostic(coordinator, { applicationId, on: "2099-01-01", approved: true, note: "Strong workplace experience." }),
+    ).rejects.toThrow(/once it has taken place/);
+    const diagnosed = await recordRplDiagnostic(coordinator, {
+      applicationId,
+      on: "2026-03-03",
+      approved: true,
+      note: "Six years in the role; the diagnostic shows the module outcomes are within reach.",
+    });
+    expect(diagnosed.diagnosticApproved).toBe(true);
+  });
+
+  it("closes an application not approved at the diagnostic", async () => {
+    const other = await openRplApplication(coordinator, { learnerId, qualificationId, appliedOn: "2026-03-01" });
+    const closed = await recordRplDiagnostic(coordinator, { applicationId: other.id, on: "2026-03-02", approved: false, note: "No relevant work experience yet." });
+    expect(closed.outcome).toBe("refused");
+    expect(closed.closedAt).not.toBeNull();
+  });
+
   it("refuses advice recorded as a formality", async () => {
     await expect(
       recordAdvisory(coordinator, {
@@ -321,6 +352,28 @@ describe("the advisory session", () => {
     const exempt = await learnerExemptions(coordinator, learnerId);
     expect(exempt).toHaveLength(1);
     expect(exempt[0].source).toBe("rpl");
+  });
+
+  // RPL Policy 6.4.7 (D128): an appeal, decided by somebody who did not judge.
+  it("hears an appeal, but not from the assessor who judged", async () => {
+    await lodgeRplAppeal(coordinator, { applicationId, lodgedOn: "2026-03-25", grounds: "The candidate says the second certificate was not considered." });
+    await expect(
+      lodgeRplAppeal(coordinator, { applicationId, lodgedOn: "2026-03-26", grounds: "A second appeal on the same application." }),
+    ).rejects.toThrow(/already recorded/);
+    await expect(
+      decideRplAppeal(sessionFor(["tenant_admin"], assessor.userId), {
+        applicationId,
+        upheld: false,
+        decision: "The certificate was considered and is noted in the rationale.",
+        decidedOn: "2026-03-30",
+      }),
+    ).rejects.toThrow(/Somebody else/);
+    await decideRplAppeal(coordinator, {
+      applicationId,
+      upheld: false,
+      decision: "The certificate was considered and is noted in the rationale.",
+      decidedOn: "2026-03-30",
+    });
   });
 });
 

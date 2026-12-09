@@ -1,6 +1,12 @@
 import { currentSession, said } from "@/lib/request";
 import { can } from "@/lib/rbac";
 import { buildLeisa, leisaFilename, leisaXlsx } from "@/lib/statutory-notification";
+import {
+  buildSkillsProgrammeWorkbook,
+  isSkillsProgrammeSubmission,
+  skillsProgrammeFilename,
+  skillsProgrammeXlsx,
+} from "@/lib/skills-programme-enrolment";
 
 /**
  * The LEISA workbook for one submission, as a file.
@@ -17,7 +23,7 @@ import { buildLeisa, leisaFilename, leisaXlsx } from "@/lib/statutory-notificati
  * internal identifier until then, which the QCTO does not accept.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const session = await currentSession();
@@ -28,9 +34,20 @@ export async function GET(
   }
 
   const { id } = await params;
-  const workbook = await buildLeisa(session, id);
-  const filename = leisaFilename(workbook.providerName || "Provider");
-  const bytes = await leisaXlsx(workbook);
+  let filename: string;
+  let bytes: Uint8Array;
+  // A skills programme goes in the QCTO's own skills-programme form, in two
+  // stages, not the LEISA (job sheet D125).
+  if (await isSkillsProgrammeSubmission(session, id)) {
+    const stage = new URL(request.url).searchParams.get("stage") === "2" ? 2 : 1;
+    const workbook = await buildSkillsProgrammeWorkbook(session, id, stage);
+    filename = skillsProgrammeFilename(workbook.providerName || "Provider", stage);
+    bytes = await skillsProgrammeXlsx(workbook);
+  } else {
+    const workbook = await buildLeisa(session, id);
+    filename = leisaFilename(workbook.providerName || "Provider");
+    bytes = await leisaXlsx(workbook);
+  }
 
   // The provider's name may carry characters a plain header cannot: the
   // UTF-8 form is what browsers use, the plain one a fallback.

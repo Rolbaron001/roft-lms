@@ -1200,6 +1200,28 @@ export const rplApplications = pgTable(
     appliedOn: date("applied_on").notNull(),
 
     /**
+     * The diagnostic assessment that approves the candidate for RPL (QCTO RPL
+     * Policy, 2022, 6.7.1: "The candidate must be approved as an RPL candidate
+     * using a diagnostic assessment"). Job sheet D128, 9 December 2026.
+     */
+    diagnosticOn: date("diagnostic_on"),
+    diagnosticApproved: boolean("diagnostic_approved"),
+    diagnosticNote: text("diagnostic_note"),
+    diagnosedById: uuid("diagnosed_by_id").references(() => users.id, { onDelete: "set null" }),
+
+    /**
+     * The candidate's appeal against an RPL judgement (RPL Policy 6.4.7: "an
+     * appeal process for RPL candidates to engage with RPL-related
+     * judgements"). Decided by somebody who did not judge the candidate.
+     */
+    appealLodgedOn: date("appeal_lodged_on"),
+    appealGrounds: text("appeal_grounds"),
+    appealUpheld: boolean("appeal_upheld"),
+    appealDecision: text("appeal_decision"),
+    appealDecidedOn: date("appeal_decided_on"),
+    appealDecidedById: uuid("appeal_decided_by_id").references(() => users.id, { onDelete: "set null" }),
+
+    /**
      * The advisory session, and who gave it.
      *
      * The step candidates are failed by when it is skipped: somebody assembles

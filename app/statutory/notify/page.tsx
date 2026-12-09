@@ -11,7 +11,7 @@ import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui";
 import { PageNav } from "@/components/page-nav";
 import { addSessionHref, leisaHref } from "@/components/where-to-fix";
-import { recipientsFor } from "@/lib/qcto-recipients";
+import { QCTO_RECIPIENTS, recipientsFor } from "@/lib/qcto-recipients";
 import {
   AcknowledgeForm,
   DraftForm,
@@ -243,12 +243,33 @@ export default async function NotifyPage() {
                     </div>
 
                     <div className="mt-3 flex flex-wrap items-center gap-3">
-                      <Link
-                        href={`/statutory/leisa/${row.id}`}
-                        className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm"
-                      >
-                        {t("enrolNotify.download")}
-                      </Link>
+                      {/* A skills programme's own form goes in two stages (D125). */}
+                      {row.kinds.length > 0 && row.kinds.every((kind) => kind === "skills_programme") ? (
+                        <>
+                          <Link
+                            href={`/statutory/leisa/${row.id}?stage=1`}
+                            className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm"
+                          >
+                            {t("enrolNotify.downloadStage1")}
+                          </Link>
+                          <Link
+                            href={`/statutory/leisa/${row.id}?stage=2`}
+                            className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm"
+                          >
+                            {t("enrolNotify.downloadStage2")}
+                          </Link>
+                          <span className="w-full text-xs text-[var(--muted)]">
+                            {t("enrolNotify.stage2To", { address: QCTO_RECIPIENTS.skills_programme_results.address })}
+                          </span>
+                        </>
+                      ) : (
+                        <Link
+                          href={`/statutory/leisa/${row.id}`}
+                          className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm"
+                        >
+                          {t("enrolNotify.download")}
+                        </Link>
+                      )}
 
                       {row.status === "draft" ? (
                         <SubmitForm notificationId={row.id} />

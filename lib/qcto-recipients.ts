@@ -31,6 +31,8 @@ export type SubmissionKind =
   | "enrolment_qualification"
   /** Enrolment of learners on a skills programme. */
   | "enrolment_skills_programme"
+  /** A skills programme's FISA results: the same form's second stage. */
+  | "skills_programme_results"
   /** Registering a cohort as ready for the external assessment. */
   | "eisa_readiness";
 
@@ -52,10 +54,17 @@ export const QCTO_RECIPIENTS: Record<SubmissionKind, Recipient> = {
   },
   enrolment_skills_programme: {
     address: "splearnerenrolments@qcto.org.za",
-    sends: "The LEISA for learners enrolled on a skills programme",
-    source: "Learner Enrolment Process",
+    sends: "The Skills Programme Enrolment Form, stage 1, for learners enrolled on a skills programme",
+    source: "Learner Enrolment Process; the QCTO's Skills Programme Enrolment Form",
     enclose:
       "Two FISA instruments and their supporting documentation go to the QCTO for approval as well.",
+  },
+  // The form's second stage, with the FISA results (job sheet D125).
+  skills_programme_results: {
+    address: "assessments@qcto.org.za",
+    sends: "The Skills Programme Enrolment Form, stage 2, with the FISA results",
+    source: "The QCTO's Skills Programme Enrolment Form, instruction 6",
+    enclose: "Within 21 working days of the FISA, checked by the Head of Institution.",
   },
   eisa_readiness: {
     address: "eisareadiness@qcto.org.za",

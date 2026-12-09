@@ -3,10 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { requireSession, said } from "@/lib/request";
 import {
+  decideRplAppeal,
+  lodgeRplAppeal,
   moderateRplJudgement,
   openRplApplication,
   recordAdvisory,
   recordCreditTransfer,
+  recordRplDiagnostic,
   recordRplJudgement,
 } from "@/lib/recognition";
 import { PermissionDeniedError } from "@/lib/rbac";
@@ -69,7 +72,55 @@ export async function openApplicationAction(
   }
 
   revalidatePath("/recognition");
-  return said({ notice: "Application opened. Record the advisory session next." });
+  return said({ notice: "Application opened. Record the diagnostic assessment next." });
+}
+
+/** The diagnostic assessment that approves the candidate (RPL Policy 6.7.1, D128). */
+export async function recordDiagnosticAction(previous: RecognitionState, formData: FormData): Promise<RecognitionState> {
+  const session = await requireSession();
+  const values = fields(formData, ["applicationId", "on", "approved", "note"]);
+  try {
+    await recordRplDiagnostic(session, {
+      applicationId: values.applicationId,
+      on: values.on,
+      approved: values.approved === "yes",
+      note: values.note,
+    });
+  } catch (error) {
+    return said(fail(previous, error, values));
+  }
+  revalidatePath("/recognition");
+  return said({ notice: values.approved === "yes" ? "Approved. Record the advisory session next." : "Recorded. The application is closed." });
+}
+
+/** The candidate's appeal against an RPL judgement (RPL Policy 6.4.7). */
+export async function lodgeAppealAction(previous: RecognitionState, formData: FormData): Promise<RecognitionState> {
+  const session = await requireSession();
+  const values = fields(formData, ["applicationId", "lodgedOn", "grounds"]);
+  try {
+    await lodgeRplAppeal(session, values as never);
+  } catch (error) {
+    return said(fail(previous, error, values));
+  }
+  revalidatePath("/recognition");
+  return said({ notice: "Appeal recorded. Somebody who did not judge the candidate decides it." });
+}
+
+export async function decideAppealAction(previous: RecognitionState, formData: FormData): Promise<RecognitionState> {
+  const session = await requireSession();
+  const values = fields(formData, ["applicationId", "decidedOn", "decision", "upheld"]);
+  try {
+    await decideRplAppeal(session, {
+      applicationId: values.applicationId,
+      decidedOn: values.decidedOn,
+      decision: values.decision,
+      upheld: values.upheld === "yes",
+    });
+  } catch (error) {
+    return said(fail(previous, error, values));
+  }
+  revalidatePath("/recognition");
+  return said({ notice: "Decision recorded." });
 }
 
 export async function recordAdvisoryAction(

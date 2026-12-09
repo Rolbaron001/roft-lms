@@ -1738,6 +1738,44 @@ them a candidate registration number. Record it on the cohort's EISA page,
 in the learner's row (**Candidate no.**), once the learner is entered. The
 learner sees it on their calendar beside the EISA date.
 
+## 6ai18. Recognition of prior learning, step by step (9 December 2026)
+
+**Prior learning** lists every application in progress with its next step, in
+the order the QCTO's RPL Policy (2022) sets:
+
+1. **The diagnostic assessment** (6.7.1). Record the date, whether the
+   candidate is approved for RPL and what the diagnostic showed. A candidate
+   not approved is closed as refused, with that reason; tell them why.
+2. **The advisory session.** Record what the candidate was told to gather. It
+   cannot be recorded before an approved diagnostic.
+3. **A judgement per module,** by an assessor. Each counts once a moderator
+   who did not make it confirms it.
+4. **An appeal** (6.4.7), if the candidate disputes a judgement. Record the
+   date and the grounds. Somebody who did not judge the candidate records the
+   decision; the platform refuses the assessor who judged.
+
+A provider needs a diagnostic instrument for each qualification it offers RPL
+against; the platform records the result, not the instrument.
+
+## 6ai17. A skills programme's enrolment form (9 December 2026)
+
+For learners enrolled on a skills programme, **Enrolment notification** gives
+the QCTO's own Skills Programme Enrolment Form instead of the LEISA, in two
+stages:
+
+- **Stage 1: enrolment.** The Implementation Plan and the learners' data. Send
+  it within 5 days of enrolment to splearnerenrolments@qcto.org.za.
+- **Stage 2: FISA results.** The same form with each learner's FISA date and
+  result. Send it to assessments@qcto.org.za within 21 working days of the
+  FISA.
+
+The Head of Institution checks and confirms each stage before it goes. The
+contact person on the plan is whoever downloads it; their telephone number is
+not held, so add it before sending. The plan's RPL count comes from learners
+enrolled through the RPL route. Two mappings wait for Heidi to confirm: the
+two postal-code columns (postal address and home address) and Employment
+Status, which is filled from the LEISA's socio-economic status.
+
 ## 6ai16. Preparing for a QCTO monitoring visit (9 December 2026)
 
 The cohort's **Monitoring visit** page asks the QCTO instrument's questions in

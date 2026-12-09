@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { pageDates, pageT, requireSession, requireTenant } from "@/lib/request";
-import { rplModerationQueue } from "@/lib/recognition";
+import { rplApplicationsInProgress, rplModerationQueue } from "@/lib/recognition";
+import { AdvisoryStep, DecideAppealStep, DiagnosticStep, JudgementStep, LodgeAppealStep } from "./application-steps";
 import { listQualifications } from "@/lib/authoring";
 import { listPeople } from "@/lib/people";
 import { AppShell } from "@/components/app-shell";
@@ -36,12 +37,13 @@ export default async function RecognitionPage() {
   const t = await pageT();
   const { day } = await pageDates();
 
-  const [queue, qualifications, learners] = await Promise.all([
+  const [queue, qualifications, learners, applications] = await Promise.all([
     canModerate ? rplModerationQueue(session) : Promise.resolve([]),
     canManage ? listQualifications(session) : Promise.resolve([]),
     canManage && session.permissions.includes("user:read")
       ? listPeople(session)
       : Promise.resolve([]),
+    canManage ? rplApplicationsInProgress(session) : Promise.resolve([]),
   ]);
 
   const people = learners.map((row) => ({
@@ -101,6 +103,86 @@ export default async function RecognitionPage() {
 
       {canManage ? (
         <>
+          {/* Each application with its next step (D128): it could be opened and then nothing. */}
+          <div className="mb-6">
+            <Card
+              section={{ id: "applications", label: t("rpl.inProgress") }}
+              title={t("rpl.inProgress")}
+              description={t("rpl.inProgressIntro")}
+            >
+              {applications.length === 0 ? (
+                <p className="text-sm text-[var(--muted)]">{t("rpl.noneInProgress")}</p>
+              ) : (
+                <ul className="space-y-4">
+                  {applications.map((row) => {
+                    const judged = new Set(row.judgements.map((one) => one.curriculumModuleId));
+                    const toJudge = row.modules.filter((one) => !judged.has(one.id));
+                    return (
+                      <li key={row.id} id={`application-${row.id}`} className="scroll-mt-24 rounded-md border border-[var(--border)] p-4 text-sm">
+                        <p className="font-medium">
+                          {row.learnerFirstName} {row.learnerLastName}
+                          <span className="ml-2 font-normal text-[var(--muted)]">{row.qualificationTitle}</span>
+                        </p>
+                        <p className="mt-1 text-xs text-[var(--muted)]">
+                          {[
+                            t("rpl.appliedOnDay", { date: day(row.appliedOn) }),
+                            row.diagnosticOn ? t("rpl.diagnosedOnDay", { date: day(row.diagnosticOn) }) : null,
+                            row.advisedOn ? t("rpl.advisedOnDay", { date: day(row.advisedOn) }) : null,
+                            row.judgements.length > 0
+                              ? t("rpl.judgedCount", { judged: row.judgements.length, total: row.modules.length, moderated: row.judgements.filter((one) => one.moderatedAt).length })
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+
+                        {row.appealLodgedOn && !row.appealDecidedOn ? (
+                          <div className="mt-2">
+                            <p className="font-medium">{t("rpl.appealOpen", { date: day(row.appealLodgedOn) })}</p>
+                            <p className="whitespace-pre-wrap">{row.appealGrounds}</p>
+                            <DecideAppealStep applicationId={row.id} />
+                          </div>
+                        ) : !row.diagnosticOn ? (
+                          <div className="mt-2">
+                            <p className="font-medium">{t("rpl.next.diagnostic")}</p>
+                            <DiagnosticStep applicationId={row.id} />
+                          </div>
+                        ) : !row.advisedOn ? (
+                          <div className="mt-2">
+                            <p className="font-medium">{t("rpl.next.advisory")}</p>
+                            <AdvisoryStep applicationId={row.id} />
+                          </div>
+                        ) : (
+                          <>
+                            {toJudge.length > 0 ? (
+                              <div className="mt-2">
+                                <p className="font-medium">{t("rpl.next.judgement", { count: toJudge.length })}</p>
+                                <JudgementStep applicationId={row.id} modules={toJudge} />
+                              </div>
+                            ) : (
+                              <p className="mt-2">{t("rpl.allJudged")}</p>
+                            )}
+                            {row.judgements.length > 0 && !row.appealLodgedOn ? (
+                              <details className="mt-3">
+                                <summary className="cursor-pointer text-[var(--brand-primary)]">{t("rpl.recordAppeal")}</summary>
+                                <LodgeAppealStep applicationId={row.id} />
+                              </details>
+                            ) : null}
+                            {row.appealDecidedOn ? (
+                              <p className="mt-2 text-[var(--muted)]">
+                                {t(row.appealUpheld ? "rpl.appealWasUpheld" : "rpl.appealWasDismissed", { date: day(row.appealDecidedOn) })}
+                              </p>
+                            ) : null}
+                          </>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Card>
+          </div>
+
           <div className="mb-6">
             <Card title={t("rpl.open")} description={t("rpl.openIntro")}>
               <OpenApplication

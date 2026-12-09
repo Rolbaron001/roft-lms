@@ -43,6 +43,8 @@ export class RecognitionError extends Error {
       | "not_found"
       | "invalid"
       | "needs_advice"
+      | "needs_diagnostic"
+      | "not_permitted"
       | "needs_moderation"
       | "over_limit"
       | "already_exempt"
@@ -261,6 +263,206 @@ export async function openRplApplication(
   });
 }
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The diagnostic assessment that approves a candidate for RPL (QCTO RPL
+ * Policy, 2022, 6.7.1; job sheet D128). Approval opens the way to the
+ * advisory session. A candidate not approved is closed, with the reason, and
+ * is told why: that is the feedback the policy asks for (6.7.2 c).
+ */
+export async function recordRplDiagnostic(
+  session: AuthenticatedSession,
+  input: { applicationId: string; on: string; approved: boolean; note: string },
+  today = new Date().toISOString().slice(0, 10),
+) {
+  assertSessionCan(session, "recognition:manage");
+  const note = input.note.trim();
+  if (!ISO_DAY.test(input.on)) throw new RecognitionError("Give the date of the diagnostic assessment.", "invalid");
+  if (input.on > today) throw new RecognitionError("Record the diagnostic once it has taken place.", "invalid");
+  if (note.length < 10) throw new RecognitionError("Say what the diagnostic showed.", "invalid");
+
+  return withTenant(session.organisationId, async (tx) => {
+    const [application] = await tx.select().from(rplApplications).where(eq(rplApplications.id, input.applicationId));
+    if (!application) throw new RecognitionError("Application not found.", "not_found");
+    if (application.closedAt) throw new RecognitionError("That application is closed.", "closed");
+    if (application.advisedOn) throw new RecognitionError("The advisory session has already taken place.", "invalid");
+
+    const [updated] = await tx
+      .update(rplApplications)
+      .set({
+        diagnosticOn: input.on,
+        diagnosticApproved: input.approved,
+        diagnosticNote: note,
+        diagnosedById: session.userId,
+        ...(input.approved
+          ? {}
+          : { status: "closed" as const, outcome: "refused" as const, outcomeReason: `Not approved at the diagnostic assessment: ${note}`, closedAt: new Date() }),
+        updatedAt: new Date(),
+      })
+      .where(eq(rplApplications.id, input.applicationId))
+      .returning();
+
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      action: "rpl.diagnostic_recorded",
+      entityType: "rpl_application",
+      entityId: input.applicationId,
+      after: { on: input.on, approved: input.approved },
+    });
+    return updated;
+  });
+}
+
+/**
+ * The candidate's appeal against an RPL judgement (RPL Policy 6.4.7). Lodged
+ * once there is a judgement to appeal against.
+ */
+export async function lodgeRplAppeal(
+  session: AuthenticatedSession,
+  input: { applicationId: string; lodgedOn: string; grounds: string },
+  today = new Date().toISOString().slice(0, 10),
+) {
+  assertSessionCan(session, "recognition:manage");
+  const grounds = input.grounds.trim();
+  if (!ISO_DAY.test(input.lodgedOn) || input.lodgedOn > today) throw new RecognitionError("Give the date the appeal was lodged.", "invalid");
+  if (grounds.length < 10) throw new RecognitionError("State the candidate's grounds for the appeal.", "invalid");
+
+  return withTenant(session.organisationId, async (tx) => {
+    const [application] = await tx.select().from(rplApplications).where(eq(rplApplications.id, input.applicationId));
+    if (!application) throw new RecognitionError("Application not found.", "not_found");
+    if (application.appealLodgedOn) throw new RecognitionError("An appeal is already recorded on this application.", "invalid");
+    const [judged] = await tx.select({ id: rplJudgements.id }).from(rplJudgements).where(eq(rplJudgements.applicationId, input.applicationId)).limit(1);
+    if (!judged) throw new RecognitionError("There is no judgement to appeal against yet.", "invalid");
+
+    await tx
+      .update(rplApplications)
+      .set({ appealLodgedOn: input.lodgedOn, appealGrounds: grounds, updatedAt: new Date() })
+      .where(eq(rplApplications.id, input.applicationId));
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      action: "rpl.appeal_lodged",
+      entityType: "rpl_application",
+      entityId: input.applicationId,
+      after: { lodgedOn: input.lodgedOn },
+    });
+  });
+}
+
+/**
+ * The decision on an RPL appeal, by somebody who did not judge the candidate:
+ * an appeal heard by the person appealed against has not been heard.
+ */
+export async function decideRplAppeal(
+  session: AuthenticatedSession,
+  input: { applicationId: string; upheld: boolean; decision: string; decidedOn: string },
+  today = new Date().toISOString().slice(0, 10),
+) {
+  assertSessionCan(session, "recognition:manage");
+  const decision = input.decision.trim();
+  if (!ISO_DAY.test(input.decidedOn) || input.decidedOn > today) throw new RecognitionError("Give the date of the decision.", "invalid");
+  if (decision.length < 10) throw new RecognitionError("Record the decision and the reasons for it.", "invalid");
+
+  return withTenant(session.organisationId, async (tx) => {
+    const [application] = await tx.select().from(rplApplications).where(eq(rplApplications.id, input.applicationId));
+    if (!application) throw new RecognitionError("Application not found.", "not_found");
+    if (!application.appealLodgedOn) throw new RecognitionError("No appeal is lodged on this application.", "invalid");
+    if (application.appealDecidedOn) throw new RecognitionError("The appeal has already been decided.", "invalid");
+    if (input.decidedOn < application.appealLodgedOn) throw new RecognitionError("The decision cannot come before the appeal was lodged.", "invalid");
+    const assessors = await tx
+      .selectDistinct({ id: rplJudgements.assessorId })
+      .from(rplJudgements)
+      .where(eq(rplJudgements.applicationId, input.applicationId));
+    if (assessors.some((row) => row.id === session.userId)) {
+      throw new RecognitionError("You judged this candidate. Somebody else must decide the appeal.", "not_permitted");
+    }
+
+    await tx
+      .update(rplApplications)
+      .set({
+        appealUpheld: input.upheld,
+        appealDecision: decision,
+        appealDecidedOn: input.decidedOn,
+        appealDecidedById: session.userId,
+        updatedAt: new Date(),
+      })
+      .where(eq(rplApplications.id, input.applicationId));
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      action: "rpl.appeal_decided",
+      entityType: "rpl_application",
+      entityId: input.applicationId,
+      after: { upheld: input.upheld, decidedOn: input.decidedOn },
+    });
+  });
+}
+
+/**
+ * Every application still in progress or under appeal, with its modules, so
+ * the page can offer each one its next step: the diagnostic, the advisory
+ * session, a judgement per module, then any appeal.
+ */
+export async function rplApplicationsInProgress(session: AuthenticatedSession) {
+  assertSessionCan(session, "recognition:manage");
+  return withTenant(session.organisationId, async (tx) => {
+    const applications = await tx
+      .select({
+        id: rplApplications.id,
+        learnerFirstName: users.firstName,
+        learnerLastName: users.lastName,
+        qualificationId: rplApplications.qualificationId,
+        qualificationTitle: qualifications.title,
+        appliedOn: rplApplications.appliedOn,
+        status: rplApplications.status,
+        outcome: rplApplications.outcome,
+        diagnosticOn: rplApplications.diagnosticOn,
+        diagnosticApproved: rplApplications.diagnosticApproved,
+        diagnosticNote: rplApplications.diagnosticNote,
+        advisedOn: rplApplications.advisedOn,
+        adviceGiven: rplApplications.adviceGiven,
+        appealLodgedOn: rplApplications.appealLodgedOn,
+        appealGrounds: rplApplications.appealGrounds,
+        appealUpheld: rplApplications.appealUpheld,
+        appealDecision: rplApplications.appealDecision,
+        appealDecidedOn: rplApplications.appealDecidedOn,
+        closedAt: rplApplications.closedAt,
+      })
+      .from(rplApplications)
+      .innerJoin(users, eq(users.id, rplApplications.learnerId))
+      .innerJoin(qualifications, eq(qualifications.id, rplApplications.qualificationId))
+      .orderBy(desc(rplApplications.appliedOn));
+    // Closed ones only while an appeal on them is open.
+    const shown = applications.filter((row) => !row.closedAt || (row.appealLodgedOn && !row.appealDecidedOn));
+    if (shown.length === 0) return [];
+
+    const qualificationIds = [...new Set(shown.map((row) => row.qualificationId))];
+    const modules = await tx
+      .select({ id: curriculumModules.id, qualificationId: curriculumModules.qualificationId, code: curriculumModules.code, title: curriculumModules.title })
+      .from(curriculumModules)
+      .where(inArray(curriculumModules.qualificationId, qualificationIds))
+      .orderBy(curriculumModules.code);
+    const judgements = await tx
+      .select({
+        applicationId: rplJudgements.applicationId,
+        curriculumModuleId: rplJudgements.curriculumModuleId,
+        competent: rplJudgements.competent,
+        judgedOn: rplJudgements.judgedOn,
+        moderatedAt: rplJudgements.moderatedAt,
+      })
+      .from(rplJudgements)
+      .where(inArray(rplJudgements.applicationId, shown.map((row) => row.id)));
+
+    return shown.map((row) => ({
+      ...row,
+      modules: modules.filter((one) => one.qualificationId === row.qualificationId),
+      judgements: judgements.filter((one) => one.applicationId === row.id),
+    }));
+  });
+}
+
 /**
  * Records the advisory session.
  *
@@ -286,6 +488,20 @@ export async function recordAdvisory(
   }
 
   return withTenant(session.organisationId, async (tx) => {
+    // Approved as a candidate first (RPL Policy 6.7.1, D128).
+    const [application] = await tx
+      .select({ diagnosticApproved: rplApplications.diagnosticApproved, closedAt: rplApplications.closedAt })
+      .from(rplApplications)
+      .where(eq(rplApplications.id, input.applicationId));
+    if (!application) throw new RecognitionError("Application not found.", "not_found");
+    if (application.closedAt) throw new RecognitionError("That application is closed.", "closed");
+    if (application.diagnosticApproved !== true) {
+      throw new RecognitionError(
+        "The candidate has not been approved through a diagnostic assessment. Record the diagnostic first.",
+        "needs_diagnostic",
+      );
+    }
+
     const [updated] = await tx
       .update(rplApplications)
       .set({
