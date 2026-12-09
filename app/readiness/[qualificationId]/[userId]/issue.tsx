@@ -27,7 +27,7 @@ export function IssueStatement({
 }: {
   qualificationId: string;
   userId: string;
-  existing: { id: string; reference: string } | null;
+  existing: { id: string; reference: string; pending?: boolean } | null;
   /** One study unit; absent for the whole-qualification statement. */
   studyUnit?: { id: string; code: string };
 }) {
@@ -45,6 +45,11 @@ export function IssueStatement({
           {studyUnit ? t("issue.statementFor", { unit: studyUnit.code }) : t("issue.statement")}
         </a>{" "}
         <span className="font-mono text-xs text-[var(--muted)]">{existing.reference}</span>
+        {existing.pending ? (
+          <a href={`/statements/${existing.id}`} className="ml-2 text-xs font-medium text-amber-700 underline">
+            {t("issue.awaiting")} →
+          </a>
+        ) : null}
       </p>
     );
   }
@@ -52,9 +57,9 @@ export function IssueStatement({
   if (state.statementId) {
     return (
       <p className="mt-3 text-sm" style={{ color: "var(--success)" }}>
-        {t("issue.issued")}{" "}
+        {t("issue.issuedPending")}{" "}
         <a href={`/statements/${state.statementId}`} className="underline underline-offset-2">
-          {t("issue.open")}
+          {t("issue.checkAndSign")}
         </a>
       </p>
     );

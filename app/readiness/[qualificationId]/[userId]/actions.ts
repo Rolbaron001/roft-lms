@@ -9,6 +9,7 @@ import {
 import { PermissionDeniedError } from "@/lib/rbac";
 import {
   AwardError,
+  recordHandover,
   recordQualificationAward,
   removeQualificationAward,
 } from "@/lib/qualification-awards";
@@ -73,6 +74,25 @@ export async function removeAwardAction(
   revalidatePath(`/readiness/${qualificationId}/${userId}`);
   revalidatePath(`/people/${userId}`);
   return said({ notice: "Removed." });
+}
+
+export async function handoverAction(
+  _previous: AwardState,
+  formData: FormData,
+): Promise<AwardState> {
+  const session = await requireSession();
+  const qualificationId = String(formData.get("qualificationId") ?? "");
+  const userId = String(formData.get("userId") ?? "");
+
+  try {
+    await recordHandover(session, String(formData.get("awardId") ?? ""), String(formData.get("on") ?? ""));
+  } catch (error) {
+    return said({ error: awardProblem(error) });
+  }
+
+  revalidatePath(`/readiness/${qualificationId}/${userId}`);
+  revalidatePath(`/people/${userId}`);
+  return said({ notice: "Recorded." });
 }
 
 export type IssueState = {

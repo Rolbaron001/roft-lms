@@ -19,7 +19,7 @@ import { writtenDay } from "./date-format";
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
-async function cohortInReach(session: AuthenticatedSession, cohortId: string) {
+export async function cohortInReach(session: AuthenticatedSession, cohortId: string) {
   return withTenant(session.organisationId, async (tx) => {
     const [cohort] = await tx.select().from(cohorts).where(eq(cohorts.id, cohortId));
     if (!cohort) throw new CohortError("No such cohort.", "not_found");
@@ -204,6 +204,46 @@ export async function recordEisaEntries(
       after: { learners: changed.length, status: input.status, on },
     });
     return changed.length;
+  });
+}
+
+/**
+ * The candidate registration number the assessment quality partner gave the
+ * learner on accepting the entry (D124). Only for a learner entered for the
+ * EISA; an empty value clears it.
+ */
+export async function recordCandidateNumber(
+  session: AuthenticatedSession,
+  cohortId: string,
+  input: { userId: string; number: string },
+): Promise<void> {
+  assertSessionCan(session, "enrolment:manage");
+  const number = input.number.trim();
+  if (number.length > 60) throw new CohortError("The candidate number is too long.", "invalid");
+  await cohortInReach(session, cohortId);
+  await withTenant(session.organisationId, async (tx) => {
+    const [member] = await tx
+      .select({ registration: cohortMembers.eisaRegistration, current: cohortMembers.eisaCandidateNumber })
+      .from(cohortMembers)
+      .where(and(eq(cohortMembers.cohortId, cohortId), eq(cohortMembers.userId, input.userId)));
+    if (!member) throw new CohortError("That learner is not on this cohort.", "invalid");
+    if ((member.current ?? "") === number) return;
+    if (number && !member.registration) {
+      throw new CohortError("Enter the learner for the EISA before recording their candidate number.", "invalid");
+    }
+    await tx
+      .update(cohortMembers)
+      .set({ eisaCandidateNumber: number || null })
+      .where(and(eq(cohortMembers.cohortId, cohortId), eq(cohortMembers.userId, input.userId)));
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      action: "cohort.eisa_candidate_number",
+      entityType: "cohort",
+      entityId: cohortId,
+      before: { userId: input.userId, number: member.current },
+      after: { userId: input.userId, number: number || null },
+    });
   });
 }
 

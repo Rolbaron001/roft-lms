@@ -670,6 +670,16 @@ export async function CohortView({
                           <LifecycleForm cohortId={cohortId} intent="learner" submit={t("life.save")} working={t("life.saving")} className="flex flex-wrap items-center gap-3">
                             <input type="hidden" name="userId" value={learner.userId} />
                             <span className="min-w-40 flex-1">{learner.name}</span>
+                            {learner.eisaRegistration ? (
+                              <label className="flex items-center gap-1.5">
+                                {t("life.candidate")}
+                                <input
+                                  name="candidate"
+                                  defaultValue={learner.eisaCandidateNumber ?? ""}
+                                  className="w-32 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm"
+                                />
+                              </label>
+                            ) : null}
                             <label className="flex items-center gap-1.5">
                               {t("life.score")}
                               <input
@@ -699,6 +709,11 @@ export async function CohortView({
                         ) : (
                           <span className="flex flex-wrap items-center gap-3">
                             <span className="min-w-40 flex-1">{learner.name}</span>
+                            {learner.eisaCandidateNumber ? (
+                              <span className="text-xs text-[var(--muted)]">
+                                {t("life.candidate")} {learner.eisaCandidateNumber}
+                              </span>
+                            ) : null}
                             <FlagMark flag={learner.flags.mock} label={flagWords(t, learner.flags.mock)} />
                             <FlagMark flag={learner.flags.outcome} label={flagWords(t, learner.flags.outcome)} />
                           </span>
@@ -706,6 +721,11 @@ export async function CohortView({
                       </li>
                     ))}
                 </ul>
+                {canManage ? (
+                  <Link href={`/eisa/${cohortId}#partner-results`} className="mt-3 inline-block text-sm text-[var(--brand-primary)] hover:underline">
+                    {t("life.uploadResults")} →
+                  </Link>
+                ) : null}
               </Card>
             ) : null}
           </>

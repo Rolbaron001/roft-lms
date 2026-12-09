@@ -64,6 +64,8 @@ export type LifecycleLearner = {
   failed: number;
   eisaRegistration: string | null;
   eisaRegistrationOn: string | null;
+  /** The assessment partner's candidate number for this learner (D124). */
+  eisaCandidateNumber: string | null;
   mockScore: number | null;
   mockOn: string | null;
   mockNote: string | null;
@@ -193,6 +195,7 @@ async function gather(session: AuthenticatedSession, tx: TenantDatabase, cohortI
       leftAt: cohortMembers.leftAt,
       eisaRegistration: cohortMembers.eisaRegistration,
       eisaRegistrationOn: cohortMembers.eisaRegistrationOn,
+      eisaCandidateNumber: cohortMembers.eisaCandidateNumber,
       mockScore: cohortMembers.mockScore,
       mockOn: cohortMembers.mockOn,
       mockNote: cohortMembers.mockNote,
@@ -310,6 +313,7 @@ function assemble(
       failed: standing.failed,
       eisaRegistration: member.eisaRegistration,
       eisaRegistrationOn: member.eisaRegistrationOn,
+      eisaCandidateNumber: member.eisaCandidateNumber,
       mockScore: member.mockScore,
       mockOn: member.mockOn,
       mockNote: member.mockNote,

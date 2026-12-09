@@ -119,7 +119,7 @@ export default async function LearnerReadinessPage({
                 userId={userId}
                 existing={
                   current
-                    ? { id: current.id, reference: current.verificationReference }
+                    ? { id: current.id, reference: current.verificationReference, pending: current.pendingRelease }
                     : null
                 }
               />
@@ -157,7 +157,7 @@ export default async function LearnerReadinessPage({
                         userId={userId}
                         studyUnit={{ id: unit.id, code: unit.code }}
                         existing={
-                          held ? { id: held.id, reference: held.verificationReference } : null
+                          held ? { id: held.id, reference: held.verificationReference, pending: held.pendingRelease } : null
                         }
                       />
                     ) : held ? (

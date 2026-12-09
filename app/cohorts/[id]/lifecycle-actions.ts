@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { CohortError } from "@/lib/cohorts";
 import {
   activateCohort,
+  recordCandidateNumber,
   recordEisaEntries,
   recordMock,
   recordOutcome,
@@ -49,6 +50,9 @@ export async function lifecycleAction(_previous: LifecycleState, formData: FormD
       }
       case "learner": {
         const userId = value("userId");
+        if (formData.has("candidate")) {
+          await recordCandidateNumber(session, cohortId, { userId, number: value("candidate") });
+        }
         const result = await recordMock(session, cohortId, { userId, score: numberOrNull("score"), note: value("note") || undefined });
         const outcome = value("outcome");
         await recordOutcome(session, cohortId, {

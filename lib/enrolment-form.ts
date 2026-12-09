@@ -17,6 +17,7 @@ import {
   type CodedField,
 } from "./learner-codes";
 import { validateSouthAfricanId } from "./south-african-id";
+import { statssaAreaProblem } from "./statssa-areas";
 import { recordAudit } from "./audit";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
 
@@ -218,6 +219,11 @@ export function outstandingFor(profile: {
     "STATSSA area code",
     "From the STATSSA area code list the QCTO publishes.",
   );
+  // On the list, and in the province given (LEISA column AG; D127).
+  const areaProblem = statssaAreaProblem(profile.statssaAreaCode, profile.provinceCode);
+  if (areaProblem) {
+    missing.push({ field: "STATSSA area code", why: `${profile.statssaAreaCode} ${areaProblem}` });
+  }
 
   /**
    * The specification's own condition on column M: a rating is required

@@ -180,7 +180,7 @@ describe("a rating is required once a difficulty is recorded", () => {
       homeAddressPostalCode: "2196",
       cellPhoneNumber: "0820000000",
       provinceCode: "7",
-      statssaAreaCode: "798",
+      statssaAreaCode: "2011-798026001",
       confirmedAt: new Date(),
     };
 

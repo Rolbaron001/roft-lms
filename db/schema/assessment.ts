@@ -1031,6 +1031,27 @@ export const statementsOfResults = pgTable(
 
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     revokedReason: text("revoked_reason"),
+
+    /**
+     * Not yet released (D108, meeting of 8 December 2026). Every statement
+     * issued from 9 December starts here: a person checks the learner's name
+     * and ID number against the records and signs it before the learner sees
+     * it or anyone can verify it. False for every statement issued before,
+     * which were released on issue.
+     */
+    pendingRelease: boolean("pending_release").notNull().default(false),
+    releasedAt: timestamp("released_at", { withTimezone: true }),
+    releasedById: uuid("released_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    /**
+     * Who signed it and how, copied at release so the statement keeps the
+     * signature it was released with after the person replaces theirs.
+     */
+    signedName: text("signed_name"),
+    signedDesignation: text("signed_designation"),
+    signatureStorageKey: text("signature_storage_key"),
+    signatureMimeType: text("signature_mime_type"),
   },
   (t) => [
     uniqueIndex("statements_of_results_reference_idx").on(
@@ -1078,6 +1099,18 @@ export const qualificationAwards = pgTable(
     awardedOn: date("awarded_on", { mode: "string" }).notNull(),
     awardedBy: text("awarded_by").notNull().default("QCTO"),
     note: text("note"),
+
+    /**
+     * When the certificate reached the learner, and who gave it to them
+     * (D126, 9 December 2026). For a skills programme the provider collects
+     * the certificates from the QCTO and distributes them (Certification
+     * Policy 7.5). Nothing may hold this back for fees owed (7.6), so no
+     * payment record is consulted.
+     */
+    handedOverOn: date("handed_over_on", { mode: "string" }),
+    handedOverById: uuid("handed_over_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
 
     recordedById: uuid("recorded_by_id").references(() => users.id, {
       onDelete: "set null",

@@ -354,7 +354,8 @@ export async function statementsIn(
       .from(statementsOfResults)
       .innerJoin(qualifications, eq(qualifications.id, statementsOfResults.qualificationId))
       .leftJoin(studyUnits, eq(studyUnits.id, statementsOfResults.studyUnitId))
-      .where(isNull(statementsOfResults.revokedAt));
+      // Released only (D108): an unchecked statement is not yet a result.
+      .where(and(isNull(statementsOfResults.revokedAt), eq(statementsOfResults.pendingRelease, false)));
     for (const row of sors) {
       push(
         `statement:${row.id}:completed`,

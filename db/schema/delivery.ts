@@ -702,6 +702,12 @@ export const cohortMembers = pgTable(
     /** Entered for the EISA: "submitted" to the quality partner, then "confirmed" by it. */
     eisaRegistration: text("eisa_registration"),
     eisaRegistrationOn: date("eisa_registration_on"),
+    /**
+     * The candidate registration number the assessment quality partner gives
+     * the learner on accepting the entry (QCTO EISA brochure; D124, 9
+     * December 2026). The learner quotes it at the assessment centre.
+     */
+    eisaCandidateNumber: text("eisa_candidate_number"),
     /** The mock EISA, as a percentage, with the facilitator's note on remediation. */
     mockScore: integer("mock_score"),
     mockOn: date("mock_on"),

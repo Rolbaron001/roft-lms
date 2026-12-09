@@ -477,6 +477,20 @@ export const users = pgTable(
      */
     guidance: boolean("guidance").notNull().default(true),
 
+    /**
+     * The person's own signature, for documents they sign on the platform
+     * (D109, 9 December 2026). Heidi asked for one made only for the LMS, so
+     * it can be told apart from her ordinary signature. Used only when this
+     * person signs; each use is recorded in the audit trail. Replacing it
+     * stores a new image and leaves the old one, which documents already
+     * signed still show.
+     */
+    signatureStorageKey: text("signature_storage_key"),
+    signatureMimeType: text("signature_mime_type"),
+    /** Printed under the signature: "Academic Manager", "Principal". */
+    signatureDesignation: text("signature_designation"),
+    signatureUploadedAt: timestamp("signature_uploaded_at", { withTimezone: true }),
+
     anonymisedAt: timestamp("anonymised_at", { withTimezone: true }),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })

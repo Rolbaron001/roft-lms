@@ -661,6 +661,8 @@ async function leisaRows(
           inArray(statementsOfResults.userId, ids),
           isNull(statementsOfResults.studyUnitId),
           isNull(statementsOfResults.revokedAt),
+          // Issued means released: checked and signed (D108).
+          eq(statementsOfResults.pendingRelease, false),
         ),
       )
       .orderBy(desc(statementsOfResults.issuedAt));

@@ -2,7 +2,7 @@
 import { DateField } from "@/components/date-field";
 
 import { useActionState, useState } from "react";
-import { recordAwardAction, removeAwardAction, type AwardState } from "./actions";
+import { handoverAction, recordAwardAction, removeAwardAction, type AwardState } from "./actions";
 import { useDay, useT } from "@/components/i18n";
 
 const inputClass =
@@ -14,7 +14,50 @@ type Award = {
   awardedOn: string;
   awardedBy: string;
   note: string | null;
+  handedOverOn: string | null;
+  handedOverBy: string | null;
+  handedOverByLast: string | null;
 };
+
+/** When the certificate reached the learner, or the form to say so (D126). */
+function Handover({ award, qualificationId, userId, canManage }: { award: Award; qualificationId: string; userId: string; canManage: boolean }) {
+  const t = useT();
+  const { day } = useDay();
+  const [state, action, pending] = useActionState<AwardState, FormData>(handoverAction, {});
+
+  if (award.handedOverOn) {
+    const by = [award.handedOverBy, award.handedOverByLast].filter(Boolean).join(" ");
+    return (
+      <p>
+        {by
+          ? t("award.handedOverBy", { date: day(award.handedOverOn), by })
+          : t("award.handedOver", { date: day(award.handedOverOn) })}
+      </p>
+    );
+  }
+  if (!canManage) return <p className="text-[var(--muted)]">{t("award.notHandedOver")}</p>;
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-2">
+      <input type="hidden" name="awardId" value={award.id} />
+      <input type="hidden" name="qualificationId" value={qualificationId} />
+      <input type="hidden" name="userId" value={userId} />
+      <label className="block space-y-1.5">
+        <span className="block text-sm font-medium">{t("award.handoverDate")}</span>
+        <DateField name="on" required className={inputClass} />
+      </label>
+      <button
+        type="submit"
+        disabled={pending}
+        className="rounded-md border border-[var(--border)] px-3 py-2 text-sm font-medium disabled:opacity-60"
+      >
+        {pending ? t("assessing.recording") : t("award.recordHandover")}
+      </button>
+      <div className="w-full">
+        <Problem state={state} />
+      </div>
+    </form>
+  );
+}
 
 function Problem({ state }: { state: AwardState }) {
   return state.error ? (
@@ -53,6 +96,7 @@ function Held({
         })}
       </p>
       {award.note ? <p className="text-[var(--muted)]">{award.note}</p> : null}
+      <Handover award={award} qualificationId={qualificationId} userId={userId} canManage={canManage} />
       {canManage && !removing ? (
         <button
           type="button"

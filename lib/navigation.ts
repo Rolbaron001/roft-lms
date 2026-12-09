@@ -233,6 +233,13 @@ export const NAV: NavSection[] = [
         permission: "enrolment:read_all",
         feature: "qualifications",
       },
+      {
+        // Checked and signed before the learner receives it (D108).
+        href: "/statements",
+        label: "Statements to release",
+        permission: "certificate:issue",
+        feature: "qualifications",
+      },
     ],
   },
 

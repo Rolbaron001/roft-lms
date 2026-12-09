@@ -17,6 +17,7 @@ import {
 } from "@/lib/learner-codes";
 import { FLC_CODES, FLC_LABELS } from "@/lib/leisa-readiness";
 import { saveEnrolmentFormAction, type FormState } from "./actions";
+import { StatssaAreaField } from "./statssa-area-field";
 
 /** The QCTO's eight FLC codes, in its own words (LEISA column AO, job sheet D114). */
 const FLC_OPTIONS: CodeOption[] = FLC_CODES.map((code) => ({ code, label: FLC_LABELS[code] }));
@@ -184,6 +185,8 @@ export function EnrolmentForm({
   // they do not have is the sort of question that makes a form feel careless.
   const [disability, setDisability] = useState(person.disabilityCode ?? "");
   const needsRating = ratingRequiredFor(disability);
+  // The STATSSA area list is offered within the province chosen (D127).
+  const [province, setProvince] = useState(profile.provinceCode ?? "");
 
   return (
     <form action={save} className="space-y-8">
@@ -343,13 +346,9 @@ export function EnrolmentForm({
             value={profile.provinceCode}
             options={PROVINCE_CODES}
             hint={t("enrolForm.provinceHint")}
+            onChange={setProvince}
           />
-          <Field
-            label={t("enrolForm.statssa")}
-            name="statssaAreaCode"
-            value={profile.statssaAreaCode}
-            hint={t("enrolForm.statssaHint")}
-          />
+          <StatssaAreaField value={profile.statssaAreaCode} province={province} inputClass={inputClass} />
         </div>
       </section>
 

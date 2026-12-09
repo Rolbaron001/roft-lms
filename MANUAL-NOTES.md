@@ -1697,6 +1697,73 @@ Three rules from the Assessment Policy are held on every supervised sitting
   nothing recorded, the sitting page shows it in red and the monitoring visit
   lists it as a gap. A record made late is marked as late.
 
+## 6ai9. Signatures and releasing a Statement of Results (9 December 2026)
+
+**Your signature.** Each member of staff who signs documents keeps their own
+signature on the platform: under your name in the menu, **Your signature**.
+Upload a PNG or JPEG (up to 1 MB; dark ink on a white or clear background)
+and give your designation as it should be printed ("Academic Manager"). Use a
+signature made for the platform rather than your everyday one. Only you can
+set it; it is used only on documents you sign; each use is recorded.
+
+**Releasing a statement.** A Statement of Results is not released when it is
+issued. It waits, unseen by the learner and not verifiable, until somebody
+who may issue statements:
+
+1. opens it from **Statements to release** (or from the learner's readiness
+   page, where it is marked "Awaiting check and signature");
+2. checks the learner's name and ID number against the records and the
+   identity document, then ticks to say so;
+3. presses **Sign and release**.
+
+The platform compares the name and ID number on the statement with the
+learner's record and refuses if they differ. Correct the record, withdraw the
+statement and issue it again. Your signature, name and designation are
+printed in the statement's confirmation block. A provider using its own
+statement template can place `{{ signatory.name }}` and
+`{{ signatory.designation }}`; the signature image is printed below it.
+
+What a provider must have in place:
+
+- **at least one person with a signature on the platform** who may issue
+  statements;
+- **an ID number on every learner's record**.
+
+Without either, no statement can be released.
+
+## 6ai10. The candidate number (9 December 2026)
+
+When the assessment quality partner accepts a learner's EISA entry it gives
+them a candidate registration number. Record it on the cohort's EISA page,
+in the learner's row (**Candidate no.**), once the learner is entered. The
+learner sees it on their calendar beside the EISA date.
+
+## 6ai13. EISA results from the partner's spreadsheet (9 December 2026)
+
+Upload the assessment partner's results on the cohort's external assessment
+page. The spreadsheet must be XLSX or CSV (save an older .xls as XLSX first).
+It needs a heading row with a result column (headed Result, Outcome or
+similar) and a column that identifies the learner: identity number,
+candidate number or name. A date column is used when present. Results are
+read as Competent (or C, Pass) and Not Yet Competent (or NYC, Fail); anything
+else is shown and left out.
+
+## 6ai11. Handing over the QCTO certificate (9 December 2026)
+
+When a qualification certificate reaches the learner, open the learner's
+EISA readiness page and choose **Record the handover** under the
+certificate, with the date. For a skills programme the provider collects the
+certificates from the QCTO and distributes them (Certification Policy 7.5).
+A certificate may not be withheld for fees owed (7.6); the platform never
+links the two.
+
+## 6ai12. The STATSSA area code (9 December 2026)
+
+The enrolment form offers STATSSA's own list. The learner chooses the
+province, types the place where they live and picks it from the list; the code
+fills in. The list ships with the platform. When STATSSA publishes a new one,
+rebuild it with `scripts/build-statssa-areas.py` and the new spreadsheet.
+
 ## 6ai6. The Library and its shelves (8 December 2026)
 
 **Library** (in the Learning menu) holds every document in one place, on

@@ -261,6 +261,17 @@ afterAll(async () => {
 });
 
 /**
+ * Marks a statement released, as checking and signing it would (D108). The
+ * release itself is tested in statement-release.test.ts; these tests are
+ * about what a released statement says.
+ */
+async function released(statementId: string) {
+  await withPlatformScope("releasing a statement for the test", (tx) =>
+    tx.update(statementsOfResults).set({ pendingRelease: false }).where(eq(statementsOfResults.id, statementId)),
+  );
+}
+
+/**
  * Runs a learner through a real assessment and records a decision carrying
  * per-criterion outcomes. The course is deliberately not bound to the
  * curriculum module: this is about the readiness arithmetic, and binding it
@@ -1044,6 +1055,10 @@ describe("the Statement of Results", () => {
     );
     if (!issued.ok) throw new Error("expected the statement to issue");
 
+    // Not verifiable until it is checked and signed (D108).
+    expect(await verifyStatement(issued.reference)).toMatchObject({ found: false });
+    await released(issued.statementId);
+
     const checked = await verifyStatement(issued.reference);
     expect(checked).toMatchObject({ found: true, valid: true });
     expect(checked.learnerName).toContain("learner");
@@ -1096,6 +1111,7 @@ describe("the Statement of Results", () => {
       learner.userId,
     );
     if (!issued.ok) throw new Error("expected the statement to issue");
+    await released(issued.statementId);
 
     expect(await verifyStatement(issued.reference)).toMatchObject({
       valid: true,
@@ -1150,6 +1166,7 @@ describe("the Statement of Results", () => {
       learner.userId,
     );
     if (!issued.ok) throw new Error("expected the statement to issue");
+    await released(issued.statementId);
 
     const threeYearsAgo = new Date();
     threeYearsAgo.setFullYear(threeYearsAgo.getFullYear() - 3);

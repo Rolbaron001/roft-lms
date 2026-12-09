@@ -82,6 +82,11 @@ function Months({ entries, t, day, today, severalCohorts }: { entries: CalendarE
                   <td className="py-2 pr-3 align-top">
                     <span className={entry.type === "session" ? "" : "font-semibold"}>{label(t, entry)}</span>
                     {entry.where ? <span className="block text-xs text-[var(--muted)]">{entry.where}</span> : null}
+                    {entry.candidateNumber ? (
+                      <span className="block text-xs text-[var(--muted)]">
+                        {t("myCalendar.candidate", { number: entry.candidateNumber })}
+                      </span>
+                    ) : null}
                     {severalCohorts ? <span className="block text-xs text-[var(--muted)]">{entry.cohortName}</span> : null}
                   </td>
                   <td className="py-2 text-right align-top print:hidden">

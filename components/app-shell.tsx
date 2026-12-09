@@ -114,6 +114,12 @@ export async function AppShell({
       <Link href="/account/password" className="block underline-offset-2 hover:underline">
         {t("shell.account")}
       </Link>
+      {/* The signature placed on documents this person signs (D109). */}
+      {session.roles.some((role) => role !== "learner") ? (
+        <Link href="/account/signature" className="block underline-offset-2 hover:underline">
+          {t("shell.signature")}
+        </Link>
+      ) : null}
       {extension.available ? (
         <div className="sm:hidden">
           <AiSwitch on={extension.on} />

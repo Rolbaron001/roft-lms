@@ -47,7 +47,8 @@ import {
 import { autoPlan, cohortPlan, setStepDates } from "@/lib/cohort-plan";
 import { cohortJourney } from "@/lib/cohort-journey";
 import { cohortLifecycle } from "@/lib/cohort-lifecycle";
-import { activateCohort, recordEisaEntries, recordMock, recordOutcome, setExpectedLearners } from "@/lib/cohort-lifecycle-records";
+import { commitEisaResults, proposeEisaResults } from "@/lib/eisa-results-import";
+import { activateCohort, recordCandidateNumber, recordEisaEntries, recordMock, recordOutcome, setExpectedLearners } from "@/lib/cohort-lifecycle-records";
 import { recordCohortPayment } from "@/lib/enrolment-documents";
 import { monitoringVisit } from "@/lib/monitoring-visit";
 import { learnerCalendar } from "@/lib/learner-calendar";
@@ -794,13 +795,31 @@ describe("a study unit released through its cohort (Heidi, 5 October 2026)", () 
     expect(life.alert).not.toBeNull();
 
     // Entered and confirmed: preparing for the EISA; a mock below the mark needs remediation.
+    // The candidate number needs an entry first (D124).
+    await expect(recordCandidateNumber(admin, cohort.id, { userId: other.userId, number: "AQP-0001" })).rejects.toThrow(/Enter the learner/);
     expect(await recordEisaEntries(admin, cohort.id, { userIds: [other.userId], status: "confirmed" })).toBe(1);
+    await recordCandidateNumber(admin, cohort.id, { userId: other.userId, number: " AQP-0001 " });
+    expect((await cohortLifecycle(admin, cohort.id)).learners[0].eisaCandidateNumber).toBe("AQP-0001");
     expect((await cohortLifecycle(admin, cohort.id)).stage).toBe("eisa_prep");
     expect(await recordMock(admin, cohort.id, { userId: other.userId, score: 40, note: "Revise SU2" })).toBe("needs_remediation");
     life = await cohortLifecycle(admin, cohort.id);
     expect(life.learners[0].flags.mock).toBe("needs_remediation");
     expect(life.stage).toBe("awaiting_eisa");
     await expect(recordMock(admin, cohort.id, { userId: other.userId, score: 140 })).rejects.toThrow(/percentage/);
+
+    // The outcome from the partner's spreadsheet (D113): matched by candidate
+    // number, a stranger left unmatched, nothing recorded until confirmed.
+    const sheet = new TextEncoder().encode(
+      "Results for the sitting\nCandidate No,Surname,Result,Date\nAQP-0001,Whoever,C,2026-12-01\nAQP-9999,Stranger,NYC,2026-12-01\n",
+    );
+    const proposal = await proposeEisaResults(admin, cohort.id, "results.csv", sheet);
+    expect(proposal.lines.map((line) => [line.line, line.userId, line.outcome, line.on])).toEqual([
+      [3, other.userId, "competent", "2026-12-01"],
+      [4, null, null, "2026-12-01"],
+    ]);
+    expect((await cohortLifecycle(admin, cohort.id)).learners[0].finalOutcome).toBeNull();
+    await expect(proposeEisaResults(learner, cohort.id, "results.csv", sheet)).rejects.toThrow();
+    expect(await commitEisaResults(admin, cohort.id, [{ userId: other.userId, outcome: "competent", on: "2026-12-01" }])).toBe(1);
 
     // The outcome recorded: completed, and the EISA step done.
     await recordOutcome(admin, cohort.id, { userId: other.userId, outcome: "competent" });

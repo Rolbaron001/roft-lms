@@ -414,7 +414,10 @@ export default async function PersonPage({
                     number: award.certificateNumber,
                     by: award.awardedBy,
                     date: day(award.awardedOn),
-                  })}
+                  })}{" "}
+                  {award.handedOverOn
+                    ? t("award.handedOver", { date: day(award.handedOverOn) })
+                    : t("award.notHandedOver")}
                 </span>
               </li>
             ))}

@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNull, max, notInArray } from "drizzle-orm";
 import { withTenant, type TenantDatabase } from "@/db/client";
-import { courses, discussionPosts, discussionThreads, enrolments, userRoles, users } from "@/db/schema";
+import { courses, discussionPosts, discussionThreads, enrolments, qualifications, studyUnits, userRoles, users } from "@/db/schema";
 import { recordAudit } from "./audit";
 import { raise } from "./notifications";
 import type { AuthenticatedSession } from "./session";
@@ -90,6 +90,15 @@ export type BoardSummary = {
   title: string;
   threads: number;
   lastPostAt: Date | null;
+  /**
+   * The programme the board's study unit belongs to, so the page can group
+   * boards under it (D110, meeting of 8 December 2026). Null for a course
+   * that is not a study unit of a programme.
+   */
+  programmeId: string | null;
+  programme: string | null;
+  /** The study unit's place in its programme, for ordering within it. */
+  unitOrder: number | null;
 };
 
 /** Every board this person may read, the liveliest first. */
@@ -113,7 +122,18 @@ export async function myBoards(session: AuthenticatedSession): Promise<BoardSumm
     ids = [...new Set([...ids, ...own.map((row) => row.courseId).filter((id): id is string => Boolean(id))])];
     if (ids.length === 0) return [];
 
-    const titles = await tx.select({ id: courses.id, title: courses.title }).from(courses).where(inArray(courses.id, ids));
+    const titles = await tx
+      .select({
+        id: courses.id,
+        title: courses.title,
+        programmeId: qualifications.id,
+        programme: qualifications.title,
+        unitOrder: studyUnits.sortOrder,
+      })
+      .from(courses)
+      .leftJoin(studyUnits, eq(studyUnits.id, courses.studyUnitId))
+      .leftJoin(qualifications, eq(qualifications.id, studyUnits.qualificationId))
+      .where(inArray(courses.id, ids));
     const activity = await tx
       .select({ courseId: discussionThreads.courseId, threads: count(), last: max(discussionThreads.lastPostAt) })
       .from(discussionThreads)
@@ -127,6 +147,9 @@ export async function myBoards(session: AuthenticatedSession): Promise<BoardSumm
         title: row.title,
         threads: byCourse.get(row.id)?.threads ?? 0,
         lastPostAt: byCourse.get(row.id)?.last ?? null,
+        programmeId: row.programmeId,
+        programme: row.programme,
+        unitOrder: row.unitOrder,
       }))
       .sort(
         (a, b) =>

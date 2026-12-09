@@ -80,6 +80,10 @@ const SOURCES: { table: string; column: string; archived?: boolean }[] = [
   { table: "feedback_attachments", column: "storage_key" },
   // The shared regulator library (job sheet D119, 8 December 2026).
   { table: "regulator_documents", column: "storage_key" },
+  // Staff signatures, and the copy a released statement keeps (D108, D109,
+  // 9 December 2026).
+  { table: "users", column: "signature_storage_key" },
+  { table: "statements_of_results", column: "signature_storage_key" },
 ];
 
 async function main() {

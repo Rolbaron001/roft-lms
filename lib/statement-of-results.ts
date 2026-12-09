@@ -24,6 +24,7 @@ import {
 import { recordAudit } from "./audit";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
 import { holdBlocking, holdMessage } from "./quality";
+import { getObject } from "./storage";
 
 /**
  * The Statement of Results.
@@ -67,7 +68,9 @@ export class StatementError extends Error {
       | "already_issued"
       | "not_permitted"
       // A study unit that belongs elsewhere, or delivers nothing.
-      | "invalid_state",
+      | "invalid_state"
+      // Releasing needs the releaser's own signature on the platform (D108).
+      | "no_signature",
   ) {
     super(message);
     this.name = "StatementError";
@@ -483,6 +486,8 @@ async function issueWith(
           modules,
         },
         issuedById: issuer.userId,
+        // Checked and signed by a person before anybody else sees it (D108).
+        pendingRelease: true,
       })
       .returning({ id: statementsOfResults.id });
 
@@ -526,7 +531,12 @@ export async function getStatementOfResults(
     // The learner it belongs to, or anybody entitled to see other people's
     // records. A statement is the learner's document above all.
     const mine = statement.userId === session.userId;
-    if (!mine && !session.permissions.includes("enrolment:read_all")) {
+    const staff = session.permissions.includes("enrolment:read_all");
+    if (!mine && !staff) {
+      throw new StatementError("Statement not found.", "not_found");
+    }
+    // Until it is checked and signed it is not the learner's yet (D108).
+    if (statement.pendingRelease && !staff) {
       throw new StatementError("Statement not found.", "not_found");
     }
 
@@ -552,11 +562,165 @@ export async function listStatementsFor(
         qualificationId: statementsOfResults.qualificationId,
         /** Null for the whole-qualification statement. */
         studyUnitId: statementsOfResults.studyUnitId,
+        pendingRelease: statementsOfResults.pendingRelease,
       })
       .from(statementsOfResults)
-      .where(eq(statementsOfResults.userId, userId))
+      .where(
+        and(
+          eq(statementsOfResults.userId, userId),
+          // A learner sees only what has been released (D108).
+          session.permissions.includes("enrolment:read_all") ? undefined : eq(statementsOfResults.pendingRelease, false),
+        ),
+      )
       .orderBy(desc(statementsOfResults.issuedAt)),
   );
+}
+
+/**
+ * Releasing a statement: the quality check and the signature (D108, meeting
+ * of 8 December 2026).
+ *
+ * A person confirms that the learner's name and ID number match the records,
+ * and signs. The platform makes the same comparison itself and refuses on a
+ * difference, because a statement carrying the wrong ID number is refused at
+ * the assessment centre door. The releaser's own signature (D109) is copied
+ * onto the statement; without one there is no release.
+ */
+export async function releaseStatementOfResults(
+  session: AuthenticatedSession,
+  statementId: string,
+  checked: boolean,
+) {
+  assertSessionCan(session, "certificate:issue");
+  if (!checked) {
+    throw new StatementError(
+      "Confirm that you checked the learner's name and ID number against the records.",
+      "invalid_state",
+    );
+  }
+
+  return withTenant(session.organisationId, async (tx) => {
+    const [statement] = await tx
+      .select({
+        id: statementsOfResults.id,
+        userId: statementsOfResults.userId,
+        statement: statementsOfResults.statement,
+        pendingRelease: statementsOfResults.pendingRelease,
+        revokedAt: statementsOfResults.revokedAt,
+      })
+      .from(statementsOfResults)
+      .where(eq(statementsOfResults.id, statementId));
+    if (!statement) throw new StatementError("Statement not found.", "not_found");
+    if (statement.revokedAt) throw new StatementError("That statement is withdrawn.", "invalid_state");
+    if (!statement.pendingRelease) throw new StatementError("That statement is already released.", "invalid_state");
+
+    const [learner] = await tx
+      .select({ firstName: users.firstName, lastName: users.lastName, nationalId: users.nationalId })
+      .from(users)
+      .where(eq(users.id, statement.userId));
+    const differences = releaseDifferences(statement.statement.learner, learner ?? null);
+    if (differences.length > 0) {
+      throw new StatementError(
+        `The statement does not match the learner's record: ${differences.join("; ")}. Correct the record if it is wrong, then withdraw this statement and issue it again.`,
+        "invalid_state",
+      );
+    }
+
+    const [signer] = await tx
+      .select({
+        firstName: users.firstName,
+        lastName: users.lastName,
+        storageKey: users.signatureStorageKey,
+        mimeType: users.signatureMimeType,
+        designation: users.signatureDesignation,
+      })
+      .from(users)
+      .where(eq(users.id, session.userId));
+    if (!signer?.storageKey) {
+      throw new StatementError(
+        "You have no signature on the platform yet. Add it under Account, Signature, then release the statement.",
+        "no_signature",
+      );
+    }
+
+    const signedName = `${signer.firstName} ${signer.lastName}`.trim();
+    await tx
+      .update(statementsOfResults)
+      .set({
+        pendingRelease: false,
+        releasedAt: new Date(),
+        releasedById: session.userId,
+        signedName,
+        signedDesignation: signer.designation,
+        signatureStorageKey: signer.storageKey,
+        signatureMimeType: signer.mimeType,
+      })
+      .where(eq(statementsOfResults.id, statementId));
+
+    // The use of the signature is recorded here, where it happens (D109).
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      actorRole: session.roles[0],
+      action: "statement_of_results.released",
+      entityType: "statement_of_results",
+      entityId: statementId,
+      after: { signedName, designation: signer.designation, signature: signer.storageKey, checkedNameAndId: true },
+    });
+  });
+}
+
+/**
+ * Where the statement and the learner's record disagree on the name or the ID
+ * number. Pure, for the test; spaces and case are not differences.
+ */
+export function releaseDifferences(
+  onStatement: { firstName: string; lastName: string; nationalId: string | null },
+  onRecord: { firstName: string; lastName: string; nationalId: string | null } | null,
+): string[] {
+  if (!onRecord) return ["the learner's record is missing"];
+  const same = (a: string | null, b: string | null) =>
+    (a ?? "").replace(/\s+/g, " ").trim().toLowerCase() === (b ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  const out: string[] = [];
+  const statementName = `${onStatement.firstName} ${onStatement.lastName}`;
+  const recordName = `${onRecord.firstName} ${onRecord.lastName}`;
+  if (!same(statementName, recordName)) out.push(`name "${statementName.trim()}" on the statement, "${recordName.trim()}" on the record`);
+  if (!onRecord.nationalId?.trim()) out.push("the record has no ID number");
+  else if (!same(onStatement.nationalId, onRecord.nationalId)) {
+    out.push(`ID number ${onStatement.nationalId ?? "(none)"} on the statement, ${onRecord.nationalId} on the record`);
+  }
+  return out;
+}
+
+/** Statements waiting to be checked and signed, oldest first. */
+export async function statementsAwaitingRelease(session: AuthenticatedSession) {
+  assertSessionCan(session, "certificate:issue");
+  return withTenant(session.organisationId, (tx) =>
+    tx
+      .select({
+        id: statementsOfResults.id,
+        userId: statementsOfResults.userId,
+        qualificationId: statementsOfResults.qualificationId,
+        statement: statementsOfResults.statement,
+        issuedAt: statementsOfResults.issuedAt,
+        verificationReference: statementsOfResults.verificationReference,
+      })
+      .from(statementsOfResults)
+      .where(and(eq(statementsOfResults.pendingRelease, true), isNull(statementsOfResults.revokedAt)))
+      .orderBy(asc(statementsOfResults.issuedAt)),
+  );
+}
+
+/** The signature a released statement carries, for whoever may read it. */
+export async function statementSignature(session: AuthenticatedSession, statementId: string) {
+  const record = await getStatementOfResults(session, statementId);
+  if (!record.signatureStorageKey) throw new StatementError("Not signed.", "not_found");
+  return {
+    bytes: await getObject(record.signatureStorageKey),
+    mimeType: record.signatureMimeType ?? "image/png",
+    filename: "signature",
+    safeToEmbed: true,
+  };
 }
 
 /**
@@ -678,7 +842,8 @@ export async function verifyStatement(
           revokedReason: statementsOfResults.revokedReason,
         })
         .from(statementsOfResults)
-        .where(eq(statementsOfResults.verificationBody, body)),
+        // Not yet released is not yet a document anybody can hold (D108).
+        .where(and(eq(statementsOfResults.verificationBody, body), eq(statementsOfResults.pendingRelease, false))),
   );
 
   const found = rows[0];
@@ -734,6 +899,8 @@ export function templateValuesFor(record: {
   statement: StatementSnapshot;
   issuedAt: Date;
   verificationReference: string;
+  signedName?: string | null;
+  signedDesignation?: string | null;
 }): Record<string, string> {
   const { learner, qualification, provider, studyUnit, modules } =
     record.statement;
@@ -795,5 +962,8 @@ export function templateValuesFor(record: {
 
     "document.issuedOn": date(record.issuedAt),
     "document.reference": record.verificationReference,
+    // Who checked and signed it (D108); empty until it is released.
+    "signatory.name": record.signedName ?? "",
+    "signatory.designation": record.signedDesignation ?? "",
   };
 }

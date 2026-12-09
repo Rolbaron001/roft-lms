@@ -435,6 +435,7 @@ async function readState(
         inArray(statementsOfResults.userId, memberIds),
         eq(statementsOfResults.qualificationId, qualification.id),
         isNull(statementsOfResults.revokedAt),
+        eq(statementsOfResults.pendingRelease, false),
       ),
     );
   const hasStatement = new Set(statements.map((row) => row.userId));
@@ -578,6 +579,7 @@ async function planLearners(
           eq(statementsOfResults.userId, person.id),
           eq(statementsOfResults.qualificationId, qualificationId),
           isNull(statementsOfResults.revokedAt),
+          eq(statementsOfResults.pendingRelease, false),
         ),
       )
       .orderBy(asc(statementsOfResults.issuedAt));

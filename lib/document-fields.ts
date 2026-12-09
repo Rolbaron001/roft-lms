@@ -151,6 +151,10 @@ export const DOCUMENT_FIELDS: Record<DocumentKind, DocumentField[]> = {
     },
     ...PROVIDER_FIELDS,
     ...DOCUMENT_META_FIELDS,
+    // Who checked and signed it on release (D108). The signature image itself
+    // is printed below the document.
+    { key: "signatory.name", label: "Signed by", example: "Heidi Edwards" },
+    { key: "signatory.designation", label: "Signatory's designation", example: "Academic Manager" },
   ],
   /**
    * A certificate carries less than a Statement of Results, and the list says
@@ -255,7 +259,7 @@ export const DOCUMENT_FIELDS: Record<DocumentKind, DocumentField[]> = {
     { key: "form.phone", label: "Other phone", example: "011 555 0100" },
     { key: "form.employer", label: "Employer", example: "Acme Mining Services" },
     { key: "form.province", label: "Province of work", example: "Gauteng" },
-    { key: "form.statssaArea", label: "STATSSA area code", example: "798001" },
+    { key: "form.statssaArea", label: "STATSSA area code", example: "2011-798026001" },
     { key: "form.flc", label: "Foundational Learning Competence", example: "" },
     { key: "form.flcStatementNumber", label: "FLC statement number", example: "" },
     { key: "programme.title", label: "Programme", example: "Occupational Certificate: Commercial Cleaner" },

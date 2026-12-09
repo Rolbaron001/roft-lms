@@ -14,6 +14,7 @@ import { withPlatformScope } from "@/db/client";
 import { courses, enrolments, organisations, qualifications, userRoles, users } from "@/db/schema";
 import {
   awardsFor,
+  recordHandover,
   recordQualificationAward,
   removeQualificationAward,
 } from "@/lib/qualification-awards";
@@ -108,6 +109,15 @@ describe("recording the qualification certificate", () => {
         qualificationTitle: "Occupational Certificate: Awarded",
       }),
     ]);
+  });
+
+  it("records the handover to the learner, by staff, never before the certificate's date (D126)", async () => {
+    await expect(recordHandover(people.learner, ids.award, "2026-11-25")).rejects.toThrow();
+    await expect(recordHandover(people.admin, ids.award, "2026-11-19")).rejects.toThrow(/before the date on it/);
+    await expect(recordHandover(people.admin, ids.award, "2999-01-01")).rejects.toThrow(/future/);
+    await recordHandover(people.admin, ids.award, "2026-11-25");
+    const [held] = await awardsFor(people.learner, ids.learner);
+    expect(held).toEqual(expect.objectContaining({ handedOverOn: "2026-11-25", handedOverBy: "admin" }));
   });
 
   it("is not recorded twice, nor for a learner not enrolled on the qualification", async () => {

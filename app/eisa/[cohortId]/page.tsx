@@ -4,6 +4,7 @@ import { pageT, requirePermission, requireTenant, said } from "@/lib/request";
 import { RegistrationError, registrationList } from "@/lib/eisa-registration";
 import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui";
+import { ResultsUpload } from "./results-upload";
 
 /**
  * The registration list for one cohort.
@@ -108,6 +109,19 @@ export default async function EisaCohortPage({
                   </li>
                 ))}
             </ul>
+          </Card>
+        </div>
+      ) : null}
+
+      {/* The partner's results, uploaded and matched (D113). */}
+      {session.permissions.includes("enrolment:manage") ? (
+        <div className="mt-6">
+          <Card
+            section={{ id: "partner-results", label: t("results.title") }}
+            title={t("results.title")}
+            description={t("results.intro")}
+          >
+            <ResultsUpload cohortId={cohortId} />
           </Card>
         </div>
       ) : null}

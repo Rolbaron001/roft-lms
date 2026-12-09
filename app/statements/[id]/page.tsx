@@ -14,6 +14,7 @@ import { templateValuesFor } from "@/lib/statement-of-results";
 import { PrintButton } from "@/components/print-button";
 import { WithdrawDocument } from "@/components/withdraw-document";
 import { withdrawStatementAction } from "./actions";
+import { ReleaseStatement } from "./release";
 
 const COMPONENT_LABEL: Record<string, string> = {
   knowledge: "Knowledge",
@@ -127,7 +128,25 @@ export default async function StatementPage({
           />
         ) : null}
         <PrintButton label={t("sor.print")} />
+        {/* The check and the signature before release (D108). */}
+        {record.pendingRelease && mayWithdraw && !record.revokedAt ? (
+          <ReleaseStatement
+            statementId={id}
+            learnerName={`${learner.firstName} ${learner.lastName}`}
+            nationalId={learner.nationalId}
+          />
+        ) : null}
       </div>
+
+      {record.pendingRelease && !record.revokedAt ? (
+        <div className="mb-6 border-4 border-black p-4 text-center">
+          <p className="text-lg font-bold uppercase">Not yet released</p>
+          <p className="mt-1">
+            This Statement of Results has not been checked and signed. It is not
+            valid and cannot be verified until it is.
+          </p>
+        </div>
+      ) : null}
 
       {record.revokedAt ? (
         <div className="mb-6 border-4 border-black p-4 text-center">
@@ -356,19 +375,24 @@ export default async function StatementPage({
                   <th className="py-1.5 pr-4 align-top font-semibold">
                     Name of Principal / Academic Manager
                   </th>
-                  <td className="py-6"></td>
+                  <td className={record.signedName ? "py-1.5" : "py-6"}>{record.signedName ?? ""}</td>
                 </tr>
                 <tr className="border-b border-neutral-300">
                   <th className="py-1.5 pr-4 align-top font-semibold">
                     Designation
                   </th>
-                  <td className="py-6"></td>
+                  <td className={record.signedDesignation ? "py-1.5" : "py-6"}>{record.signedDesignation ?? ""}</td>
                 </tr>
                 <tr className="border-b border-neutral-300">
                   <th className="py-1.5 pr-4 align-top font-semibold">
                     Signature
                   </th>
-                  <td className="py-6"></td>
+                  <td className={record.signatureStorageKey ? "py-1.5" : "py-6"}>
+                    {record.signatureStorageKey ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- a private image served by the platform
+                      <img src={`/statements/${id}/signature`} alt="Signature" className="max-h-16" />
+                    ) : null}
+                  </td>
                 </tr>
                 <tr className="border-b border-neutral-300">
                   <th className="py-1.5 pr-4 align-top font-semibold">
@@ -377,6 +401,20 @@ export default async function StatementPage({
                   <td className="py-10"></td>
                 </tr>
               </>
+            ) : record.signatureStorageKey ? (
+              // A provider's own template places the name and designation
+              // itself; the signature image is printed here (D108).
+              <tr className="border-b border-neutral-300">
+                <th className="py-1.5 pr-4 align-top font-semibold">Signed</th>
+                <td className="py-1.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a private image served by the platform */}
+                  <img src={`/statements/${id}/signature`} alt="Signature" className="max-h-16" />
+                  <span className="block text-xs">
+                    {record.signedName}
+                    {record.signedDesignation ? `, ${record.signedDesignation}` : ""}
+                  </span>
+                </td>
+              </tr>
             ) : null}
           </tbody>
         </table>

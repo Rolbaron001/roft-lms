@@ -26,6 +26,8 @@ export type CalendarEntry = {
   where: string | null;
   join: { href: string; external: boolean } | null;
   cohortName: string;
+  /** On the EISA line: the assessment partner's candidate number (D124). */
+  candidateNumber?: string | null;
 };
 
 export type LearnerCalendar = {
@@ -38,7 +40,14 @@ const iso = (at: Date) => at.toISOString().slice(0, 10);
 export async function learnerCalendar(session: AuthenticatedSession): Promise<LearnerCalendar> {
   const data = await withTenant(session.organisationId, async (tx) => {
     const mine = await tx
-      .select({ id: cohorts.id, name: cohorts.name, startDate: cohorts.startDate, endDate: cohorts.endDate, eisaDate: cohorts.eisaDate })
+      .select({
+        id: cohorts.id,
+        name: cohorts.name,
+        startDate: cohorts.startDate,
+        endDate: cohorts.endDate,
+        eisaDate: cohorts.eisaDate,
+        candidateNumber: cohortMembers.eisaCandidateNumber,
+      })
       .from(cohorts)
       .innerJoin(cohortMembers, and(eq(cohortMembers.cohortId, cohorts.id), eq(cohortMembers.userId, session.userId), isNull(cohortMembers.leftAt)))
       .where(notInArray(cohorts.status, ["cancelled"]))
@@ -84,7 +93,7 @@ export async function learnerCalendar(session: AuthenticatedSession): Promise<Le
 
   for (const cohort of data.mine) {
     if (cohort.eisaDate) {
-      entries.push({ date: cohort.eisaDate, time: null, type: "eisa", sessionKind: null, title: null, sequence: null, where: null, join: null, cohortName: cohort.name });
+      entries.push({ date: cohort.eisaDate, time: null, type: "eisa", sessionKind: null, title: null, sequence: null, where: null, join: null, cohortName: cohort.name, candidateNumber: cohort.candidateNumber });
     }
   }
 
