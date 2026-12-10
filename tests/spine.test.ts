@@ -195,7 +195,7 @@ describe("walking a spine", () => {
     // The reason is in words a learner can act on, not a code.
     // A whole sentence, read as it stands. It used to be "Lesson 1 must be
     // handed in", with "Opens when" put in front of it by the screen.
-    expect(steps[1].blockedBy[0]).toBe("Opens once Lesson 1 has been handed in.");
+    expect(steps[1].blockedBy[0]).toBe("Opens after Lesson 1 has been handed in.");
   });
 
   it("opens the next step once the one before is done", async () => {

@@ -508,7 +508,7 @@ async function computeSteps(
   return steps.map((step, index) => {
     const own = progress.get(step.id)!;
     const override = overrideByStep.get(step.id) ?? null;
-    const blockedBy: string[] = checklistFirst ? ["Opens once you have completed the pre-assessment checklist above."] : [];
+    const blockedBy: string[] = checklistFirst ? ["Opens after you have completed the pre-assessment checklist above."] : [];
     const heldBy: HoldReason[] = checklistFirst ? ["checklist"] : [];
 
     // `sequential` is written out as the prerequisite it stands for, so both
@@ -554,8 +554,9 @@ async function computeSteps(
         });
         // Each reason is a whole sentence, shown as it is. Until 26 September
         // the screens put "Opens when" in front of "X must be opened", which
-        // a learner read as "Opens when X must be opened".
-        blockedBy.push(`Opens once ${described.join(", or ")}.`);
+        // a learner read as "Opens when X must be opened". Until 9 December
+        // it said "Opens once", which reads as "opens one time only" (D98).
+        blockedBy.push(`Opens after ${described.join(", or ")}.`);
         heldBy.push("prerequisite");
       }
     }
