@@ -11,6 +11,7 @@ import {
   recordSupportReview,
 } from "@/lib/support";
 import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
 
 export type SupportActionState = { error?: string; notice?: string };
 
@@ -37,8 +38,7 @@ async function run(
           .join(" "),
       };
     }
-    console.error(error);
-    return { error: "That could not be saved. Try again." };
+    return { error: unexpected(error) };
   }
 
   for (const path of paths) revalidatePath(path);

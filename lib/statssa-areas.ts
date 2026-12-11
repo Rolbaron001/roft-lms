@@ -6,8 +6,10 @@ import areas from "./data/statssa-areas.json";
  * The QCTO's data loading specification, column AG: the code is "selected
  * from the code list provided by STATSSA", is worked out from the learner's
  * home address and agrees with the province in column AF. The list has some
- * 22,000 areas, so the form searches it within a province rather than showing
- * it whole.
+ * 22,000 areas, so the form searches it rather than showing it whole. The
+ * form searches every province and does not hold the code to column AF:
+ * Roland, 11 December 2026, AF stays the province of work, which may differ
+ * from the province of home.
  *
  * The data is built from STATSSA's spreadsheet by
  * scripts/build-statssa-areas.py. Server-side only: the file is 1.4 MB.

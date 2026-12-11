@@ -60,6 +60,8 @@ export type ReadinessInput = {
   preparation: string | null;
   /** The learner's RPL outcome on this qualification, if any. */
   rplOutcome: "granted" | "partial" | "refused" | "withdrawn" | null;
+  /** Who determined that RPL: the provider (code 2) or the assessment partner (code 6). */
+  rplAssessedBy?: string | null;
   nqfLevel: number | null;
   flc: string | null;
   flcNumber: string | null;
@@ -124,7 +126,7 @@ export function readinessColumns(input: ReadinessInput): { columns: ReadinessCol
   // AN. Follows the statement: enrolled until it is issued, then the route.
   let readiness = "1";
   if (issuedOn) {
-    if (input.rplOutcome === "granted") readiness = "2";
+    if (input.rplOutcome === "granted") readiness = input.rplAssessedBy === "assessment_partner" ? "6" : "2";
     else if (input.rplOutcome === "partial") readiness = "3";
     else if (input.preparation === "5") readiness = "5";
     else if (!input.statementIssuedOn && /^[1-6]$/.test(input.imported.readiness.trim())) readiness = input.imported.readiness.trim();

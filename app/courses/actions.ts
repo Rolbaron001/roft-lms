@@ -14,6 +14,7 @@ import {
   untagCourseCompetency,
 } from "@/lib/authoring";
 import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
 
 export type ActionState = { error?: string; notice?: string };
 
@@ -33,8 +34,7 @@ function describe(error: unknown): string {
     const issues = (error as { issues: { message: string }[] }).issues;
     return issues.map((issue) => issue.message).join(" ");
   }
-  console.error(error);
-  return "That could not be saved. Try again.";
+  return unexpected(error);
 }
 
 export async function createCourseAction(

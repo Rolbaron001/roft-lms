@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireSession, said } from "@/lib/request";
 import { PaperError, setItemMarkingGuide } from "@/lib/papers";
 import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
 
 export type GuideState = { error?: string; notice?: string };
 
@@ -17,8 +18,7 @@ export async function setMarkingGuideAction(_previous: GuideState, formData: For
   } catch (error) {
     if (error instanceof PermissionDeniedError) return said({ error: "Your role does not allow that." });
     if (error instanceof PaperError) return said({ error: error.message });
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
   revalidatePath(`/papers/${paperId}/preview`);
   return said({ notice: "Saved." });

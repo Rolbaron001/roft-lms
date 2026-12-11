@@ -185,8 +185,6 @@ export function EnrolmentForm({
   // they do not have is the sort of question that makes a form feel careless.
   const [disability, setDisability] = useState(person.disabilityCode ?? "");
   const needsRating = ratingRequiredFor(disability);
-  // The STATSSA area list is offered within the province chosen (D127).
-  const [province, setProvince] = useState(profile.provinceCode ?? "");
 
   return (
     <form action={save} className="space-y-8">
@@ -346,9 +344,8 @@ export function EnrolmentForm({
             value={profile.provinceCode}
             options={PROVINCE_CODES}
             hint={t("enrolForm.provinceHint")}
-            onChange={setProvince}
           />
-          <StatssaAreaField value={profile.statssaAreaCode} province={province} inputClass={inputClass} />
+          <StatssaAreaField value={profile.statssaAreaCode} inputClass={inputClass} />
         </div>
       </section>
 

@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * The last resort, when the layout itself failed: its own page, since nothing
  * of the app's can be relied on. Reports to the server log as app/error.tsx does.
  */
 export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
+  const [reference] = useState(() => error.digest ?? `F-${Math.random().toString(36).slice(2, 8).toUpperCase()}`);
   useEffect(() => {
     fetch("/api/client-error", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ url: location.pathname, message: error.message, digest: error.digest, stack: error.stack, global: true }),
+      body: JSON.stringify({ url: location.pathname, message: error.message, digest: reference, stack: error.stack, global: true }),
     }).catch(() => {});
-  }, [error]);
+  }, [error, reference]);
 
   return (
     <html lang="en-GB">
@@ -30,7 +31,10 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
           <button type="button" onClick={() => history.back()} style={{ padding: "8px 16px" }}>
             Back
           </button>
-          <p style={{ fontSize: 12, color: "#777", marginTop: 24 }}>The fault has been recorded for the platform&rsquo;s developers.</p>
+          <p style={{ fontSize: 14, marginTop: 24 }}>
+            {error.digest ? "The server could not build this page." : "Your browser could not show this page."} If reloading does not
+            help, ask your IT support for help and give them reference <strong>{reference}</strong>.
+          </p>
         </div>
       </body>
     </html>

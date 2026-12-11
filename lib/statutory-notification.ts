@@ -683,7 +683,12 @@ async function leisaRows(
       .where(and(inArray(cohortMembers.userId, ids), isNull(cohortMembers.leftAt)))
       .orderBy(desc(cohorts.startDate));
     const recognised = await tx
-      .select({ userId: rplApplications.learnerId, qualificationId: rplApplications.qualificationId, outcome: rplApplications.outcome })
+      .select({
+        userId: rplApplications.learnerId,
+        qualificationId: rplApplications.qualificationId,
+        outcome: rplApplications.outcome,
+        assessedBy: rplApplications.assessedBy,
+      })
       .from(rplApplications)
       .where(inArray(rplApplications.learnerId, ids))
       .orderBy(desc(rplApplications.appliedOn));
@@ -713,6 +718,9 @@ async function leisaRows(
         list.find((item) => item.userId === person.id && item.qualificationId === enrolment?.qualificationId) ??
         list.find((item) => item.userId === person.id);
       const placement = forQualification(placements);
+      const rpl = enrolment?.qualificationId
+        ? recognised.find((r) => r.userId === person.id && r.qualificationId === enrolment.qualificationId)
+        : undefined;
       const readiness = readinessColumns({
         statementIssuedOn: enrolment?.qualificationId
           ? (statements.find((s) => s.userId === person.id && s.qualificationId === enrolment.qualificationId)?.issuedAt ?? null)
@@ -720,9 +728,8 @@ async function leisaRows(
         eisaDate: placement?.eisaDate ?? null,
         assessmentCentreCode: placement?.centre ?? null,
         preparation: placement?.preparation ?? null,
-        rplOutcome: enrolment?.qualificationId
-          ? (recognised.find((r) => r.userId === person.id && r.qualificationId === enrolment.qualificationId)?.outcome ?? null)
-          : null,
+        rplOutcome: rpl?.outcome ?? null,
+        rplAssessedBy: rpl?.assessedBy ?? null,
         nqfLevel: enrolment?.nqfLevel ?? null,
         flc: profile?.flc ?? null,
         flcNumber: profile?.flcStatementNumber ?? null,

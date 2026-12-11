@@ -18,6 +18,7 @@ import {
 } from "@/lib/authoring";
 import { PermissionDeniedError } from "@/lib/rbac";
 import type { ActionState } from "../courses/actions";
+import { unexpected } from "@/lib/fault";
 
 export type { ActionState };
 
@@ -33,8 +34,7 @@ function describe(error: unknown): string {
       .map((issue) => issue.message)
       .join(" ");
   }
-  console.error(error);
-  return "That could not be saved. Try again.";
+  return unexpected(error);
 }
 
 export async function createQualificationAction(

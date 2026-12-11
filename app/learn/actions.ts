@@ -6,6 +6,7 @@ import { requestContext, requireSession, said } from "@/lib/request";
 import { EnrolmentError, markLessonComplete } from "@/lib/enrolment";
 import { AssessmentError, saveQuizDraft, submitQuiz } from "@/lib/assessment";
 import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
 
 export type LearnState = { error?: string };
 
@@ -96,8 +97,7 @@ export async function submitQuizAction(
     if (error instanceof AssessmentError) {
       return said({ error: error.message });
     }
-    console.error(error);
-    return said({ error: "That could not be submitted. Try again." });
+    return said({ error: unexpected(error, "submitted") });
   }
 }
 
@@ -115,8 +115,7 @@ export async function markLessonCompleteAction(
     if (error instanceof EnrolmentError || error instanceof SpineError) {
       return said({ error: error.message });
     }
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
 
   revalidatePath(`/learn/${enrolmentId}`);
@@ -145,8 +144,7 @@ export async function openStepAction(
     if (error instanceof SpineError) {
       return said({ error: error.message });
     }
-    console.error(error);
-    return said({ error: "That could not be opened. Try again." });
+    return said({ error: unexpected(error, "opened") });
   }
 
   revalidatePath(`/learn/${enrolmentId}`);

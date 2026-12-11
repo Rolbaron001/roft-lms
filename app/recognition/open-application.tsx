@@ -39,7 +39,7 @@ export function OpenApplication({
 
   return (
     <form key={state.attempt ?? 0} action={action} className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="block text-sm">
           <span className="text-[var(--muted)]">{t("rpl.learner")}</span>
           <select
@@ -82,6 +82,18 @@ export function OpenApplication({
             defaultValue={kept.appliedOn}
             className={`${inputClass} mt-1 block w-full`}
           />
+        </label>
+
+        <label className="block text-sm">
+          <span className="text-[var(--muted)]">{t("rpl.assessedBy")}</span>
+          <select
+            name="assessedBy"
+            defaultValue={kept.assessedBy ?? "provider"}
+            className={`${inputClass} mt-1 block w-full`}
+          >
+            <option value="provider">{t("rpl.assessedByProvider")}</option>
+            <option value="assessment_partner">{t("rpl.assessedByPartner")}</option>
+          </select>
         </label>
       </div>
 

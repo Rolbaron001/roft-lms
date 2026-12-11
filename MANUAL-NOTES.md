@@ -1738,6 +1738,23 @@ them a candidate registration number. Record it on the cohort's EISA page,
 in the learner's row (**Candidate no.**), once the learner is entered. The
 learner sees it on their calendar beside the EISA date.
 
+## 6ai20. Answers settled on 11 December 2026
+
+- **The provider's telephone number** goes under **Settings, Provider
+  details**. The skills programme form's contact line is filled from it; until
+  it is there, the form lists it among what is missing.
+- **Who carries out an RPL** is chosen when the application is opened: the
+  provider, or the assessment partner. The LEISA's readiness column gives
+  code 2 for the first and 6 for the second, so choose correctly at the start.
+- **A fault the user cannot put right** (the database not answering, storage
+  full, a missing file) now says so on screen with a reference such as
+  `F-7K2Q9D`. The user gives the reference to IT support; IT support finds it
+  in the server log (`docker compose logs app`, search for the reference),
+  beside the cause. A page that fails to show gives a reference the same way.
+  A provider must have someone named for IT support who can read that log.
+- **Internal summatives** interrupted by a fault keep the one additional date;
+  the QCTO's 80/20 rule applies to the EISA only.
+
 ## 6ai19. Online assessment: practice first and a portfolio that moves (9 December 2026)
 
 Two of the QCTO's e-assessment principles shape how online papers work:
@@ -1856,9 +1873,10 @@ links the two.
 
 ## 6ai12. The STATSSA area code (9 December 2026)
 
-The enrolment form offers STATSSA's own list. The learner chooses the
-province, types the place where they live and picks it from the list; the code
-fills in. The list ships with the platform. When STATSSA publishes a new one,
+The enrolment form offers STATSSA's own list. The learner types the place
+where they live and picks it from the list; the code fills in. The search
+covers every province: the province on the form is the province of work, and
+a learner may live in another (11 December 2026). The list ships with the platform. When STATSSA publishes a new one,
 rebuild it with `scripts/build-statssa-areas.py` and the new spreadsheet.
 
 ## 6ai6. The Library and its shelves (8 December 2026)

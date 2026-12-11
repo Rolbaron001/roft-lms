@@ -30,7 +30,9 @@ describe("the STATSSA area list", () => {
     expect(statssaAreaProblem("2011-160001001", "7")).toMatch(/another province/);
   });
 
-  it("puts a disagreement among what the learner still has to answer", () => {
+  // Roland, 11 December 2026: the province is the province of work and the
+  // area code the home's, so a learner may live in one and work in another.
+  it("accepts a home area in another province from the province of work", () => {
     const profile = {
       homeLanguageCode: "Eng",
       citizenResidentStatusCode: "SA",
@@ -45,6 +47,9 @@ describe("the STATSSA area list", () => {
       confirmedAt: new Date(),
     };
     const gaps = outstandingFor(profile, { disabilityCode: "N", consentGivenAt: new Date() });
-    expect(gaps.find((gap) => gap.field === "STATSSA area code")?.why).toMatch(/another province/);
+    expect(gaps.find((gap) => gap.field === "STATSSA area code")).toBeUndefined();
+    // A code that is not on STATSSA's list is still reported.
+    const unknown = outstandingFor({ ...profile, statssaAreaCode: "798001" }, { disabilityCode: "N", consentGivenAt: new Date() });
+    expect(unknown.find((gap) => gap.field === "STATSSA area code")?.why).toMatch(/not on STATSSA's area code list/);
   });
 });

@@ -8,6 +8,7 @@ import {
   recordDisposal,
 } from "@/lib/records";
 import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
 
 export type RecordsActionState = { error?: string; notice?: string };
 
@@ -27,8 +28,7 @@ function explain(error: unknown): RecordsActionState {
         .join(" "),
     };
   }
-  console.error(error);
-  return { error: "That could not be saved. Try again." };
+  return { error: unexpected(error) };
 }
 
 export async function fileDocumentAction(

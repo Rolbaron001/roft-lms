@@ -21,6 +21,7 @@ import {
   recordEnrolmentDocument,
   verifyEnrolmentDocument,
 } from "@/lib/enrolment-documents";
+import { unexpected } from "@/lib/fault";
 
 export type PeopleState = {
   error?: string;
@@ -41,8 +42,7 @@ function describe(error: unknown): string {
       .map((issue) => issue.message)
       .join(" ");
   }
-  console.error(error);
-  return "That could not be saved. Try again.";
+  return unexpected(error);
 }
 
 function readPersonFields(formData: FormData) {
@@ -269,8 +269,7 @@ function describeDocument(error: unknown): string {
       .map((issue) => issue.message)
       .join(" ");
   }
-  console.error(error);
-  return "That could not be saved. Try again.";
+  return unexpected(error);
 }
 
 export async function recordDocumentAction(

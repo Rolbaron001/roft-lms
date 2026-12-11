@@ -7,19 +7,14 @@ type Area = { code: string; area: string; town: string; municipality: string; pr
 
 /**
  * The STATSSA area code, chosen from STATSSA's list (D127). The learner types
- * the place they live; the list offers matching areas in the province chosen
- * above, and choosing one fills in the code. The code itself stays in an
- * ordinary field, so a coordinator who knows it can type it straight in.
+ * the place they live; the list offers matching areas in every province, and
+ * choosing one fills in the code. The code itself stays in an ordinary field,
+ * so a coordinator who knows it can type it straight in.
+ *
+ * Not narrowed to the province above: that is the province of work, and the
+ * area code is the home's (Roland, 11 December 2026).
  */
-export function StatssaAreaField({
-  value,
-  province,
-  inputClass,
-}: {
-  value: string | null;
-  province: string;
-  inputClass: string;
-}) {
+export function StatssaAreaField({ value, inputClass }: { value: string | null; inputClass: string }) {
   const t = useT();
   const [code, setCode] = useState(value ?? "");
   const [query, setQuery] = useState("");
@@ -33,7 +28,6 @@ export function StatssaAreaField({
     const controller = new AbortController();
     const timer = setTimeout(() => {
       const params = new URLSearchParams({ q: query });
-      if (/^[1-9]$/.test(province)) params.set("province", province);
       fetch(`/api/statssa-areas?${params}`, { signal: controller.signal })
         .then((response) => (response.ok ? response.json() : []))
         .then((areas: Area[]) => setFound(areas))
@@ -43,7 +37,7 @@ export function StatssaAreaField({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, province]);
+  }, [query]);
 
   return (
     <div className="space-y-1.5 sm:col-span-2">

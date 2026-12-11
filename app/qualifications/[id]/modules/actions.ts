@@ -8,6 +8,7 @@ import {
 import { PermissionDeniedError } from "@/lib/rbac";
 import { requireSession, said } from "@/lib/request";
 import type { ActionState } from "../../actions";
+import { unexpected } from "@/lib/fault";
 
 export type { ActionState };
 
@@ -45,7 +46,6 @@ export async function selectModulesAction(
     if (error instanceof PartQualificationError) {
       return said({ error: error.message });
     }
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
 }

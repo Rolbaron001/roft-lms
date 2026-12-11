@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireSession, said } from "@/lib/request";
 import { bulkEnrol, EnrolmentError, enrolUser } from "@/lib/enrolment";
 import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
 
 export type EnrolState = { error?: string; notice?: string };
 
@@ -14,8 +15,7 @@ function describe(error: unknown): string {
   if (error instanceof EnrolmentError) {
     return error.message;
   }
-  console.error(error);
-  return "That could not be saved. Try again.";
+  return unexpected(error);
 }
 
 export async function enrolOneAction(

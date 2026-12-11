@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * When a page fails in the browser: what to do next, and a report to the
@@ -10,15 +10,22 @@ import { useEffect } from "react";
  * may be what failed. Replaces the framework's bare "This page couldn't load",
  * which said nothing about whether the work just done had been saved
  * (Roland, 17 November 2026: it had been, both times).
+ *
+ * Says where the fault was and gives a reference for IT support (D129;
+ * Roland, 11 December 2026: "They need to know what is wrong"). A fault on
+ * the server carries the framework's digest, which the server log records
+ * beside the cause; a fault in the browser gets a reference of its own,
+ * reported to the log with it.
  */
 export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const [reference] = useState(() => error.digest ?? `F-${Math.random().toString(36).slice(2, 8).toUpperCase()}`);
   useEffect(() => {
     fetch("/api/client-error", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ url: location.pathname, message: error.message, digest: error.digest, stack: error.stack }),
+      body: JSON.stringify({ url: location.pathname, message: error.message, digest: reference, stack: error.stack }),
     }).catch(() => {});
-  }, [error]);
+  }, [error, reference]);
 
   return (
     <div className="mx-auto max-w-xl px-4 py-16">
@@ -38,7 +45,10 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
           Try again
         </button>
       </div>
-      <p className="mt-6 text-xs text-[var(--muted)]">The fault has been recorded for the platform&rsquo;s developers.</p>
+      <p className="mt-6 text-sm">
+        {error.digest ? "The server could not build this page." : "Your browser could not show this page."} If reloading does not help, ask
+        your IT support for help and give them reference <strong>{reference}</strong>.
+      </p>
     </div>
   );
 }

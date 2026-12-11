@@ -219,8 +219,10 @@ export function outstandingFor(profile: {
     "STATSSA area code",
     "From the STATSSA area code list the QCTO publishes.",
   );
-  // On the list, and in the province given (LEISA column AG; D127).
-  const areaProblem = statssaAreaProblem(profile.statssaAreaCode, profile.provinceCode);
+  // On the list (LEISA column AG; D127). Not checked against the province:
+  // the province is where the learner works and the area code is their
+  // home's, which may lie in another province (Roland, 11 December 2026).
+  const areaProblem = statssaAreaProblem(profile.statssaAreaCode, null);
   if (areaProblem) {
     missing.push({ field: "STATSSA area code", why: `${profile.statssaAreaCode} ${areaProblem}` });
   }

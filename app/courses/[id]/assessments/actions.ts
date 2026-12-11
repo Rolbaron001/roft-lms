@@ -10,6 +10,7 @@ import {
   setItemCriteria,
 } from "@/lib/assessment";
 import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
 
 export type AssessmentState = { error?: string; notice?: string };
 
@@ -25,8 +26,7 @@ function describe(error: unknown): string {
       .map((issue) => issue.message)
       .join(" ");
   }
-  console.error(error);
-  return "That could not be saved. Try again.";
+  return unexpected(error);
 }
 
 export async function createAssessmentAction(

@@ -268,6 +268,12 @@ export const organisations = pgTable(
       country?: string;
     }>(),
     qualityAssurancePartner: text("quality_assurance_partner"),
+    /**
+     * The provider's telephone number, for the contact line of the QCTO's
+     * skills programme form (D125; Roland, 11 December 2026: if the platform
+     * will need it later, hold it).
+     */
+    telephone: text("telephone"),
 
     /**
      * The provider's own clock, as an IANA zone name.

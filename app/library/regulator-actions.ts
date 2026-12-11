@@ -5,6 +5,7 @@ import { requirePermission, said } from "@/lib/request";
 import { PermissionDeniedError } from "@/lib/rbac";
 import { addRegulatorDocuments, RegulatorLibraryError } from "@/lib/regulator-library";
 import { REGULATOR_KINDS, type RegulatorKind } from "@/lib/regulator-catalogue";
+import { unexpected } from "@/lib/fault";
 
 export type RegulatorActionState = { error?: string; notice?: string; unknown?: string[] };
 
@@ -55,7 +56,6 @@ export async function addRegulatorDocumentsAction(
   } catch (error) {
     if (error instanceof RegulatorLibraryError) return said({ error: error.message });
     if (error instanceof PermissionDeniedError) return said({ error: "Only the platform owner can do that." });
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
 }

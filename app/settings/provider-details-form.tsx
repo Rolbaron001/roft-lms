@@ -9,6 +9,7 @@ type Details = {
   accreditationNumber: string | null;
   qualityAssurancePartner: string | null;
   wardCode: string | null;
+  telephone: string | null;
   physicalAddress: { line1?: string; line2?: string; city?: string; province?: string; postalCode?: string } | null;
 };
 
@@ -40,6 +41,7 @@ export function ProviderDetailsForm({ current }: { current: Details }) {
           {line("accreditationNumber", t("providerDetails.accreditation"), current.accreditationNumber, t("providerDetails.accreditationHint"))}
           {line("qualityAssurancePartner", t("providerDetails.partner"), current.qualityAssurancePartner)}
           {line("wardCode", t("providerDetails.ward"), current.wardCode, t("providerDetails.wardHint"))}
+          {line("telephone", t("providerDetails.telephone"), current.telephone, t("providerDetails.telephoneHint"))}
         </div>
         <fieldset className="space-y-3">
           <legend className="text-sm font-medium">{t("providerDetails.address")}</legend>

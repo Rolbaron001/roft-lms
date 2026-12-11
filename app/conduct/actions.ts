@@ -17,6 +17,7 @@ import {
   recordOutcomeGiven,
 } from "@/lib/conduct";
 import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
 
 export type ConductActionState = {
   error?: string;
@@ -54,8 +55,7 @@ async function run(
           .join(" "),
       });
     }
-    console.error(error);
-    return refused({ error: "That could not be saved. Try again." });
+    return refused({ error: unexpected(error) });
   }
 
   for (const path of paths) revalidatePath(path);

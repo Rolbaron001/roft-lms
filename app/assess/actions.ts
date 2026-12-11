@@ -9,6 +9,7 @@ import {
   recordModeration,
 } from "@/lib/assessment";
 import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
 
 export type DecisionState = { error?: string; notice?: string };
 
@@ -19,8 +20,7 @@ function describe(error: unknown): string {
   if (error instanceof AssessmentError) {
     return error.message;
   }
-  console.error(error);
-  return "That could not be saved. Try again.";
+  return unexpected(error);
 }
 
 export async function recordDecisionAction(

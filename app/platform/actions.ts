@@ -12,6 +12,7 @@ import {
   type TenantInput,
 } from "@/lib/provisioning";
 import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
 
 export type PlatformState = {
   error?: string;
@@ -33,8 +34,7 @@ function describe(error: unknown): string {
       .map((issue) => issue.message)
       .join(" ");
   }
-  console.error(error);
-  return "That could not be saved. Try again.";
+  return unexpected(error);
 }
 
 function readTenantFields(formData: FormData): TenantInput {

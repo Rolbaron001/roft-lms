@@ -11,6 +11,7 @@ import {
   submitFeedback,
 } from "@/lib/feedback";
 import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
 
 export type FeedbackActionState = { error?: string; notice?: string };
 
@@ -30,8 +31,7 @@ function explain(error: unknown): FeedbackActionState {
         .join(" "),
     };
   }
-  console.error(error);
-  return { error: "That could not be saved. Try again." };
+  return { error: unexpected(error) };
 }
 
 export async function requestFeedbackAction(

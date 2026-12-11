@@ -82,9 +82,10 @@ export const SP_LEARNER_COLUMNS: readonly (readonly [string, keyof LeisaRow | nu
   ["PostalAddress1", "LearnerPostalAddress1"],
   ["PostalAddress2", "LearnerPostalAddress2"],
   ["PostalAddress3", "LearnerPostalAddress3"],
-  // The template names its two codes differently from the LEISA: the first
-  // is read as the postal address's code, the second as the home (physical)
-  // address's. Recorded on the job sheet for Heidi to confirm.
+  // The template names its two codes differently from the LEISA. South Africa
+  // gives a street code to a physical address and a box code to a postal
+  // one, so "PhysicalCode" is the home address's code and "PostalCode" the
+  // postal address's. Settled 11 December 2026: the QCTO's form as it is.
   ["LearnerHomeAddressPostalCode", "LearnerPostalAddressPostCode"],
   ["LearnerHomeAddressPhysicalCode", "LearnerHomeAddressPostalCode"],
   ["LearnerPhoneNumber", "LearnerPhoneNumber"],
@@ -144,7 +145,7 @@ export async function buildSkillsProgrammeWorkbook(
       .from(statutoryNotifications)
       .where(eq(statutoryNotifications.id, notificationId));
     const [provider] = await tx
-      .select({ name: organisations.legalName, address: organisations.physicalAddress })
+      .select({ name: organisations.legalName, address: organisations.physicalAddress, telephone: organisations.telephone })
       .from(organisations)
       .where(eq(organisations.id, session.organisationId));
     const [contact] = await tx
@@ -205,7 +206,7 @@ export async function buildSkillsProgrammeWorkbook(
     "Name of SDP": facts.provider?.name ?? "",
     "Full Address": need(fullAddress, "Full Address", "The provider's physical address, from the provider's settings."),
     "Contact Person Name": contactName,
-    "Contact Person Telephone Number": need("", "Contact telephone", "Not held by the platform. Type it into the sheet before sending."),
+    "Contact Person Telephone Number": need(facts.provider?.telephone ?? "", "Contact telephone", "The provider's telephone number, under Settings, Provider details."),
     "Contact Person Email Address": facts.contact?.email ?? "",
     "Name of Skills Programme": need(facts.programme?.title ?? "", "Name of Skills Programme", "The cohort's skills programme."),
     "Skills Programme ID": need(facts.programme?.saqaId ?? "", "Skills Programme ID", "The skills programme's identifier, on its page."),

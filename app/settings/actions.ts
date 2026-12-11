@@ -10,6 +10,7 @@ import { CaptureError, setNamingConvention } from "@/lib/capture";
 import { PermissionDeniedError } from "@/lib/rbac";
 import { isLiveClassMethod } from "@/lib/classroom-rules";
 import { classesWithoutRoom } from "@/lib/classroom-capacity";
+import { unexpected } from "@/lib/fault";
 
 export type BrandingState = { error?: string; notice?: string };
 
@@ -44,8 +45,7 @@ export async function updateBrandingAction(
           .join(" "),
       });
     }
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
 
   // Branding shows in the header of every page, so refresh the whole tree.
@@ -127,8 +127,7 @@ export async function updateClockAction(
           .join(" "),
       });
     }
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
 
   // Times appear on the schedule, the register and the sitting, so refresh
@@ -147,8 +146,7 @@ export async function updateDateStyleAction(_previous: ClockState, formData: For
     if (error && typeof error === "object" && "issues" in error) {
       return said({ error: (error as { issues: { message: string }[] }).issues.map((issue) => issue.message).join(" ") });
     }
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
   // Dates appear on nearly every page.
   revalidatePath("/", "layout");
@@ -176,8 +174,7 @@ export async function saveQuestionnaireAction(_previous: ClockState, formData: F
     if (error && typeof error === "object" && "issues" in error) {
       return said({ error: (error as { issues: { message: string }[] }).issues.map((issue) => issue.message).join(" ") });
     }
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
   revalidatePath("/settings");
   return said({ notice: "Saved. The next feedback form sent uses these questions." });
@@ -219,8 +216,7 @@ export async function updateLeisaTargetAction(_previous: ClockState, formData: F
     if (error && typeof error === "object" && "issues" in error) {
       return said({ error: (error as { issues: { message: string }[] }).issues.map((issue) => issue.message).join(" ") });
     }
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
   revalidatePath("/cohorts", "layout");
   return said({ notice: typed === "" ? "Saved. Only the regulator's limit is shown." : "Saved. Each cohort's LEISA now shows your target beside the regulator's limit." });
@@ -235,6 +231,7 @@ export async function updateProviderDetailsAction(_previous: ClockState, formDat
       accreditationNumber: text("accreditationNumber"),
       qualityAssurancePartner: text("qualityAssurancePartner"),
       wardCode: text("wardCode"),
+      telephone: text("telephone"),
       physicalAddress: {
         line1: text("line1"),
         line2: text("line2"),
@@ -248,8 +245,7 @@ export async function updateProviderDetailsAction(_previous: ClockState, formDat
     if (error && typeof error === "object" && "issues" in error) {
       return said({ error: (error as { issues: { message: string }[] }).issues.map((issue) => issue.message).join(" ") });
     }
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
   revalidatePath("/", "layout");
   return said({ notice: "Saved. Statutory returns and the LEISA now use these details." });
@@ -275,8 +271,7 @@ export async function updateClassroomAction(_previous: ClockState, formData: For
     if (error && typeof error === "object" && "issues" in error) {
       return said({ error: (error as { issues: { message: string }[] }).issues.map((issue) => issue.message).join(" ") });
     }
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
   revalidatePath("/", "layout");
   if (method !== "lms_classroom") return said({ notice: "Saved. Online sessions are held at the meeting link on each session." });
@@ -296,8 +291,7 @@ export async function updateCombinedRolesAction(_previous: ClockState, formData:
     ({ granted } = await setTenantCombinedRoles(session, combined));
   } catch (error) {
     if (error instanceof PermissionDeniedError) return said({ error: "Your role does not allow that." });
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
   revalidatePath("/", "layout");
   if (!combined) return said({ notice: "Saved. Facilitator and Assessor are shown as two roles." });

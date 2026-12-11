@@ -230,6 +230,8 @@ const applicationInput = z.object({
   learnerId: z.string().uuid(),
   qualificationId: z.string().uuid(),
   appliedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** Who determines the RPL; LEISA readiness code 2 or 6 (D128). */
+  assessedBy: z.enum(["provider", "assessment_partner"]).default("provider"),
 });
 
 export async function openRplApplication(
@@ -247,6 +249,7 @@ export async function openRplApplication(
         learnerId: parsed.learnerId,
         qualificationId: parsed.qualificationId,
         appliedOn: parsed.appliedOn,
+        assessedBy: parsed.assessedBy,
       })
       .returning();
 
@@ -256,7 +259,7 @@ export async function openRplApplication(
       action: "rpl.application_opened",
       entityType: "rpl_application",
       entityId: created.id,
-      after: { learnerId: created.learnerId, qualificationId: created.qualificationId },
+      after: { learnerId: created.learnerId, qualificationId: created.qualificationId, assessedBy: created.assessedBy },
     });
 
     return created;

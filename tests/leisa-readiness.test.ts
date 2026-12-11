@@ -38,6 +38,10 @@ describe("LEISA columns AK to AP", () => {
     const issued = { ...base, statementIssuedOn: new Date("2027-01-20T09:00:00Z") };
     expect(readinessColumns({ ...issued, preparation: "5" }).columns.LearnerReadinessforEISATypeId).toBe("5");
     expect(readinessColumns({ ...issued, rplOutcome: "granted" }).columns.LearnerReadinessforEISATypeId).toBe("2");
+    // RPL determined by the assessment partner is code 6 (D128).
+    expect(
+      readinessColumns({ ...issued, rplOutcome: "granted", rplAssessedBy: "assessment_partner" }).columns.LearnerReadinessforEISATypeId,
+    ).toBe("6");
     expect(readinessColumns({ ...issued, rplOutcome: "partial" }).columns.LearnerReadinessforEISATypeId).toBe("3");
     expect(readinessColumns({ ...issued, rplOutcome: "refused" }).columns.LearnerReadinessforEISATypeId).toBe("4");
   });

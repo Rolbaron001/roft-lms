@@ -63,7 +63,7 @@ export async function openApplicationAction(
   formData: FormData,
 ): Promise<RecognitionState> {
   const session = await requireSession();
-  const values = fields(formData, ["learnerId", "qualificationId", "appliedOn"]);
+  const values = fields(formData, ["learnerId", "qualificationId", "appliedOn", "assessedBy"]);
 
   try {
     await openRplApplication(session, values as never);

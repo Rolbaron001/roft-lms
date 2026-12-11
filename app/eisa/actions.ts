@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requirePermission, said } from "@/lib/request";
 import { RegistrationError, recordEisaSitting } from "@/lib/eisa-registration";
 import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
 
 export type EisaActionState = { error?: string; notice?: string };
 
@@ -38,8 +39,7 @@ export async function recordSittingAction(
           .join(" "),
       });
     }
-    console.error(error);
-    return said({ error: "That could not be saved. Try again." });
+    return said({ error: unexpected(error) });
   }
 
   revalidatePath("/eisa");

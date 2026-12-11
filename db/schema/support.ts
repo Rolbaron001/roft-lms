@@ -1200,6 +1200,14 @@ export const rplApplications = pgTable(
     appliedOn: date("applied_on").notNull(),
 
     /**
+     * Who determines the RPL: `provider` (LEISA readiness code 2) or
+     * `assessment_partner` (code 6). Asked when the application is opened,
+     * the earliest point the platform can know it (D128; Roland, 11 December
+     * 2026).
+     */
+    assessedBy: text("assessed_by").notNull().default("provider"),
+
+    /**
      * The diagnostic assessment that approves the candidate for RPL (QCTO RPL
      * Policy, 2022, 6.7.1: "The candidate must be approved as an RPL candidate
      * using a diagnostic assessment"). Job sheet D128, 9 December 2026.

@@ -719,6 +719,7 @@ export type ProviderDetails = {
   accreditationNumber: string | null;
   qualityAssurancePartner: string | null;
   wardCode: string | null;
+  telephone: string | null;
   physicalAddress: { line1?: string; line2?: string; city?: string; province?: string; postalCode?: string } | null;
 };
 
@@ -731,6 +732,7 @@ export async function providerDetails(session: AuthenticatedSession): Promise<Pr
         accreditationNumber: organisations.accreditationNumber,
         qualityAssurancePartner: organisations.qualityAssurancePartner,
         wardCode: organisations.wardCode,
+        telephone: organisations.telephone,
         physicalAddress: organisations.physicalAddress,
       })
       .from(organisations)
@@ -739,6 +741,7 @@ export async function providerDetails(session: AuthenticatedSession): Promise<Pr
       accreditationNumber: row?.accreditationNumber ?? null,
       qualityAssurancePartner: row?.qualityAssurancePartner ?? null,
       wardCode: row?.wardCode ?? null,
+      telephone: row?.telephone ?? null,
       physicalAddress: row?.physicalAddress ?? null,
     };
   });
@@ -764,6 +767,7 @@ export async function setProviderDetails(session: AuthenticatedSession, input: P
     accreditationNumber: clean(input.accreditationNumber, 60),
     qualityAssurancePartner: clean(input.qualityAssurancePartner, 120),
     wardCode: clean(input.wardCode, 20),
+    telephone: clean(input.telephone, 40),
     physicalAddress: Object.keys(address).length > 0 ? address : null,
   };
 
@@ -773,6 +777,7 @@ export async function setProviderDetails(session: AuthenticatedSession, input: P
         accreditationNumber: organisations.accreditationNumber,
         qualityAssurancePartner: organisations.qualityAssurancePartner,
         wardCode: organisations.wardCode,
+        telephone: organisations.telephone,
         physicalAddress: organisations.physicalAddress,
       })
       .from(organisations)
