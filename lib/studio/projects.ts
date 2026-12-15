@@ -286,7 +286,8 @@ export async function approveStudyUnits(session: AuthenticatedSession, id: strin
   if (!found?.plan) throw new StudioError("There are no study units to approve yet.");
   const problems = checkStudyUnits(found.project.source as ProgrammeSource, found.plan);
   if (problems.length) throw new StudioError(problems.join(" "));
-  await setStatus(session, id, { status: "approved", approvedAt: new Date(), approvedById: session.userId, message: null });
+  // A programme already built keeps that status: the sign-off can come after the build.
+  await setStatus(session, id, { status: found.project.status === "built" ? "built" : "approved", approvedAt: new Date(), approvedById: session.userId, message: null });
 }
 
 /** One file, for download. */
@@ -314,6 +315,7 @@ export async function sendToLms(session: AuthenticatedSession, projectId: string
   const found = await getProject(session, projectId);
   if (!found) throw new StudioError("That project was not found.");
   if (!found.files.some((f) => f.kind === "built")) throw new StudioError("Build the programme first.");
+  if (!found.project.approvedAt) throw new StudioError("The study units are not approved yet: approve them in step 1 first.");
   const incoming: { path: string; bytes: Uint8Array }[] = [];
   const root = `${found.project.saqaId ?? ""} ${found.project.title}`.trim();
   for (const f of found.files) {

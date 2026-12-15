@@ -50,6 +50,7 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
       </div>
 
       <div className="space-y-6">
+        <div id="study-units" />
         <Card title="1. Study units">
           {plan ? (
             <div className="space-y-4">
@@ -121,7 +122,13 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
               Sends the regulator&apos;s documents and everything built to the folder import, as if the folder had been uploaded. You check what was read there, and the qualification is created in draft.
               {project.ingestJobId ? " It was sent before; sending again starts a new import." : ""}
             </p>
-            <SendForm projectId={project.id} />
+            {project.approvedAt ? (
+              <SendForm projectId={project.id} />
+            ) : (
+              <p className="text-sm text-amber-800">
+                <a href="#study-units" className="underline">Approve the study units</a> first: they are the subject-matter sign-off.
+              </p>
+            )}
           </Card>
         ) : null}
       </div>

@@ -1719,6 +1719,7 @@ export const server = {
   "said.studio-projects.6887ea1e": "Build the programme first.",
   "said.studio-projects.a61c8ed7": "Proposing the study units.",
   "said.studio-projects.bebd9148": "That project was not found.",
+  "said.studio-projects.d7b3bb8b": "The study units are not approved yet: approve them in step 1 first.",
   "said.studio-projects.df44f6ec": "Approve the study units first.",
   "said.studio-prompts.033962b9": "You are an experienced South African occupational instructional designer and assessment developer. You write learning material for {provider}, a skills development provider accredited by the QCTO, for the {title} (SAQA ID {saqaId}, NQF Level {nqfLevel}).",
   "said.studio-prompts.0bb5a58f": "Write for adult learners at that NQF level: clear, practical, workplace-based and accurate.",

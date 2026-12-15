@@ -104,5 +104,29 @@ for (const [name, bytes] of out.files) {
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, bytes);
 }
+// The settings as the studio stores them, for scripts/studio-import.mts.
+await writeFile(
+  join(storeDir, "settings.json"),
+  JSON.stringify(
+    {
+      prefix: flag("prefix") ?? "CF",
+      cohortName: `${source.title.replace(/^Occupational Certificate:\s*/i, "")} Cohort 13012027`,
+      year: 2027,
+      induction: "2027-01-13",
+      inductionStart: "18:30",
+      inductionEnd: "19:30",
+      firstLecture: "2027-01-20",
+      weekday: 3,
+      perMonth: 3,
+      lectureStart: "18:30",
+      lectureEnd: "20:30",
+      summativeEnd: "21:30",
+      moderationDays: 21,
+      eisaPreparation: 3,
+    },
+    null,
+    1,
+  ),
+);
 console.log(`Wrote ${out.files.size} files in ${Math.round((Date.now() - started) / 60000)} minutes.`);
 for (const n of out.notes) if (n.lines.length) console.log(`${n.title}: ${n.lines.length}`);
