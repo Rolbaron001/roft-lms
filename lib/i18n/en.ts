@@ -127,6 +127,9 @@ export const en = {
   "intro.designer.welcome": "Welcome to the Instructional Designer Portal. You are the architect of the learning experience. Your role is to design, structure, build and upload engaging, accessible and pedagogically sound digital courses that empower learners to achieve mastery.",
   "intro.guest.title": "Guest",
   "intro.guest.welcome": "Welcome to the Guest Portal. You have been granted temporary, view-only access to explore our learning environment. Your role is to preview selected course structures, sample content and platform functionality without impacting live learner data or system settings.",
+  "intro.contact.title": "Cohort contact",
+  "intro.contact.welcome": "Welcome. You have been asked to provide the documents for a cohort's evidentiary checklist. Upload each document against its line, add a comment where needed and save as you go. You will be reminded of anything outstanding.",
+  "intro.item.checklist": "Open the cohort's checklist and provide its documents.",
   "intro.item.auditTrail": "Read the audit trail of every change made on the platform and download it.",
   "intro.item.credentials": "Check the registration numbers and expiry dates of facilitators, assessors and moderators.",
   "intro.item.holds": "Place a compliance hold on a qualification or cohort and lift it.",
@@ -474,6 +477,7 @@ export const en = {
   "role.quality_assurer": "Quality Assurer",
   "role.instructional_designer": "Instructional Designer",
   "role.guest": "Guest",
+  "role.cohort_contact": "Cohort contact",
   // An announcement's page, reached from its notification (job sheet D52 (1)).
   "announce.home": "Back to your home page",
   "status.assigned": "Assigned",

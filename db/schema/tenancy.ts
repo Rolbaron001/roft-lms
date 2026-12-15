@@ -83,6 +83,13 @@ export const userRole = pgEnum("user_role", [
   "quality_assurer",
   "instructional_designer",
   "guest",
+  /**
+   * Roland and Heidi, 15 December 2026 (job sheet D130): somebody outside the
+   * provider, usually the employer's SDF or project manager, who provides a
+   * cohort's evidentiary documents through a link. Sees that cohort's
+   * checklist and nothing else; removed when the cohort is archived.
+   */
+  "cohort_contact",
 ]);
 
 export const userStatus = pgEnum("user_status", [

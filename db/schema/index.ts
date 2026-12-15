@@ -7,6 +7,7 @@ export * from "./delivery";
 export * from "./support";
 export * from "./library";
 export * from "./cohort-file";
+export * from "./cohort-checklist";
 export * from "./programme-staff";
 export * from "./discussion";
 export * from "./pre-assessment";

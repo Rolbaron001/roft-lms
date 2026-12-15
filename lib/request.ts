@@ -170,8 +170,21 @@ export async function requireSession(): Promise<AuthenticatedSession> {
     redirect("/account/password");
   }
 
+  // A cohort contact sees their checklist and their own password, and no
+  // other page (D130), whatever address they type. Somebody who holds
+  // another role as well is not confined by this one.
+  if (session.roles.length > 0 && session.roles.every((role) => role === "cohort_contact")) {
+    const path = (await headers()).get("x-roft-path") ?? "";
+    if (!CONTACT_PATHS.some((allowed) => path === allowed || path.startsWith(`${allowed}/`))) {
+      redirect("/checklist");
+    }
+  }
+
   return session;
 }
+
+/** The only pages a cohort contact may open. */
+const CONTACT_PATHS = ["/checklist", "/account", "/notifications"];
 
 /**
  * The signed-in session, without the forced-password-change redirect.

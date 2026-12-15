@@ -43,6 +43,7 @@ const MOVED = [
   "app/paths",
   "app/badges",
   "app/templates",
+  "app/checklist",
   "app/tracker",
   "app/dictionary",
   "app/feedback",

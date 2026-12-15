@@ -36,7 +36,8 @@ export function FileUpload({
       <label className="block space-y-1.5">
         <span className="block text-sm font-medium">{t("cohortFile.kind")}</span>
         <select name="kind" value={kind} onChange={(event) => setKind(event.target.value)} className={field}>
-          {COHORT_FILE_KINDS.map((value) => (
+          {/* Evidentiary documents are provided against their line on the checklist. */}
+          {COHORT_FILE_KINDS.filter((value) => value !== "audit_pack").map((value) => (
             <option key={value} value={value}>
               {t(`cohortFile.kind.${value}`)}
             </option>

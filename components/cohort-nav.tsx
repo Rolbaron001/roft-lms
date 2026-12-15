@@ -34,6 +34,7 @@ export async function CohortNav({ cohortId, current }: { cohortId: string; curre
   const sheetHref: Record<CohortSheet, string | null> = {
     overview: base,
     learners: `${base}/learners`,
+    checklist: session.permissions.includes("checklist:manage") ? `${base}/checklist` : null,
     plan: `${base}/plan`,
     sessions: `${base}/sessions`,
     induction: `${base}/induction`,

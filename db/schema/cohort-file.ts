@@ -24,6 +24,8 @@ export const cohortFileKind = pgEnum("cohort_file_kind", [
   "other",
   // Minutes of management and staff meetings, which the monitor asks for (D122).
   "meeting_minutes",
+  // A document provided against the cohort's evidentiary checklist (D130).
+  "audit_pack",
 ]);
 
 export const cohortFiles = pgTable(

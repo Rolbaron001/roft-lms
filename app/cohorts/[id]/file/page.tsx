@@ -76,7 +76,12 @@ export default async function CohortFilePage({
         return text;
     }
   };
-  const label = (item: FolderItem) => (item.label.startsWith("feedback:") ? t("cohortFile.feedbackRequests", { count: item.label.split(":")[1] }) : dated(item.label));
+  const label = (item: FolderItem) =>
+    item.label === "checklist:"
+      ? t("cohortFile.toChecklist")
+      : item.label.startsWith("feedback:")
+        ? t("cohortFile.feedbackRequests", { count: item.label.split(":")[1] })
+        : dated(item.label);
 
   return (
     <AppShell tenant={tenant} session={session}>

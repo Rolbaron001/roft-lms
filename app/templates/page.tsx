@@ -110,6 +110,14 @@ export default async function TemplatesPage() {
             </Link>
             <span className="text-[var(--muted)]">: {t("templates.fisaNote")}</span>
           </li>
+          {session.permissions.includes("checklist:manage") ? (
+            <li>
+              <Link href="/templates/checklists" className="underline underline-offset-2">
+                {t("ckl.templates.title")}
+              </Link>
+              <span className="text-[var(--muted)]">: {t("ckl.templates.signpost")}</span>
+            </li>
+          ) : null}
           <li>
             <Link href="/qualifications" className="underline underline-offset-2">
               {t("templates.curriculum")}

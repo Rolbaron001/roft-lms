@@ -71,13 +71,13 @@ describe("who reads the regulator library", () => {
   });
 
   it("keeps it from learners, guests and the employer's people", () => {
-    for (const role of ["learner", "guest", "workplace_coach", "line_manager"] as Role[]) {
+    for (const role of ["learner", "guest", "workplace_coach", "line_manager", "cohort_contact"] as Role[]) {
       expect(can({ roles: [role] }, "regulator:read"), role).toBe(false);
     }
   });
 
   it("names every role in one list or the other", () => {
-    const named = new Set<Role>([...staff, "learner", "guest", "workplace_coach", "line_manager"]);
+    const named = new Set<Role>([...staff, "learner", "guest", "workplace_coach", "line_manager", "cohort_contact"]);
     expect((Object.keys(ROLE_PERMISSIONS) as Role[]).filter((role) => !named.has(role))).toEqual([]);
   });
 

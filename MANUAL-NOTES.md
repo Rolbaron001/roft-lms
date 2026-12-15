@@ -1738,6 +1738,63 @@ them a candidate registration number. Record it on the cohort's EISA page,
 in the learner's row (**Candidate no.**), once the learner is entered. The
 learner sees it on their calendar beside the EISA date.
 
+## 6ai21. A cohort's evidentiary checklist and its contact (15 December 2026)
+
+The employer's representative or project manager provides the cohort's
+documents for the B-BBEE scorecard and the SARS learnership audit on the
+platform, through a link, and sees nothing else (job sheet D130).
+
+**What the provider must have in place**
+
+- **Its checklist as a Word document (.docx).** Each document is one row of
+  a table whose first column is headed **Evidentiary Documentation**; the
+  second column holds its purpose. A row with only a heading of the form
+  `A. Core Enrolment ...` (a capital letter, a full stop, a space) starts a
+  section. Other tables in the document (the cohort header, signatures, a
+  reference key) are ignored.
+- **Wording the platform reads.** "per Learner" in a document's name makes it
+  one per learner. "Learnership" anywhere in its section, name or purpose
+  makes it for a learnership only. Section E, a certificate or statement of
+  achievement makes it due at completion; payslips, payroll, attendance,
+  logbooks and progress reports make it kept up to date while the programme
+  runs. Names beginning "SDP" or "LEISA", the provider's own name, "Attendance
+  Records" alone and "EISA Attendance Register" are the provider's own
+  documents. Each guess can be corrected before the checklist is confirmed.
+- **One confirmation.** Under **Management, Evidentiary checklists**, read the
+  document, check each line and choose **Confirm this checklist**. Once it is
+  used on a cohort its lines are fixed; read the document again as a new
+  checklist to change them.
+
+**On each cohort**
+
+- On the cohort's **Checklist** sheet (Setup and enrolment tab), choose the
+  checklist and give the contact's email address. They receive a link that
+  works for 30 days; a fresh one goes each week until they open it.
+- On first opening it they give their name, ID or passport number, cell
+  number, designation, company and capacity (employer or project manager),
+  and choose a password. They are added under **People** with the role
+  **Cohort contact**, and can open only the checklist, their messages and
+  their own account.
+- They answer the employer and programme questions at the top. Saying the
+  programme is not a learnership takes the learnership-only documents off.
+- Each upload is filed in the cohort's file, in the folder **Evidentiary
+  Documents**, so it is in the cohort's zip and its archive.
+- Staff accept a document, return it with a note (the contact is emailed at
+  once) or mark it not applicable, then **Finalise the checklist**.
+
+**Reminders** (sent with the daily notification run)
+
+- Documents due at the start: weekly while any is outstanding or returned.
+- Documents kept up to date: monthly while the cohort is running.
+- Documents due at completion: weekly once the cohort is finished.
+- Nothing after the checklist is finalised.
+
+**Removal.** When the cohort's archive is verified or the cohort is
+cancelled, the contact's link is closed and their role ended. If they hold no
+other role and are not the contact on another live cohort, their name, address,
+ID number and password are cleared and their sittings ended. The documents
+stay with the cohort.
+
 ## 6ai20. Answers settled on 11 December 2026
 
 - **The provider's telephone number** goes under **Settings, Provider

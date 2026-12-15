@@ -9,9 +9,15 @@ import { NextResponse, type NextRequest } from "next/server";
  * (db/client.ts), so this is the first of two locks, not the only one.
  */
 export function proxy(request: NextRequest) {
-  if (!request.cookies.get("roft_view_as")?.value) return NextResponse.next();
-  if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS") return NextResponse.next();
-  if (request.nextUrl.pathname === "/api/view-as/stop") return NextResponse.next();
+  // The page asked for, so requireSession can keep a cohort contact on their
+  // checklist (D130). Set by the platform here, never taken from the browser.
+  const headers = new Headers(request.headers);
+  headers.set("x-roft-path", request.nextUrl.pathname);
+  const next = () => NextResponse.next({ request: { headers } });
+
+  if (!request.cookies.get("roft_view_as")?.value) return next();
+  if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS") return next();
+  if (request.nextUrl.pathname === "/api/view-as/stop") return next();
   return NextResponse.json(
     { ok: false, error: "You are viewing the platform as somebody else, so nothing can be changed. Stop viewing first." },
     { status: 403 },

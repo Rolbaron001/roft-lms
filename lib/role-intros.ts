@@ -29,7 +29,8 @@ export type IntroKey =
   | "platform"
   | "qa"
   | "designer"
-  | "guest";
+  | "guest"
+  | "contact";
 
 /** What a person can do, as a link. Phrase key `intro.item.<key>`. */
 export type IntroItem = { key: string; href: string; anyPermission: Permission[] };
@@ -105,6 +106,7 @@ export const INTRO_ITEMS: Record<IntroKey, IntroItem[]> = {
     item("previewLearner", "/qualifications", "course:author"),
   ],
   guest: [item("guestPreview", "/#open-to-guests", "guest:preview")],
+  contact: [item("checklist", "/checklist", "checklist:contribute")],
 };
 
 const BY_ROLE: Record<Role, IntroKey> = {
@@ -122,6 +124,7 @@ const BY_ROLE: Record<Role, IntroKey> = {
   quality_assurer: "qa",
   instructional_designer: "designer",
   guest: "guest",
+  cohort_contact: "contact",
 };
 
 /** The introduction for one role, the pair's one when the provider combines them. */

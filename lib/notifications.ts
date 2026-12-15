@@ -94,6 +94,15 @@ export type NotificationKind =
   /** To a learner: the cohort's welcome, with their link to set a password (D91, 3 December 2026). */
   | "cohort.welcome"
   /**
+   * A cohort's evidentiary checklist (D130, 15 December 2026): the link to
+   * the outside party, their reminders, a document returned to them, and a
+   * note to staff when something is provided.
+   */
+  | "checklist.invite"
+  | "checklist.reminder"
+  | "checklist.returned"
+  | "checklist.provided"
+  /**
    * Heidi's life cycle (D99): a cohort activated, to learners who already
    * have a password; the induction's calendar invitation; a mock EISA below
    * the pass mark, to the facilitator; work 48 hours overdue, to the learner

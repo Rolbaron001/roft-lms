@@ -12,5 +12,6 @@ export const COHORT_FILE_KINDS = [
   "meeting_minutes",
   "correspondence",
   "other",
+  "audit_pack",
 ] as const;
 export type CohortFileKind = (typeof COHORT_FILE_KINDS)[number];

@@ -44,6 +44,11 @@ export const PERMISSIONS = [
   "enrolment:read_own",
   "enrolment:manage",
 
+  // A cohort's evidentiary checklist (D130): managed by the provider, and
+  // contributed to by the outside party the link was sent to.
+  "checklist:manage",
+  "checklist:contribute",
+
   // Delivery: the dated occasions a cohort meets, and who was there.
   //
   // Scheduling and taking a register are separated because they are done by
@@ -213,6 +218,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   tenant_admin: [
     "regulator:read",
     "extension:use",
+    "checklist:manage",
     "appeal:manage",
     "records:read",
     "records:manage",
@@ -350,6 +356,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   skills_development_facilitator: [
     "regulator:read",
     "extension:use",
+    "checklist:manage",
     "support:act",
     "user:read",
     "course:read",
@@ -432,6 +439,15 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
    * it would otherwise offer (navigation.ts, `notWith`).
    */
   guest: ["guest:preview", "course:read", "report:own"],
+
+  /**
+   * The outside party who provides a cohort's evidentiary documents (D130).
+   * The narrowest role there is: their own checklist and nothing else. Which
+   * checklist is decided by the checklist itself (cohortChecklists.contactUserId),
+   * and every page but /checklist and their own password is closed to them in
+   * requireSession (lib/request.ts).
+   */
+  cohort_contact: ["checklist:contribute"],
 };
 
 /**

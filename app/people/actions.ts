@@ -77,7 +77,8 @@ export async function invitePersonAction(
   try {
     const { initialPassword } = await invitePerson(session, {
       ...readPersonFields(formData),
-      roles: formData.getAll("roles").map(String) as Role[],
+      // A cohort contact is made through the checklist link, never here.
+      roles: formData.getAll("roles").map(String) as Exclude<Role, "cohort_contact">[],
     });
 
     revalidatePath("/people");

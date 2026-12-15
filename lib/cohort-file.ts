@@ -68,6 +68,7 @@ export const COHORT_FOLDERS = [
   "programmeFeedback",
   "wem",
   "monitoring",
+  "auditPack",
 ] as const;
 export type CohortFolder = (typeof COHORT_FOLDERS)[number];
 
@@ -85,6 +86,7 @@ export const FOLDER_NAME: Record<CohortFolder, string> = {
   programmeFeedback: "Programme Feedback Forms",
   wem: "WEM",
   monitoring: "M&E",
+  auditPack: "Evidentiary Documents",
 };
 
 /** Which folder a stored cohort file belongs in. */
@@ -98,6 +100,7 @@ export const FOLDER_OF: Record<CohortFileKind, CohortFolder> = {
   correspondence: "monitoring",
   other: "monitoring",
   meeting_minutes: "monitoring",
+  audit_pack: "auditPack",
 };
 
 const fileInput = z.object({
@@ -463,6 +466,13 @@ export async function cohortFileView(session: AuthenticatedSession, cohortId: st
         key: "monitoring",
         count: files.filter((file) => FOLDER_OF[file.kind] === "monitoring").length,
         items: fileItems("monitoring"),
+        missing: [],
+      },
+      // The evidentiary checklist's documents (D130); worked on from the checklist.
+      {
+        key: "auditPack",
+        count: files.filter((file) => FOLDER_OF[file.kind] === "auditPack").length,
+        items: [...fileItems("auditPack"), { label: "checklist:", href: `${base}/checklist` }],
         missing: [],
       },
     ];

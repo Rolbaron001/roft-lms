@@ -64,6 +64,9 @@ export type NavSection = { label: string | null; items: NavItem[] };
 export const NAV: NavSection[] = [
   { label: null, items: [{ href: "/", label: "Home", permission: "report:own" }] },
 
+  // A cohort contact's one page (D130).
+  { label: null, items: [{ href: "/checklist", label: "Checklist", permission: "checklist:contribute" }] },
+
   // A learner's own calendar and roll-out schedule (D94, 3 December 2026).
   { label: null, items: [{ href: "/my-calendar", label: "My calendar", permission: "enrolment:read_own", notWith: "enrolment:read_all" }] },
 
@@ -341,6 +344,12 @@ export const NAV: NavSection[] = [
         href: "/templates",
         label: "Templates",
         anyPermission: ["tenant:manage_branding", "tenant:manage_settings"],
+      },
+      // The provider's evidentiary checklists, read from its own document (D130).
+      {
+        href: "/templates/checklists",
+        label: "Evidentiary checklists",
+        permission: "checklist:manage",
       },
       /*
         Who is placed where, under whom, and on which modules.

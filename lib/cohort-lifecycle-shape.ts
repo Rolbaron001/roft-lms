@@ -303,6 +303,7 @@ export type CohortTab = "setup" | "rollout" | "delivery" | "eisa";
 export type CohortSheet =
   | "overview"
   | "learners"
+  | "checklist"
   | "plan"
   | "sessions"
   | "induction"
@@ -314,7 +315,7 @@ export type CohortSheet =
   | "archive";
 
 export const COHORT_TABS: { key: CohortTab; sheets: CohortSheet[] }[] = [
-  { key: "setup", sheets: ["overview", "learners"] },
+  { key: "setup", sheets: ["overview", "learners", "checklist"] },
   { key: "rollout", sheets: ["plan", "sessions", "induction", "file"] },
   { key: "delivery", sheets: ["run", "results"] },
   { key: "eisa", sheets: ["eisa", "monitoring", "archive"] },
