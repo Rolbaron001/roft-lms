@@ -107,6 +107,8 @@ async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, pro
     }
     const json = parseJson(text);
     if (json === null) {
+      // Kept, so that a failure can be read rather than guessed at.
+      await input.store.write(`${key}.unreadable`, { attempt, text: text.slice(0, 20000) });
       lastProblems = ["The answer was not a JSON object."];
       continue;
     }

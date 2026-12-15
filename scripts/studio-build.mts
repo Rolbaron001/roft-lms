@@ -90,6 +90,9 @@ const out = await buildProgramme({
   year: 2027,
   concurrency: Number(flag("concurrency") ?? 2),
   only: only ? (key) => only.includes(key) : undefined,
+  // --notes=file.json: {"study-units": "..."}, the designer's instruction for
+  // a document written again, as "Propose again" and "Write it again" give it.
+  guidance: flag("notes") ? (JSON.parse(await readFile(flag("notes")!, "utf8")) as Record<string, string>) : undefined,
   studyUnitsOnly: args.includes("--units-only"),
   log: (line) => console.log(`[${Math.round((Date.now() - started) / 1000)}s] ${line}`),
 });

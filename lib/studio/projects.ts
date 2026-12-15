@@ -1,5 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { and, asc, desc, eq } from "drizzle-orm";
 import JSZip from "jszip";
@@ -12,6 +11,7 @@ import { ingestUpload } from "../folder-import";
 import type { AuthenticatedSession } from "../session";
 import { buildProgramme, studyUnitsFor, type Ask, type Store } from "./build";
 import { readProgrammeSources } from "./sources";
+import { REPLY_ONLY } from "./ask";
 import { checkStudyUnits, documentPlan } from "./plan";
 import { studyUnitsSchema, type ProgrammeSource, type StudyUnitPlan } from "./model";
 import type { Look } from "./ooxml";
@@ -132,15 +132,13 @@ async function stillOn(session: AuthenticatedSession): Promise<boolean> {
 function sessionAsk(session: AuthenticatedSession): Ask {
   return async ({ task, system, prompt }) => {
     if (!(await stillOn(session))) throw new StudioError("Your AI extension was switched off or you signed out; the build has paused. Switch it on and press Continue.");
-    const workdir = await mkdtemp(join(tmpdir(), "studio-"));
-    try {
-      const result = await runExtension({ ...session, aiOn: true }, { task, system, prompt, workdir, answerFile: "answer.json", timeoutMs: 30 * 60_000 });
-      if (!result.ok) throw new StudioError(result.error ?? "The AI extension did not answer.");
-      const file = await readFile(join(workdir, "answer.json"), "utf8").catch(() => null);
-      return file ?? result.text ?? "";
-    } finally {
-      await rm(workdir, { recursive: true, force: true }).catch(() => {});
-    }
+    // In the reply, for every provider: see lib/studio/ask.ts for why not a file.
+    const result = await runExtension(
+      { ...session, aiOn: true },
+      { task, system, prompt: `${prompt}\n\n${REPLY_ONLY}`, timeoutMs: 30 * 60_000 },
+    );
+    if (!result.ok) throw new StudioError(result.error ?? "The AI extension did not answer.");
+    return result.text ?? "";
   };
 }
 
