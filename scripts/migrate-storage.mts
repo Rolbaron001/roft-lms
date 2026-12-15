@@ -84,6 +84,8 @@ const SOURCES: { table: string; column: string; archived?: boolean }[] = [
   // 9 December 2026).
   { table: "users", column: "signature_storage_key" },
   { table: "statements_of_results", column: "signature_storage_key" },
+  // The programme studio's source and built documents (D133, 15 December 2026).
+  { table: "studio_files", column: "storage_key" },
 ];
 
 async function main() {

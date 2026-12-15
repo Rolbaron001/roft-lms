@@ -1,0 +1,192 @@
+import { z } from "zod";
+
+/**
+ * The programme studio's shapes.
+ *
+ * Two kinds live here. The **source** is what the three regulator documents
+ * say, read by rules (lib/curriculum-parse.ts and friends), never by a model.
+ * The **content** shapes are what a model is asked to return for each
+ * document; they are checked with zod before anything is rendered, so a
+ * malformed answer fails loudly at the step that produced it.
+ *
+ * Imports only zod, so a form can use these types.
+ */
+
+export type SourceElement = { code: string; kind: string; description: string };
+export type SourceCriterion = { code: string; description: string };
+export type SourceTopic = {
+  /** As the curriculum writes it: KM-01-KT01, PM-02-PS03, WM-01-WE02. */
+  code: string;
+  title: string;
+  weightPercent: number | null;
+  elements: SourceElement[];
+  criteria: SourceCriterion[];
+};
+export type SourceModule = {
+  /** Short code: KM-01, PM-03, WM-05. */
+  code: string;
+  /** The curriculum's full identifier: 333908-001-00-KM-01. */
+  fullCode: string;
+  component: "knowledge" | "practical" | "workplace";
+  title: string;
+  credits: number | null;
+  nqfLevel: number | null;
+  topics: SourceTopic[];
+};
+
+export type ExitLevelOutcome = { number: string; description: string; criteria: string[] };
+
+export type ProgrammeSource = {
+  saqaId: string;
+  title: string;
+  nqfLevel: number | null;
+  totalCredits: number | null;
+  curriculumCode: string | null;
+  kind: "full" | "part" | "skills_programme";
+  exitLevelOutcomes: ExitLevelOutcome[];
+  modules: SourceModule[];
+  /** Disagreements between the documents, recorded rather than resolved. */
+  notes: string[];
+  /** The documents' own words, handed to a model as reference. */
+  text: { curriculum: string; qualification: string; assessment: string };
+};
+
+/* ------------------------------------------------------------------ */
+/* Study units: the first thing a model is asked, and a person approves */
+
+export const studyUnitsSchema = z.object({
+  /** What the assessment specification says about the external assessment, in two or three sentences. */
+  externalAssessment: z.string(),
+  /** The quality partner named in the documents, e.g. "Services SETA". */
+  qualityPartner: z.string(),
+  studyUnits: z
+    .array(
+      z.object({
+        number: z.number().int().min(1),
+        title: z.string().min(3),
+        /** The exit level outcome(s) the unit is anchored to, by number. */
+        outcomes: z.array(z.string()).min(1),
+        /** Modules whose credits this unit carries. Every module exactly once across all units. */
+        primary: z.array(z.string()).min(1),
+        supporting: z.array(z.object({ code: z.string(), note: z.string() })).default([]),
+        /** How the external assessment touches this unit, e.g. "EISA: Written exam" or "EISA: PoE and written exam". */
+        external: z.string(),
+        rationale: z.string(),
+      }),
+    )
+    .min(1),
+});
+export type StudyUnitPlan = z.infer<typeof studyUnitsSchema>;
+
+/* ------------------------------------------------------------------ */
+/* Workbooks (formative: no marks) and their assessor guides            */
+
+const item = z.object({
+  /** The question, statement, column-A entry or task. */
+  prompt: z.string().min(2),
+  /** Multiple choice: the options, without letters. */
+  options: z.array(z.string()).optional(),
+  /** The correct letter, True or False, or the model answer. */
+  answer: z.string().min(1),
+  /** What the assessor looks for; accepted alternatives. */
+  guidance: z.string().optional(),
+});
+
+export const ACTIVITY_TYPES = ["mcq", "multi_select", "true_false", "match", "compare", "short", "long", "task"] as const;
+
+export const activitySchema = z.object({
+  title: z.string().min(3),
+  type: z.enum(ACTIVITY_TYPES),
+  /** The topic or practical skill code this activity covers, e.g. KM-01-KT02. */
+  topic: z.string(),
+  elements: z.array(z.string()).default([]),
+  /** Criterion codes, IAC0101 form. */
+  criteria: z.array(z.string()).min(1),
+  instructions: z.string(),
+  /** A workplace scenario, where the activity has one. */
+  scenario: z.string().optional(),
+  /** Match the column: column B, without letters. */
+  columnB: z.array(z.string()).optional(),
+  items: z.array(item).min(1),
+});
+export type Activity = z.infer<typeof activitySchema>;
+
+export const workbookSchema = z.object({
+  /** One sentence: the module's purpose, from the curriculum. */
+  focus: z.string(),
+  activities: z.array(activitySchema).min(3),
+  rubric: z
+    .array(
+      z.object({
+        criterion: z.string(),
+        description: z.string(),
+        competent: z.string(),
+        notYetCompetent: z.string(),
+      }),
+    )
+    .min(1),
+});
+export type WorkbookContent = z.infer<typeof workbookSchema>;
+
+/* ------------------------------------------------------------------ */
+/* Summative assessments (marked) and their assessor guides            */
+
+export const questionSchema = z.object({
+  prompt: z.string().min(2),
+  marks: z.number().int().min(1),
+  options: z.array(z.string()).optional(),
+  /** Correct letter(s), True/False, or the model answer with the points that earn marks. */
+  answer: z.string().min(1),
+  /** How marks are awarded: one line per mark point, or a rubric. */
+  markingGuide: z.string(),
+  /** Module and criterion, e.g. "KM-01 IAC0101". */
+  criteria: z.array(z.string()).min(1),
+  bloom: z.string(),
+});
+
+export const summativeSchema = z.object({
+  sections: z
+    .array(
+      z.object({
+        title: z.string(),
+        type: z.enum(ACTIVITY_TYPES),
+        modules: z.array(z.string()).min(1),
+        instructions: z.string(),
+        scenario: z.string().optional(),
+        columnB: z.array(z.string()).optional(),
+        questions: z.array(questionSchema).min(1),
+      }),
+    )
+    .min(3),
+});
+export type SummativeContent = z.infer<typeof summativeSchema>;
+
+/* ------------------------------------------------------------------ */
+/* The handbook, written one topic or practical skill at a time         */
+
+export const handbookPartSchema = z.object({
+  introduction: z.string(),
+  sections: z
+    .array(
+      z.object({
+        heading: z.string(),
+        /** Covers these element codes. */
+        elements: z.array(z.string()).default([]),
+        paragraphs: z.array(z.string()).min(1),
+        bullets: z.array(z.string()).default([]),
+        example: z.object({ title: z.string(), text: z.string() }).optional(),
+        table: z.object({ header: z.array(z.string()).min(2), rows: z.array(z.array(z.string())).min(1) }).optional(),
+      }),
+    )
+    .min(1),
+  keyTerms: z.array(z.object({ term: z.string(), definition: z.string() })).default([]),
+  summary: z.string(),
+});
+export type HandbookPart = z.infer<typeof handbookPartSchema>;
+
+export const handbookFrontSchema = z.object({
+  introduction: z.array(z.string()).min(2),
+  howToUse: z.array(z.string()).min(1),
+  conclusion: z.array(z.string()).min(2),
+});
+export type HandbookFront = z.infer<typeof handbookFrontSchema>;

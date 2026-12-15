@@ -25,6 +25,11 @@ export type NavItem = {
    */
   term?: TermKey;
   permission?: Permission;
+  /**
+   * Shown only to a person granted it individually (the programme studio,
+   * `users.programmeStudio`), whatever their roles.
+   */
+  personal?: "programmeStudio";
   /** Shown when the person holds any one of these. */
   anyPermission?: Permission[];
   /**
@@ -107,6 +112,14 @@ export const NAV: NavSection[] = [
           "assessment:assess",
           "assessment:moderate",
         ],
+      },
+      // The programme studio: builds a whole programme from the regulator's
+      // documents (job sheet D133). Granted to one person, not to a role.
+      {
+        href: "/studio",
+        label: "Programme studio",
+        personal: "programmeStudio",
+        permission: "qualification:manage",
       },
       // Occupational skills programmes: founded on two documents rather than a
       // qualification's three, so listed and added on their own (job sheet D39).
@@ -519,7 +532,7 @@ export function navigationCatalogue(): {
   heading: string | null;
 }[] {
   return NAV.flatMap((section) =>
-    section.items.map((item) => ({
+    section.items.filter((item) => !item.personal).map((item) => ({
       href: item.href,
       label: item.label,
       heading: section.label,

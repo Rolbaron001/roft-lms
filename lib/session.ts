@@ -44,6 +44,11 @@ export type AuthenticatedSession = {
    */
   aiOn: boolean;
   /**
+   * The programme studio is granted to this person (db/schema/tenancy.ts,
+   * `users.programmeStudio`). Optional: absent means no.
+   */
+  programmeStudio?: boolean;
+  /**
    * The language this person chose, or null to follow their provider's
    * (job sheet D9). Optional because a session made anywhere but
    * `resolveSession`, as tests make them, has no reason to know it.
@@ -307,6 +312,7 @@ export async function resolveSession(
         locale: users.locale,
         guidance: users.guidance,
         accessEndsAt: users.accessEndsAt,
+        programmeStudio: users.programmeStudio,
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
@@ -354,6 +360,7 @@ export async function resolveSession(
       permissions: permissionsFor({ roles }),
       mustChangePassword: row.mustChangePassword,
       aiOn: row.aiOnSince !== null,
+      programmeStudio: row.programmeStudio,
       locale: row.locale,
       guidance: row.guidance,
       heldRoles: held,

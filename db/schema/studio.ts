@@ -1,0 +1,83 @@
+import { index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { organisations, users } from "./tenancy";
+
+/**
+ * The programme studio (job sheet D133; Roland and Heidi, 15 December 2026).
+ *
+ * Builds a whole learning programme (study units, roll-out schedule, handbook,
+ * workbooks, summative assessments and their guides, the programme matrix)
+ * from the three regulator documents, through the person's own AI extension,
+ * and hands the result to the folder import as if it had been uploaded.
+ *
+ * A project is one programme. Its source documents and the documents built
+ * are files in storage; every model answer is kept, so a build that stops is
+ * resumed and one rejected document is written again on its own.
+ */
+export const studioProjects = pgTable(
+  "studio_projects",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    saqaId: text("saqa_id"),
+    /**
+     * reading → units (study units proposed, awaiting approval) → approved →
+     * building → built; failed when a step could not finish.
+     */
+    status: text("status").notNull().default("reading"),
+    /** The programme record read from the documents (lib/studio/model.ts ProgrammeSource). */
+    source: jsonb("source"),
+    /** Prefix, cohort name, year and the schedule rules (lib/studio/plan.ts ScheduleRules). */
+    settings: jsonb("settings").notNull(),
+    /** Documents written so far, of how many, and what failed. */
+    done: integer("done").notNull().default(0),
+    total: integer("total").notNull().default(0),
+    message: text("message"),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    /** The folder import it was sent to, once sent. */
+    ingestJobId: uuid("ingest_job_id"),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("studio_projects_org_idx").on(t.organisationId)],
+);
+
+export const studioFiles = pgTable(
+  "studio_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => studioProjects.id, { onDelete: "cascade" }),
+    /** source: a regulator document uploaded; built: a document the studio wrote. */
+    kind: text("kind").notNull(),
+    /** The path inside the programme's folder, e.g. "Study Unit 1/CF 118706 SU1 WB1.docx". */
+    path: text("path").notNull(),
+    storageKey: text("storage_key").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("studio_files_project_idx").on(t.projectId)],
+);
+
+export const studioAnswers = pgTable(
+  "studio_answers",
+  {
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => studioProjects.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    value: jsonb("value").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.key] })],
+);

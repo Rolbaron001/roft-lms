@@ -1,0 +1,312 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { and, asc, desc, eq } from "drizzle-orm";
+import JSZip from "jszip";
+import { withTenant } from "@/db/client";
+import { organisations, sessions, studioAnswers, studioFiles, studioProjects } from "@/db/schema";
+import { buildStorageKey, getObject, putObject } from "../storage";
+import { runExtension, extensionState } from "../extensions";
+import { holidayDates } from "../public-holidays";
+import { ingestUpload } from "../folder-import";
+import type { AuthenticatedSession } from "../session";
+import { buildProgramme, studyUnitsFor, type Ask, type Store } from "./build";
+import { readProgrammeSources } from "./sources";
+import { checkStudyUnits, documentPlan } from "./plan";
+import { studyUnitsSchema, type ProgrammeSource, type StudyUnitPlan } from "./model";
+import type { Look } from "./ooxml";
+
+/**
+ * The programme studio's projects, for the one person granted it.
+ *
+ * Everything here refuses anybody without the grant (`users.programmeStudio`),
+ * whatever their roles, and the pages answer "not found" rather than "not
+ * allowed", so the studio is not visible by its absence either.
+ */
+
+export class StudioAccessError extends Error {}
+export class StudioError extends Error {}
+
+export function hasStudio(session: AuthenticatedSession): boolean {
+  return session.programmeStudio === true && !session.viewAs;
+}
+
+function assertStudio(session: AuthenticatedSession) {
+  if (!hasStudio(session)) throw new StudioAccessError("Not found.");
+}
+
+export type StudioSettings = {
+  prefix: string;
+  cohortName: string;
+  year: number;
+  induction: string;
+  firstLecture: string;
+  weekday: number;
+  perMonth: number;
+  lectureStart: string;
+  lectureEnd: string;
+  summativeEnd: string;
+  inductionStart: string;
+  inductionEnd: string;
+  moderationDays: number;
+  eisaPreparation: number;
+};
+
+export async function listProjects(session: AuthenticatedSession) {
+  assertStudio(session);
+  return withTenant(session.organisationId, (tx) =>
+    tx.select().from(studioProjects).where(eq(studioProjects.createdById, session.userId)).orderBy(desc(studioProjects.createdAt)),
+  );
+}
+
+export async function getProject(session: AuthenticatedSession, id: string) {
+  assertStudio(session);
+  return withTenant(session.organisationId, async (tx) => {
+    const [project] = await tx
+      .select()
+      .from(studioProjects)
+      .where(and(eq(studioProjects.id, id), eq(studioProjects.createdById, session.userId)))
+      .limit(1);
+    if (!project) return null;
+    const files = await tx.select().from(studioFiles).where(eq(studioFiles.projectId, id)).orderBy(asc(studioFiles.path));
+    const [units] = await tx.select().from(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, "study-units"))).limit(1);
+    const plan = units ? studyUnitsSchema.safeParse(units.value) : null;
+    return { project, files, plan: plan?.success ? plan.data : null };
+  });
+}
+
+/** A new project: the regulator documents stored and read by rules. No model yet. */
+export async function createProject(session: AuthenticatedSession, uploads: { filename: string; bytes: Uint8Array }[], settings: StudioSettings): Promise<string> {
+  assertStudio(session);
+  const source = await readProgrammeSources(uploads);
+  return withTenant(session.organisationId, async (tx) => {
+    const [project] = await tx
+      .insert(studioProjects)
+      .values({
+        organisationId: session.organisationId,
+        title: source.title || uploads[0].filename,
+        saqaId: source.saqaId || null,
+        status: "units",
+        source,
+        settings,
+        createdById: session.userId,
+      })
+      .returning({ id: studioProjects.id });
+    for (const upload of uploads) {
+      const key = buildStorageKey(session.organisationId, `studio-${project.id}`, upload.filename, "programme");
+      const stored = await putObject(key, upload.bytes);
+      await tx.insert(studioFiles).values({ organisationId: session.organisationId, projectId: project.id, kind: "source", path: upload.filename, storageKey: key, sizeBytes: stored.sizeBytes });
+    }
+    return project.id;
+  });
+}
+
+function storeFor(session: AuthenticatedSession, projectId: string): Store {
+  return {
+    async read(key) {
+      const [row] = await withTenant(session.organisationId, (tx) =>
+        tx.select().from(studioAnswers).where(and(eq(studioAnswers.projectId, projectId), eq(studioAnswers.key, key))).limit(1),
+      );
+      return row?.value ?? null;
+    },
+    async write(key, value) {
+      await withTenant(session.organisationId, (tx) =>
+        tx
+          .insert(studioAnswers)
+          .values({ organisationId: session.organisationId, projectId, key, value: value as object })
+          .onConflictDoUpdate({ target: [studioAnswers.projectId, studioAnswers.key], set: { value: value as object, updatedAt: new Date() } }),
+      );
+    },
+  };
+}
+
+/** The person's sitting still has the extension on: checked before every question, so signing out stops a build. */
+async function stillOn(session: AuthenticatedSession): Promise<boolean> {
+  const [row] = await withTenant(session.organisationId, (tx) =>
+    tx.select({ on: sessions.aiOnSince, revoked: sessions.revokedAt, ends: sessions.absoluteExpiresAt }).from(sessions).where(eq(sessions.id, session.sessionId)).limit(1),
+  );
+  return !!row && row.on !== null && row.revoked === null && row.ends > new Date();
+}
+
+/** The person's own AI extension, Gemini or Claude, as the studio's question. */
+function sessionAsk(session: AuthenticatedSession): Ask {
+  return async ({ task, system, prompt }) => {
+    if (!(await stillOn(session))) throw new StudioError("Your AI extension was switched off or you signed out; the build has paused. Switch it on and press Continue.");
+    const workdir = await mkdtemp(join(tmpdir(), "studio-"));
+    try {
+      const result = await runExtension({ ...session, aiOn: true }, { task, system, prompt, workdir, answerFile: "answer.json", timeoutMs: 30 * 60_000 });
+      if (!result.ok) throw new StudioError(result.error ?? "The AI extension did not answer.");
+      const file = await readFile(join(workdir, "answer.json"), "utf8").catch(() => null);
+      return file ?? result.text ?? "";
+    } finally {
+      await rm(workdir, { recursive: true, force: true }).catch(() => {});
+    }
+  };
+}
+
+async function lookFor(session: AuthenticatedSession): Promise<Look> {
+  const [org] = await withTenant(session.organisationId, (tx) => tx.select().from(organisations).where(eq(organisations.id, session.organisationId)).limit(1));
+  // The provider's logo: stored, or shipped in /public with the deployment.
+  let logoPng: Uint8Array | null = null;
+  if (org?.logoStorageKey && org.logoMimeType === "image/png") logoPng = await getObject(org.logoStorageKey).catch(() => null);
+  else if (org?.logoUrl?.startsWith("/") && org.logoUrl.toLowerCase().endsWith(".png")) {
+    logoPng = await readFile(join(process.cwd(), "public", org.logoUrl.slice(1))).then((b) => new Uint8Array(b)).catch(() => null);
+  }
+  const isPng = !!logoPng && logoPng.length > 24 && logoPng[1] === 0x50;
+  const view = isPng ? new DataView(logoPng!.buffer, logoPng!.byteOffset) : null;
+  const montserrat = org?.typeface === "montserrat-open-sans";
+  return {
+    providerName: org?.displayName ?? "",
+    primary: org?.primaryColour ?? "#0D1E32",
+    accent: org?.accentColour ?? "#B9975B",
+    soft: org?.backgroundColour ?? "#F4F1EC",
+    headingFont: montserrat ? "Montserrat" : "Calibri",
+    bodyFont: montserrat ? "Open Sans" : "Calibri",
+    logoPng: isPng ? logoPng : null,
+    logoAspect: view ? view.getUint32(16) / view.getUint32(20) : 1,
+  };
+}
+
+const running = new Set<string>();
+
+export function isRunning(projectId: string) {
+  return running.has(projectId);
+}
+
+async function setStatus(session: AuthenticatedSession, id: string, values: Partial<typeof studioProjects.$inferInsert>) {
+  await withTenant(session.organisationId, (tx) => tx.update(studioProjects).set({ ...values, updatedAt: new Date() }).where(eq(studioProjects.id, id)));
+}
+
+/**
+ * Starts work in the background and returns at once; the page shows progress.
+ * `stage` "units" proposes the study units; "build" writes every document.
+ */
+export async function startStudio(session: AuthenticatedSession, id: string, stage: "units" | "build", guidance?: Record<string, string>) {
+  assertStudio(session);
+  const state = await extensionState(session);
+  if (!state.on) throw new StudioError("Switch on your AI extension first, at the top of the page.");
+  const found = await getProject(session, id);
+  if (!found) throw new StudioError("That project was not found.");
+  if (running.has(id)) return;
+  if (stage === "build" && !found.project.approvedAt) throw new StudioError("Approve the study units first.");
+  running.add(id);
+
+  const source = found.project.source as ProgrammeSource;
+  const settings = found.project.settings as StudioSettings;
+  const store = storeFor(session, id);
+  if (guidance) for (const [key, note] of Object.entries(guidance)) await store.write(`${key}.note`, note);
+  const notes: Record<string, string> = {};
+  for (const key of Object.keys(guidance ?? {})) notes[key] = guidance![key];
+
+  const input = {
+    source,
+    ask: sessionAsk(session),
+    store,
+    look: await lookFor(session),
+    naming: { provider: settings.prefix, programme: source.saqaId },
+    rules: {
+      induction: settings.induction,
+      inductionStart: settings.inductionStart,
+      inductionEnd: settings.inductionEnd,
+      firstLecture: settings.firstLecture,
+      weekday: settings.weekday,
+      perMonth: settings.perMonth,
+      lectureStart: settings.lectureStart,
+      lectureEnd: settings.lectureEnd,
+      summativeEnd: settings.summativeEnd,
+      moderationDays: settings.moderationDays,
+      eisaPreparation: settings.eisaPreparation,
+      holidays: holidayDates("ZA", Number(settings.induction.slice(0, 4)), Number(settings.induction.slice(0, 4)) + 3),
+    },
+    cohortName: settings.cohortName,
+    year: settings.year,
+    concurrency: 2,
+    guidance: notes,
+    only: guidance ? (key: string) => key in guidance : undefined,
+  };
+
+  void (async () => {
+    try {
+      if (stage === "units") {
+        await setStatus(session, id, { status: "units", message: "Proposing the study units." });
+        const plan = await studyUnitsFor(input);
+        const problems = checkStudyUnits(source, plan);
+        await setStatus(session, id, { status: "units", message: problems.length ? problems.join(" ") : null, approvedAt: null });
+        return;
+      }
+      const plan = (await store.read("study-units")) as StudyUnitPlan;
+      const docs = documentPlan(source, plan);
+      const total = docs.workbooks.length + docs.summatives.length + source.modules.filter((m) => m.component !== "workplace").reduce((a, m) => a + m.topics.length, 0);
+      let done = 0;
+      await setStatus(session, id, { status: "building", done, total, message: null });
+      const out = await buildProgramme({
+        ...input,
+        log: (line) => {
+          if (/^\s+done:/.test(line) || /^\s+asking: hb-/.test(line)) {
+            done += 1;
+            void setStatus(session, id, { done: Math.min(done, total) });
+          }
+        },
+      });
+      await withTenant(session.organisationId, async (tx) => {
+        await tx.delete(studioFiles).where(and(eq(studioFiles.projectId, id), eq(studioFiles.kind, "built")));
+        for (const [path, bytes] of out.files) {
+          const key = buildStorageKey(session.organisationId, `studio-${id}`, path, "programme");
+          const stored = await putObject(key, bytes);
+          await tx.insert(studioFiles).values({ organisationId: session.organisationId, projectId: id, kind: "built", path, storageKey: key, sizeBytes: stored.sizeBytes });
+        }
+      });
+      const failed = out.notes.find((n) => n.title === "Documents not built")?.lines ?? [];
+      await setStatus(session, id, { status: failed.length ? "failed" : "built", done: total, message: failed.length ? failed.join(" ") : null });
+    } catch (err) {
+      await setStatus(session, id, { status: stage === "units" ? "units" : "failed", message: (err as Error).message });
+    } finally {
+      running.delete(id);
+    }
+  })();
+}
+
+export async function approveStudyUnits(session: AuthenticatedSession, id: string) {
+  assertStudio(session);
+  const found = await getProject(session, id);
+  if (!found?.plan) throw new StudioError("There are no study units to approve yet.");
+  const problems = checkStudyUnits(found.project.source as ProgrammeSource, found.plan);
+  if (problems.length) throw new StudioError(problems.join(" "));
+  await setStatus(session, id, { status: "approved", approvedAt: new Date(), message: null });
+}
+
+/** One file, for download. */
+export async function studioFile(session: AuthenticatedSession, projectId: string, fileId: string) {
+  assertStudio(session);
+  const found = await getProject(session, projectId);
+  const file = found?.files.find((f) => f.id === fileId);
+  if (!file) return null;
+  return { name: file.path.split("/").pop() ?? file.path, bytes: await getObject(file.storageKey) };
+}
+
+/** Every built document, as the folder it will be uploaded as. */
+export async function studioZip(session: AuthenticatedSession, projectId: string) {
+  assertStudio(session);
+  const found = await getProject(session, projectId);
+  if (!found) return null;
+  const zip = new JSZip();
+  for (const f of found.files) zip.file(f.kind === "source" ? `Programme Documents/${f.path}` : f.path, await getObject(f.storageKey));
+  return { name: `${found.project.saqaId ?? "programme"} ${found.project.title}.zip`, bytes: await zip.generateAsync({ type: "uint8array" }) };
+}
+
+/** Hands the programme to the folder import, exactly as an uploaded folder. Returns the import's id. */
+export async function sendToLms(session: AuthenticatedSession, projectId: string): Promise<string> {
+  assertStudio(session);
+  const found = await getProject(session, projectId);
+  if (!found) throw new StudioError("That project was not found.");
+  if (!found.files.some((f) => f.kind === "built")) throw new StudioError("Build the programme first.");
+  const incoming: { path: string; bytes: Uint8Array }[] = [];
+  const root = `${found.project.saqaId ?? ""} ${found.project.title}`.trim();
+  for (const f of found.files) {
+    if (f.path.startsWith("_") || /Development Notes/i.test(f.path)) continue;
+    incoming.push({ path: `${root}/${f.kind === "source" ? `Programme Documents/${f.path}` : f.path}`, bytes: await getObject(f.storageKey) });
+  }
+  const job = await ingestUpload(session, incoming, "qualification", root);
+  await setStatus(session, projectId, { ingestJobId: job.id });
+  return job.id;
+}

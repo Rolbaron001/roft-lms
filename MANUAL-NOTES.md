@@ -1980,7 +1980,55 @@ old one is kept under **Superseded editions**. A whole folder can also be
 loaded on the server with `npx tsx scripts/load-regulator-library.mts
 <folder>`.
 
-## 7a. Enrolling a list into a cohort (18 November 2026)
+## 6ai14. The programme studio (15 December 2026)
+
+The studio (**Programme studio** in the menu, `/studio`) builds a whole
+learning programme from the regulator's documents. It is granted to one
+person at a time, on the server, and nobody else sees it in the menu, in the
+menu editor or at its address:
+
+```
+npx tsx scripts/studio-access.mts someone@example.org --on
+npx tsx scripts/studio-access.mts --list
+```
+
+The person also needs a role that may build qualifications, and their own AI
+extension (Claude or Gemini) switched on for the sitting.
+
+What the provider supplies:
+
+- **The regulator's documents:** the qualification document, the curriculum
+  document and the assessment specification (EISA), as published. Nothing
+  else. A study unit plan, a schedule or a template is not needed.
+- **A file name prefix** (Curiosa's is `CF`), the cohort name, the induction
+  date, the first lecture, the lecture day and how many lectures a month, the
+  lecture and summative times, the days allowed for marking and internal
+  moderation and the number of EISA preparation lectures.
+- **The provider's look** is taken from **Settings**: the display name,
+  colours, typeface and logo. Set them before building.
+
+What it builds, named by the provider's convention
+(`CF 118706 SU1 WB1`, `CF 118706 SU1 WB1 AG`, `CF 118706 SU1 SA1 V1`,
+`CF 118706 SU1 SA1 V1 AG`, `CF 118706 Handbook`, `CF 118706 Rollout
+Schedule`, `CF 118706 Study Unit Alignment`, `CF 118706 Learning Programme
+Matrix`):
+
+- one study unit per exit level outcome, with every module the primary
+  module of exactly one study unit, which you approve before anything else;
+- a knowledge module gets one workbook per five topics; a practical module
+  gets one per practical skill, three at most; a work experience module gets
+  none;
+- one summative per study unit in two versions, three hours, 100 marks,
+  pass at 75%, each with an assessor guide that names the criteria assessed;
+- the roll-out schedule, as Word and as Excel (the Excel is the one the LMS
+  reads), with results released only after the marking and moderation days;
+- workbooks carry no marks, and every element and internal assessment
+  criterion of their topics is practised.
+
+Any document can be written again with your instruction. **Send to the
+LMS** puts the whole set through the folder import, where you check what was
+read and the qualification is created in draft.
+ Enrolling a list into a cohort (18 November 2026)
 
 - **Where:** a cohort's page, **Learners**, "Add learners from a spreadsheet";
   or Cohorts, the spreadsheet import, choosing "And put them in" a cohort.

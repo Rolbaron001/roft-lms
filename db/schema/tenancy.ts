@@ -428,6 +428,16 @@ export const users = pgTable(
     mustChangePassword: boolean("must_change_password").notNull().default(false),
 
     /**
+     * The programme studio, for this person (Roland, 15 December 2026: "this
+     * app will only be available for her use, it mustn't be visible to other
+     * users of the LMS"). A grant to one person, not a role: a role would
+     * show it to every instructional designer at every provider. Off for
+     * everyone, and set only from the server (scripts/studio-access.mts), so
+     * nobody can switch it on from inside the platform.
+     */
+    programmeStudio: boolean("programme_studio").notNull().default(false),
+
+    /**
      * When this person's access ends, or null for no end (Heidi, 13 November
      * 2026: a Guest's access "expires automatically after a set timeframe
      * configured by the administrator"). From then they cannot sign in, and a

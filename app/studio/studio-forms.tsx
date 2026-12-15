@@ -1,0 +1,176 @@
+"use client";
+
+import { useActionState } from "react";
+import {
+  approveUnitsAction,
+  buildAction,
+  createProjectAction,
+  proposeUnitsAction,
+  rewriteAction,
+  sendAction,
+  type StudioActionState,
+} from "./actions";
+
+const input = "w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm";
+const button = "rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60";
+const quiet = "rounded-md border border-[var(--border)] px-4 py-2 text-sm font-semibold disabled:opacity-60";
+
+function Said({ state }: { state: StudioActionState }) {
+  if (state.error) return <p role="alert" className="text-sm text-red-700">{state.error}</p>;
+  if (state.done) return <p className="text-sm" style={{ color: "var(--success)" }}>{state.done}</p>;
+  return null;
+}
+
+function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+  return (
+    <label className="block text-sm">
+      <span className="font-medium">{label}</span>
+      <span className="mt-1 block">{children}</span>
+      {hint ? <span className="mt-1 block text-xs text-[var(--muted)]">{hint}</span> : null}
+    </label>
+  );
+}
+
+export function NewProjectForm({ prefix }: { prefix: string }) {
+  const [state, act, pending] = useActionState(createProjectAction, {});
+  return (
+    <form action={act} className="grid gap-4 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <Field label="The regulator's documents" hint="The qualification document, the curriculum document and the assessment specification (EISA), as PDFs. For a skills programme, its two documents.">
+          <input type="file" name="documents" multiple required accept=".pdf,.docx" className={input} />
+        </Field>
+      </div>
+      <Field label="File name prefix" hint="Your naming convention's first part, e.g. CF.">
+        <input name="prefix" defaultValue={prefix} className={input} />
+      </Field>
+      <Field label="Cohort name">
+        <input name="cohortName" placeholder="Marketing Co-ordinator Cohort 13012027" className={input} />
+      </Field>
+      <Field label="Induction date">
+        <input type="date" name="induction" required className={input} />
+      </Field>
+      <Field label="First lecture">
+        <input type="date" name="firstLecture" required className={input} />
+      </Field>
+      <Field label="Lecture day">
+        <select name="weekday" defaultValue="3" className={input}>
+          {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d, i) => (
+            <option key={d} value={i}>{d}</option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Lectures a month" hint="On the first of that day in the month, then the second and so on.">
+        <input type="number" name="perMonth" min={1} max={5} defaultValue={3} className={input} />
+      </Field>
+      <Field label="Lecture times" hint="Start, end of a lecture, end of a summative sitting.">
+        <span className="flex gap-2">
+          <input name="lectureStart" defaultValue="18:30" className={input} aria-label="Lecture start" />
+          <input name="lectureEnd" defaultValue="20:30" className={input} aria-label="Lecture end" />
+          <input name="summativeEnd" defaultValue="21:30" className={input} aria-label="Summative end" />
+        </span>
+      </Field>
+      <Field label="Induction ends">
+        <input name="inductionEnd" defaultValue="19:30" className={input} />
+      </Field>
+      <Field label="Days for marking and internal moderation" hint="Before summative results, the Statement of Results and the evaluation form go back to learners.">
+        <input type="number" name="moderationDays" min={7} max={42} defaultValue={21} className={input} />
+      </Field>
+      <Field label="EISA preparation lectures">
+        <input type="number" name="eisaPreparation" min={0} max={6} defaultValue={3} className={input} />
+      </Field>
+      <Field label="Year on the documents">
+        <input type="number" name="year" defaultValue={new Date().getFullYear() + 1} className={input} />
+      </Field>
+      <div className="flex items-center gap-3 sm:col-span-2">
+        <button type="submit" disabled={pending} className={button} style={{ background: "var(--brand-primary)" }}>
+          {pending ? "Reading the documents..." : "Read the documents"}
+        </button>
+        <Said state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function ProposeForm({ projectId, again }: { projectId: string; again: boolean }) {
+  const [state, act, pending] = useActionState(proposeUnitsAction, {});
+  return (
+    <form action={act} className="space-y-2">
+      <input type="hidden" name="projectId" value={projectId} />
+      {again ? (
+        <Field label="What should change" hint="For example: put KM-05 in Study Unit 2; give each practical module its own study unit.">
+          <textarea name="note" rows={2} className={input} />
+        </Field>
+      ) : null}
+      <div className="flex items-center gap-3">
+        <button type="submit" disabled={pending} className={again ? quiet : button} style={again ? undefined : { background: "var(--brand-primary)" }}>
+          {again ? "Propose again" : "Propose the study units"}
+        </button>
+        <Said state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function ApproveForm({ projectId }: { projectId: string }) {
+  const [state, act, pending] = useActionState(approveUnitsAction, {});
+  return (
+    <form action={act} className="flex items-center gap-3">
+      <input type="hidden" name="projectId" value={projectId} />
+      <button type="submit" disabled={pending} className={button} style={{ background: "var(--brand-primary)" }}>
+        Approve these study units
+      </button>
+      <Said state={state} />
+    </form>
+  );
+}
+
+export function BuildForm({ projectId, label }: { projectId: string; label: string }) {
+  const [state, act, pending] = useActionState(buildAction, {});
+  return (
+    <form action={act} className="flex items-center gap-3">
+      <input type="hidden" name="projectId" value={projectId} />
+      <button type="submit" disabled={pending} className={button} style={{ background: "var(--brand-primary)" }}>
+        {label}
+      </button>
+      <Said state={state} />
+    </form>
+  );
+}
+
+export function RewriteForm({ projectId, documents }: { projectId: string; documents: { key: string; label: string }[] }) {
+  const [state, act, pending] = useActionState(rewriteAction, {});
+  return (
+    <form action={act} className="grid gap-3 sm:grid-cols-3">
+      <input type="hidden" name="projectId" value={projectId} />
+      <Field label="Document">
+        <select name="key" className={input}>
+          {documents.map((d) => (
+            <option key={d.key} value={d.key}>{d.label}</option>
+          ))}
+        </select>
+      </Field>
+      <div className="sm:col-span-2">
+        <Field label="What should change">
+          <textarea name="note" rows={2} required className={input} />
+        </Field>
+      </div>
+      <div className="flex items-center gap-3 sm:col-span-3">
+        <button type="submit" disabled={pending} className={quiet}>Write it again</button>
+        <Said state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function SendForm({ projectId }: { projectId: string }) {
+  const [state, act, pending] = useActionState(sendAction, {});
+  return (
+    <form action={act} className="flex items-center gap-3">
+      <input type="hidden" name="projectId" value={projectId} />
+      <button type="submit" disabled={pending} className={button} style={{ background: "var(--brand-primary)" }}>
+        {pending ? "Sending..." : "Send to the LMS"}
+      </button>
+      <Said state={state} />
+    </form>
+  );
+}

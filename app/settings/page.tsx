@@ -167,7 +167,9 @@ export default async function SettingsPage({
   // otherwise the built-in one, with labels rather than hrefs alone.
   const menu = arrangeNavigation(tenant.navigation ?? null).map((section) => ({
     label: section.label,
-    items: section.items.map((item) => ({
+    // A page granted to one person (the programme studio) is not the
+    // provider's to arrange, and is not listed for them to see.
+    items: section.items.filter((item) => !item.personal).map((item) => ({
       href: item.href,
       // As the menu itself shows it (components/app-shell.tsx). Safe to
       // translate: a page is saved by its address, never by this label.

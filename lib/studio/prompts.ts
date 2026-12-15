@@ -1,0 +1,236 @@
+/* eslint-disable @next/next/no-assign-module-variable -- "module" here is a curriculum module in a local variable, never Node's module object. */
+import type { ProgrammeSource, SourceModule, SourceTopic, StudyUnitPlan } from "./model";
+import { moduleByCode, topicByCode, type WorkbookPlan } from "./plan";
+
+/**
+ * What each model is asked.
+ *
+ * These are the instructional designer's own prompts of December 2026 (her
+ * "Learning Programme Design" note), made exact: the parts that a model reads
+ * as a suggestion are stated as requirements, the details her finished Study
+ * Unit 1 shows (the header table, the coverage map, the competency rubric) are
+ * spelt out, and the curriculum is handed over as data rather than as an
+ * attachment to "align to". Two corrections to her originals: the summative
+ * prompt named another qualification (Office Supervisor) and a practical
+ * module this one does not have; and word searches and crosswords are left
+ * out, because the platform's workbooks are answered online.
+ *
+ * Every answer is JSON in a shape from ./model, so it can be checked before a
+ * document is written, and the same prompt works for Claude and for Gemini.
+ */
+
+export function systemPrompt(source: ProgrammeSource, provider: string): string {
+  return [
+    `You are an experienced South African occupational instructional designer and assessment developer. You write learning material for ${provider}, a skills development provider accredited by the QCTO, for the ${source.title} (SAQA ID ${source.saqaId}, NQF Level ${source.nqfLevel ?? "as stated"}).`,
+    "Write for adult learners at that NQF level: clear, practical, workplace-based and accurate.",
+    "Language rules, which are absolute:",
+    "- British English throughout: organise, programme, colour, behaviour, analyse, centre, enrol, enrolment, judgement, labelled, catalogue, licence (noun). Never American spellings or idioms.",
+    "- Never use an em dash or an en dash as punctuation. Use a colon, a comma or a full stop.",
+    "- Never begin a sentence with \"And\" or \"But\".",
+    "- Never put a comma before \"and\": no serial comma in lists, and no comma before \"and\" joining two clauses. Reword or use a semicolon instead.",
+    "Content rules:",
+    "- South African context: South African law where law applies (for example POPIA, the Consumer Protection Act, ECTA, the Basic Conditions of Employment Act), Rand amounts written as R12 500, South African places and a diverse range of South African names.",
+    "- Businesses and people in scenarios are fictional. Never name a real company, brand or person as a participant in a scenario.",
+    "- Never describe or ask for pictures of people.",
+    "- Use curriculum codes exactly as given to you (KM-01-KT01, KT0101, IAC0101, PA0101, AK0101). Never invent a code.",
+    "- The curriculum contains typing errors (for example \"competotor\"). Spell correctly in your own text; keep codes unchanged.",
+  ].join("\n");
+}
+
+function topicBlock(topic: SourceTopic): string {
+  const lines = [`${topic.code}: ${topic.title}${topic.weightPercent ? ` (weight ${topic.weightPercent}%)` : ""}`];
+  for (const e of topic.elements) lines.push(`  ${e.code} [${e.kind.replace(/_/g, " ")}]: ${e.description}`);
+  for (const c of topic.criteria) lines.push(`  ${c.code} (internal assessment criterion): ${c.description}`);
+  return lines.join("\n");
+}
+
+export function moduleBlock(module: SourceModule, topics?: string[]): string {
+  const head = `${module.fullCode}: ${module.title} (${module.component} module, NQF Level ${module.nqfLevel ?? "?"}, ${module.credits ?? "?"} credits, about ${module.credits ? module.credits * 10 : "?"} notional hours)`;
+  const chosen = topics ? module.topics.filter((t) => topics.includes(t.code)) : module.topics;
+  return [head, ...chosen.map(topicBlock)].join("\n");
+}
+
+/** The curriculum's own words about a module: its purpose, scope and guidance, where the document has them. */
+export function moduleExcerpt(source: ProgrammeSource, module: SourceModule, max = 14000): string {
+  const text = source.text.curriculum;
+  const firstTopic = module.topics[0]?.code;
+  if (!firstTopic) return "";
+  let start = -1;
+  let from = 0;
+  while (true) {
+    const at = text.indexOf(firstTopic, from);
+    if (at < 0) break;
+    const ahead = text.slice(at, at + 5000);
+    if (/IAC\s?\d|Internal assessment criteria|Applied Knowledge|Scope of Practical/i.test(ahead)) {
+      start = at;
+      break;
+    }
+    from = at + firstTopic.length;
+  }
+  if (start < 0) return "";
+  const index = source.modules.indexOf(module);
+  const nextModule = source.modules[index + 1];
+  let end = text.length;
+  if (nextModule?.topics[0]) {
+    const at = text.indexOf(nextModule.topics[0].code, start + 200);
+    if (at > 0) end = at;
+  }
+  return text.slice(Math.max(0, start - 1500), Math.min(end, start + max)).trim();
+}
+
+/* ------------------------------------------------------------------ */
+
+export function studyUnitsPrompt(source: ProgrammeSource): string {
+  const outcomes = source.exitLevelOutcomes
+    .map((e) => `ELO ${e.number}: ${e.description}\n${e.criteria.map((c, i) => `  AC ${e.number}.${i + 1}: ${c}`).join("\n")}`)
+    .join("\n");
+  const modules = source.modules
+    .map((m) => `${m.code}: ${m.title} (${m.component}, ${m.credits ?? "?"} credits). Topics: ${m.topics.map((t) => `${t.code} ${t.title}`).join("; ")}`)
+    .join("\n");
+  return [
+    "Task: align the curriculum modules to the exit level outcomes to decide the study units of this qualification.",
+    "",
+    "Exit level outcomes and associated assessment criteria (from the qualification document and the external assessment specification):",
+    outcomes,
+    "",
+    "Curriculum modules:",
+    modules,
+    "",
+    "External assessment specification (extract):",
+    source.text.assessment.slice(0, 9000),
+    "",
+    "Rules:",
+    "- One study unit per exit level outcome, in the order of the outcomes, unless the documents clearly require otherwise. Each study unit is anchored to its outcome.",
+    "- Every module (knowledge, practical and work experience) is the primary module of exactly one study unit, so all credits are counted once.",
+    "- A practical module and the work experience module that applies it belong in the same study unit.",
+    "- Foundational knowledge modules come in the earliest study units that need them.",
+    "- Supporting links name a module (or one of its topics) that also serves the unit, with a short note.",
+    "- \"external\" says how the external assessment covers this unit, for example \"EISA: Written exam\" or \"EISA: Portfolio of Evidence and written exam\".",
+    "- Titles are short and descriptive in sentence case, such as \"Business marketing skills, governance and campaign planning\".",
+    "",
+    'Answer with one JSON object: {"externalAssessment": string, "qualityPartner": string, "studyUnits": [{"number": 1, "title": string, "outcomes": ["1"], "primary": ["KM-01", ...], "supporting": [{"code": "KM-08-KT01", "note": string}], "external": string, "rationale": string}]}',
+  ].join("\n");
+}
+
+/* ------------------------------------------------------------------ */
+
+export function workbookPrompt(source: ProgrammeSource, plan: StudyUnitPlan, wb: WorkbookPlan): string {
+  const module = moduleByCode(source, wb.module)!;
+  const unit = plan.studyUnits.find((u) => u.number === wb.studyUnit)!;
+  const practical = module.component === "practical";
+  const types = practical
+    ? "workplace tasks based on a realistic scenario (\"task\"), scenarios with short answers (\"short\"), scenarios with long answers (\"long\"), compare and contrast (\"compare\"), multiple choice for the applied knowledge (\"mcq\") and match the column (\"match\")"
+    : "multiple choice (\"mcq\"), select two answers (\"multi_select\"), true or false with justification (\"true_false\"), match the column (\"match\"), compare and contrast (\"compare\"), scenarios with short answers (\"short\") and scenarios with long answers (\"long\")";
+  return [
+    `Task: write Formative Workbook ${wb.number} and its assessor guide content for Study Unit ${unit.number} (${unit.title}).`,
+    `This workbook covers ${module.code}${wb.parts > 1 ? `, part ${wb.part} of ${wb.parts}` : ""}: these ${practical ? "practical skills" : "knowledge topics"} and nothing else:`,
+    "",
+    moduleBlock(module, wb.topics),
+    "",
+    "The curriculum's text for this module, for reference:",
+    moduleExcerpt(source, module),
+    "",
+    "Requirements:",
+    `- Use a varied selection of these activity types (not all of them): ${types}.`,
+    "- Between 6 and 10 activities, grouped by topic in the order above. Each activity covers one topic (\"topic\" is its code) and names the element codes and criterion codes it covers.",
+    "- Every element and every internal assessment criterion listed above is covered by at least one activity.",
+    "- Formative: do NOT assign marks anywhere. Competence is judged Competent or Not Yet Competent against the criteria.",
+    "- Multiple choice: 6 to 10 questions per activity, four options each, one correct, plausible distractors. Select two: five options, two correct; the answer names both letters.",
+    "- True or false: 5 to 8 statements; the answer is \"True\" or \"False\" followed by the justification a learner should give.",
+    "- Match the column: 5 to 8 items in column A (\"items\") and the same number of entries in \"columnB\", shuffled; each item's answer is the letter of its match.",
+    "- Scenario activities: a realistic South African workplace scenario of 120 to 250 words in \"scenario\", then 3 to 6 questions. Long answers require analysis, evaluation and a recommendation.",
+    practical
+      ? "- Practical skill activities simulate the workplace: give the learner a brief, data or a template to complete, and say what they must produce. The model answer describes the acceptable product in full."
+      : "- Questions move from recall to application to analysis within each topic.",
+    "- Every item has a complete model answer in \"answer\" (for multiple choice, the letter only, e.g. \"B\"; for select two, e.g. \"A, D\"), and \"guidance\" saying what the assessor accepts.",
+    "- Instructions speak to the learner directly (\"Read the scenario and answer the questions\").",
+    "- The rubric has one row per internal assessment criterion listed above: what Competent looks like and what Not Yet Competent looks like, in observable terms.",
+    "- Do not number activities or questions yourself; the document is numbered when it is written. Do not put letters in front of options.",
+    "",
+    'Answer with one JSON object: {"focus": string, "activities": [{"title": string, "type": "mcq"|"multi_select"|"true_false"|"match"|"compare"|"short"|"long"|"task", "topic": string, "elements": [string], "criteria": [string], "instructions": string, "scenario"?: string, "columnB"?: [string], "items": [{"prompt": string, "options"?: [string], "answer": string, "guidance"?: string}]}], "rubric": [{"criterion": "IAC0101", "description": string, "competent": string, "notYetCompetent": string}]}',
+  ].join("\n");
+}
+
+/* ------------------------------------------------------------------ */
+
+export const SUMMATIVE = { minutes: 180, marks: 100, passPercent: 75 };
+
+export function summativePrompt(source: ProgrammeSource, plan: StudyUnitPlan, unitNumber: number, modules: string[], version: number, avoid: string[]): string {
+  const unit = plan.studyUnits.find((u) => u.number === unitNumber)!;
+  const blocks = modules.map((c) => moduleBlock(moduleByCode(source, c)!)).join("\n\n");
+  return [
+    `Task: write Summative Assessment ${unitNumber}, Version ${version}, with its marking guide, for Study Unit ${unitNumber} (${unit.title}).`,
+    version === 2
+      ? "Version 2 is the alternative instrument used for re-assessment. It follows the same blueprint as Version 1 with entirely different scenarios, questions and correct answers."
+      : "Version 1 is the instrument for the first attempt.",
+    `It is a supervised written assessment of ${SUMMATIVE.minutes / 60} hours (${SUMMATIVE.minutes} minutes) for ${SUMMATIVE.marks} marks; the pass mark is ${SUMMATIVE.passPercent}%.`,
+    "",
+    "It assesses these modules, through their topics, elements and internal assessment criteria:",
+    blocks,
+    "",
+    "Structure (sections in this order; marks must total exactly 100):",
+    "1. Multiple choice (about 20 to 25 marks): 1-mark single-answer questions, 2-mark \"Select TWO answers\" questions (\"multi_select\") and 2 to 3 mark hybrid questions where the learner selects and justifies (\"short\" with options).",
+    "2. True or false with rationale (about 10 to 15 marks): each statement 3 marks, 1 for the verdict and 2 for the rationale.",
+    "3. Match the column (one item, 3 or 4 marks): realistic workplace situations in column A matched to the right responses in column B.",
+    "4. Scenario-based short questions (about 25 to 30 marks): one or two realistic South African business scenarios (retail, FMCG, an agency, B2B or a service business) with company policies, a brief or a table of figures; 2 to 6 mark questions that apply and analyse. Include two structured workplace templates of 5 marks each that the learner completes.",
+    "5. Scenario-based long questions (about 30 to 40 marks): an integrated case study with at least two evolving sub-scenarios (for example a mid-campaign performance review or a supplier dispute) that test monitoring and corrective action; questions that evaluate and recommend. Questions of 5 marks or more include \"Your response must:\" followed by the points required.",
+    "Within each section the questions move from lower to higher cognitive levels. Every internal assessment criterion of every module above is assessed by at least one question; each question names its Bloom's level and the criteria it assesses, written as \"KM-01 IAC0101\" (module, then criterion).",
+    "Each question's answer gives the full model answer; \"markingGuide\" shows exactly how each mark is earned (one line per mark point, or a rubric with levels for open questions).",
+    avoid.length ? `\nVersion 1 used these questions; do not reuse their scenarios, wording or answers:\n${avoid.map((a) => `- ${a.slice(0, 160)}`).join("\n")}` : "",
+    "",
+    "Do not number questions or letter options yourself. Section titles are plain, such as \"Multiple choice questions\".",
+    'Answer with one JSON object: {"sections": [{"title": string, "type": "mcq"|"multi_select"|"true_false"|"match"|"short"|"long"|"task", "modules": ["KM-01"], "instructions": string, "scenario"?: string, "columnB"?: [string], "questions": [{"prompt": string, "marks": number, "options"?: [string], "answer": string, "markingGuide": string, "criteria": ["KM-01 IAC0101"], "bloom": string}]}]}',
+  ].join("\n");
+}
+
+/* ------------------------------------------------------------------ */
+
+/** Words for a handbook part: about 90 pages in all, shared by credits and topic weight. */
+export function handbookWords(source: ProgrammeSource, module: SourceModule, topic: SourceTopic): number {
+  const taught = source.modules.filter((m) => m.component !== "workplace");
+  const credits = taught.reduce((a, m) => a + (m.credits ?? 1), 0) || 1;
+  const total = 30000;
+  const share = ((module.credits ?? 1) / credits) * total;
+  const weight = topic.weightPercent ? topic.weightPercent / 100 : 1 / Math.max(1, module.topics.length);
+  return Math.max(450, Math.min(2200, Math.round((share * weight) / 50) * 50));
+}
+
+export function handbookPartPrompt(source: ProgrammeSource, module: SourceModule, topicCode: string): string {
+  const found = topicByCode(source, topicCode)!;
+  const topic = found.topic;
+  const practical = module.component === "practical";
+  const words = handbookWords(source, module, topic);
+  return [
+    `Task: write the part of the learner handbook for ${topic.code}: ${topic.title}, in ${module.code} ${module.title}.`,
+    "",
+    topicBlock(topic),
+    "",
+    "The curriculum's text for this module, for reference:",
+    moduleExcerpt(source, module, 9000),
+    "",
+    "Requirements:",
+    `- About ${words} words in all.`,
+    practical
+      ? "- This is the application component: teach how the work is done in a South African workplace, through worked scenarios and examples, step by step, with the applied knowledge it rests on. Every practical activity and applied knowledge element above is covered."
+      : "- This is the knowledge component: teach the theory clearly, with South African law as the basis wherever law applies, and examples that make it concrete. Every element above is covered.",
+    "- One section per element or per closely related group of elements, in order; each section names the element codes it covers.",
+    "- Paragraphs of three to six sentences. Use bullets for lists, a table where comparison helps (at most one table per section) and an example box where an example helps.",
+    "- Key terms: the 4 to 10 terms a learner must know, defined in one sentence each.",
+    "- A summary of three to five sentences.",
+    "- Do not repeat the topic title as a heading, and do not number headings.",
+    "",
+    'Answer with one JSON object: {"introduction": string, "sections": [{"heading": string, "elements": [string], "paragraphs": [string], "bullets": [string], "example"?: {"title": string, "text": string}, "table"?: {"header": [string], "rows": [[string]]}}], "keyTerms": [{"term": string, "definition": string}], "summary": string}',
+  ].join("\n");
+}
+
+export function handbookFrontPrompt(source: ProgrammeSource, plan: StudyUnitPlan): string {
+  return [
+    `Task: write the introduction, the "how to use this handbook" page and the conclusion of the learner handbook for the ${source.title}.`,
+    "Study units:",
+    ...plan.studyUnits.map((u) => `- Study Unit ${u.number}: ${u.title} (modules ${u.primary.join(", ")})`),
+    `External assessment: ${source.text.assessment.slice(0, 2500)}`,
+    "",
+    "Requirements: the introduction (4 to 6 paragraphs) explains the occupation, the qualification and how it is structured and assessed; \"how to use\" (3 to 5 paragraphs) explains how the handbook relates to the workbooks, summative assessments and the workplace; the conclusion (3 to 4 paragraphs) looks ahead to the external assessment and the learner's career.",
+    'Answer with one JSON object: {"introduction": [string], "howToUse": [string], "conclusion": [string]}',
+  ].join("\n");
+}

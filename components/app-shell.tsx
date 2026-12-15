@@ -65,6 +65,7 @@ export function menuSections(tenant: TenantIdentity, session: AuthenticatedSessi
               ),
         )
         .filter((item) => !item.notWith || !session.permissions.includes(item.notWith))
+        .filter((item) => !item.personal || session[item.personal] === true)
         .map((item) => ({
           href: item.href,
           // An item named after a provider term already reads in the

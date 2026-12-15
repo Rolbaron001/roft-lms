@@ -1,0 +1,626 @@
+/* eslint-disable @next/next/no-assign-module-variable -- "module" here is a curriculum module in a local variable, never Node's module object. */
+import { box, details, grid, h1, h2, h3, p, writeDocx, hex, type Block, type Look, type Table } from "./ooxml";
+import type { Activity, HandbookFront, HandbookPart, ProgrammeSource, SourceModule, StudyUnitPlan, SummativeContent, WorkbookContent } from "./model";
+import { moduleByCode, topicByCode, type DocumentPlan, type Schedule, type WorkbookPlan } from "./plan";
+import { SUMMATIVE } from "./prompts";
+
+/**
+ * The documents, written from checked content.
+ *
+ * Layout follows the instructional designer's finished Study Unit 1 (the
+ * header table, the administration and declaration blocks, the coverage map,
+ * activities headed by topic) in the provider's own colours and typefaces.
+ * Headings, numbering, options and marks follow MANUAL-NOTES section 3, so
+ * the platform captures each paper and links each question to its criteria
+ * when the folder is uploaded.
+ */
+
+export type Context = {
+  source: ProgrammeSource;
+  plan: StudyUnitPlan;
+  look: Look;
+  qualityPartner: string;
+  year: number;
+};
+
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const days = (credits: number | null) => (credits ? `${(credits * 1.25).toFixed(2).replace(/\.?0+$/, "")} days` : "as stated in the curriculum");
+
+function footer(ctx: Context) {
+  return `© ${ctx.year} ${ctx.look.providerName}`;
+}
+
+function qualificationLine(ctx: Context) {
+  return `${ctx.source.title} (SAQA ID: ${ctx.source.saqaId})`;
+}
+
+function curriculumLine(ctx: Context) {
+  return `${ctx.source.curriculumCode ?? "As stated"}  |  ${ctx.qualityPartner}`;
+}
+
+function titleBlock(ctx: Context, title: string, subtitle: string, small?: string): Block[] {
+  const out: Block[] = [
+    p(ctx.source.title.toUpperCase(), { style: "Small", bold: true, colour: hex(ctx.look.accent), after: 2 }),
+    { kind: "p", style: "Title", runs: [{ text: title }] },
+    { kind: "p", style: "Subtitle", runs: [{ text: subtitle }] },
+  ];
+  if (small) out.push(p(small, { style: "Small" }));
+  return out;
+}
+
+function blankForm(labels: string[][], look: Look): Table {
+  return {
+    kind: "table",
+    widths: [20, 30, 20, 30],
+    rows: labels.map((pair) => ({
+      cantSplit: true,
+      cells: pair.flatMap((label) => [{ fill: hex(look.soft), blocks: [p(label, { bold: true, after: 0 })] }, { blocks: [p("", { after: 0 })] }]),
+    })),
+  };
+}
+
+function writingSpace(lines = 3): Table {
+  return { kind: "table", widths: [100], rows: [{ cells: [{ blocks: Array.from({ length: lines }, () => p("", { after: 6 })) }] }] };
+}
+
+
+function topicLabel(module: SourceModule): string {
+  return module.component === "practical" ? "PRACTICAL SKILL" : "KNOWLEDGE TOPIC";
+}
+
+/* ------------------------------------------------------------------ */
+/* Workbooks                                                           */
+
+type Numbered = { activity: Activity; label: string };
+
+function numberActivities(content: WorkbookContent, wb: WorkbookPlan): { topic: string; activities: Numbered[] }[] {
+  const groups: { topic: string; activities: Numbered[] }[] = [];
+  for (const code of wb.topics) {
+    const acts = content.activities.filter((a) => a.topic === code);
+    if (acts.length) groups.push({ topic: code, activities: [] });
+    acts.forEach((a, i) => groups[groups.length - 1].activities.push({ activity: a, label: `${groups.length}.${i + 1}` }));
+  }
+  const strays = content.activities.filter((a) => !wb.topics.includes(a.topic));
+  if (strays.length) {
+    const g = groups.length ? groups[groups.length - 1] : (groups.push({ topic: wb.topics[0], activities: [] }), groups[0]);
+    const base = g.activities.length;
+    strays.forEach((a, i) => g.activities.push({ activity: a, label: `${groups.indexOf(g) + 1}.${base + i + 1}` }));
+  }
+  return groups;
+}
+
+const TYPE_NAMES: Record<Activity["type"], string> = {
+  mcq: "Multiple Choice Questions",
+  multi_select: "Select Two Answers",
+  true_false: "True or False with Justification",
+  match: "Match the Column",
+  compare: "Compare and Contrast",
+  short: "Scenario with Short Answers",
+  long: "Scenario with Long Answers",
+  task: "Workplace Task",
+};
+
+function workbookHeader(ctx: Context, wb: WorkbookPlan, module: SourceModule, content: WorkbookContent, guide: boolean): Block[] {
+  const topics = module.topics.filter((t) => wb.topics.includes(t.code));
+  const part = wb.parts > 1 ? ` (part ${wb.part} of ${wb.parts})` : "";
+  return [
+    ...titleBlock(
+      ctx,
+      guide ? `Assessor Guide: Formative Workbook ${wb.number}` : `Learner Formative Workbook ${wb.number}`,
+      `${module.code}: ${module.title}${part}`,
+      `Study Unit ${wb.studyUnit}: ${ctx.plan.studyUnits.find((u) => u.number === wb.studyUnit)?.title ?? ""}`,
+    ),
+    details(
+      [
+        ["Qualification Title & SAQA ID", qualificationLine(ctx)],
+        ["Curriculum Code & Quality Partner", curriculumLine(ctx)],
+        [module.component === "practical" ? "Practical Skill Module" : "Knowledge Module", `${module.fullCode}: ${module.title} (NQF Level ${module.nqfLevel ?? ""}, Credits: ${module.credits ?? ""})`],
+        ["Module Focus & Contact Time", `${content.focus} (minimum ${days(module.credits)})`],
+        [module.component === "practical" ? "Practical Skills Covered" : "Knowledge Topics Covered", topics.map((t) => `${t.code}: ${t.title}${t.weightPercent ? ` (${t.weightPercent}%)` : ""}`).join("\n")],
+        guide
+          ? ["Assessment Approach", "Formative, competency-based. No marks are allocated; each learner is judged Competent (C) or Not Yet Competent (NYC) against each internal assessment criterion."]
+          : ["Assessment Note", "Formative workbook: complete every activity. No marks are assigned; competence is judged against the internal assessment criteria."],
+      ],
+      ctx.look,
+    ),
+  ];
+}
+
+function coverageTable(ctx: Context, wb: WorkbookPlan, module: SourceModule, groups: ReturnType<typeof numberActivities>): Table {
+  const rows = groups.map((g) => {
+    const topic = module.topics.find((t) => t.code === g.topic);
+    return [
+      `${g.topic}\n${topic?.title ?? ""}${topic?.weightPercent ? `\n(Weight: ${topic.weightPercent}%)` : ""}`,
+      (topic?.elements ?? []).map((e) => `• ${e.code}: ${e.description}`).join("\n"),
+      (topic?.criteria ?? []).map((c) => `• ${c.code}: ${c.description}`).join("\n"),
+      g.activities.map((a) => `• Activity ${a.label}: ${TYPE_NAMES[a.activity.type]}`).join("\n"),
+    ];
+  });
+  return grid([22, 30, 28, 20], [module.component === "practical" ? "Practical Skill" : "Knowledge Topic", "Elements Covered", "Internal Assessment Criteria", "Workbook Activities"], rows, ctx.look);
+}
+
+function activityHeading(n: Numbered): string {
+  const a = n.activity;
+  return `Activity ${n.label}: ${TYPE_NAMES[a.type]}: ${a.title} (${a.topic})`;
+}
+
+function alignmentLine(a: Activity): Block {
+  return p(`Curriculum alignment: ${[...a.elements, ...a.criteria].join(", ")}`, { style: "Small", italic: true });
+}
+
+function learnerItems(a: Activity, look: Look): Block[] {
+  const out: Block[] = [];
+  if (a.type === "match" && a.columnB?.length) {
+    out.push(
+      grid(
+        [50, 50],
+        ["Column A", "Column B"],
+        Array.from({ length: Math.max(a.items.length, a.columnB.length) }, (_, i) => [a.items[i] ? `${i + 1}. ${a.items[i].prompt}` : "", a.columnB![i] ? `${LETTERS[i]}. ${a.columnB![i]}` : ""]),
+        look,
+      ),
+    );
+    a.items.forEach((item, i) => out.push(p(`${i + 1}. ${item.prompt}  Answer: ______`, { after: 2 })));
+    return out;
+  }
+  a.items.forEach((item, i) => {
+    const tf = a.type === "true_false";
+    out.push(p(`${i + 1}. ${item.prompt}${tf ? " [True / False]" : ""}`, { keepNext: true, after: 3 }));
+    if (item.options?.length) {
+      item.options.forEach((o, j) => out.push(p(`${LETTERS[j]}. ${o}`, { indent: 0.6, after: 1 })));
+      if (a.type === "multi_select") out.push(p("Select TWO answers.", { style: "Small", italic: true, indent: 0.6 }));
+    }
+    if (tf) out.push(p("Justification:", { italic: true, after: 2 }), writingSpace(2));
+    else if (!item.options?.length) out.push(writingSpace(a.type === "long" || a.type === "task" || a.type === "compare" ? 6 : 3));
+  });
+  return out;
+}
+
+export async function renderWorkbook(ctx: Context, wb: WorkbookPlan, content: WorkbookContent): Promise<{ learner: Uint8Array; guide: Uint8Array }> {
+  const module = moduleByCode(ctx.source, wb.module)!;
+  const groups = numberActivities(content, wb);
+  const header = `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Workbook ${wb.number} (${module.code})`;
+
+  // The learner's workbook.
+  const learner: Block[] = [
+    ...workbookHeader(ctx, wb, module, content, false),
+    h2("Learner and Assessment Administration Details"),
+    blankForm([["Learner full name", "Learner contact details"], ["Training provider", "Facilitator / Assessor"], ["Date issued", "Date submitted"], ["Learner signature", "Assessor verification and date"]], ctx.look),
+    h2("Learner Authenticity Declaration"),
+    box([`I declare that all responses in this formative workbook are my own original work, completed in accordance with the assessment guidelines of SAQA ID ${ctx.source.saqaId} (${module.code}).`, "Learner signature: ____________________     Date: ____________"], ctx.look),
+    h2("Curriculum Coverage and Workbook Activity Map"),
+    coverageTable(ctx, wb, module, groups),
+  ];
+  groups.forEach((g, gi) => {
+    const topic = module.topics.find((t) => t.code === g.topic);
+    learner.push(h1(`${topicLabel(module)} ${gi + 1}: ${g.topic} ${topic?.title ?? ""}`, true));
+    for (const n of g.activities) {
+      learner.push(h2(activityHeading(n)), alignmentLine(n.activity), p(n.activity.instructions));
+      if (n.activity.scenario) learner.push(box(n.activity.scenario.split(/\n+/), ctx.look));
+      learner.push(...learnerItems(n.activity, ctx.look));
+    }
+  });
+  learner.push(h2("Assessor Formative Feedback"), writingSpace(5));
+
+  // The assessor guide.
+  const guide: Block[] = [
+    ...workbookHeader(ctx, wb, module, content, true),
+    details([["Document Purpose", "Assessor and moderator marking guide: model answers, benchmark criteria, assessor guidance and a competency rubric aligned to the internal assessment criteria."]], ctx.look),
+    h2("Assessor and Moderation Administration Record"),
+    blankForm([["Learner full name", "Learner ID"], ["Training provider", "Assessor name and registration no."], ["Date assessed", "Outcome: C / NYC"], ["Assessor signature and date", "Internal moderator and date"]], ctx.look),
+    h2("Assessor Guidelines"),
+    box(
+      [
+        "1. Competency decision: the learner must show sound understanding and workplace application across every internal assessment criterion in this workbook to be judged Competent.",
+        "2. Open answers: model answers are benchmarks. Accept accurate answers in the learner's own words and valid examples of their own where the principle is correctly shown.",
+        "3. Not Yet Competent: record developmental feedback in the rubric, give the learner a targeted opportunity to improve and reassess those criteria.",
+      ],
+      ctx.look,
+    ),
+    h2("Curriculum Coverage"),
+    coverageTable(ctx, wb, module, groups),
+  ];
+  groups.forEach((g, gi) => {
+    const topic = module.topics.find((t) => t.code === g.topic);
+    guide.push(h1(`${topicLabel(module)} ${gi + 1}: ${g.topic} ${topic?.title ?? ""}`, true));
+    for (const n of g.activities) {
+      const a = n.activity;
+      guide.push(h2(activityHeading(n)), alignmentLine(a));
+      if (a.scenario) guide.push(box(a.scenario.split(/\n+/), ctx.look));
+      if (["mcq", "multi_select", "true_false", "match"].includes(a.type)) {
+        guide.push(
+          grid(
+            [12, 22, 66],
+            ["Question", "Correct answer", "Assessor guidance"],
+            a.items.map((it, i) => [String(i + 1), a.type === "true_false" ? it.answer.split(/[.:;,]/)[0] : it.answer, `${a.type === "true_false" ? it.answer : ""}${it.guidance ? `${a.type === "true_false" ? "\n" : ""}${it.guidance}` : ""}`.trim()]),
+            ctx.look,
+          ),
+        );
+      } else {
+        a.items.forEach((it, i) => {
+          guide.push(h3(`Question ${i + 1}: ${it.prompt.length > 110 ? `${it.prompt.slice(0, 107).trim()}...` : it.prompt}`));
+          guide.push(p("Model answer:", { bold: true, after: 2 }), ...it.answer.split(/\n+/).map((line) => p(line)));
+          if (it.guidance) guide.push(p(`Assessor guidance: ${it.guidance}`, { italic: true }));
+        });
+      }
+    }
+  });
+  guide.push(
+    h1("Competency Rubric", true),
+    grid(
+      [14, 26, 25, 25, 10],
+      ["Criterion", "Description", "Competent (C)", "Not Yet Competent (NYC)", "C / NYC"],
+      content.rubric.map((r) => [r.criterion, r.description, r.competent, r.notYetCompetent, ""]),
+      ctx.look,
+    ),
+    h2("Overall Outcome and Feedback"),
+    blankForm([["Overall outcome", "Assessor signature"], ["Feedback given to learner", "Date"]], ctx.look),
+  );
+
+  const title = `Workbook ${wb.number}`;
+  return {
+    learner: await writeDocx({ look: ctx.look, title, headerText: header, footerText: footer(ctx), blocks: learner }),
+    guide: await writeDocx({ look: ctx.look, title: `${title} Assessor Guide`, headerText: `${header}: Assessor Guide`, footerText: footer(ctx), blocks: guide }),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Summative assessments                                               */
+
+function sectionMarks(s: SummativeContent["sections"][number]) {
+  return s.questions.reduce((a, q) => a + q.marks, 0);
+}
+
+export async function renderSummative(ctx: Context, unit: number, version: number, content: SummativeContent): Promise<{ script: Uint8Array; guide: Uint8Array }> {
+  const su = ctx.plan.studyUnits.find((u) => u.number === unit)!;
+  const modules = [...new Set(content.sections.flatMap((s) => s.modules))].map((c) => moduleByCode(ctx.source, c)).filter((m): m is SourceModule => !!m);
+  const total = content.sections.reduce((a, s) => a + sectionMarks(s), 0);
+  const pass = Math.round((SUMMATIVE.passPercent / 100) * total);
+  const header = `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Summative Assessment ${unit}, Version ${version}`;
+  const purpose = version === 1 ? "First attempt" : "Alternative instrument for re-assessment of learners judged Not Yet Competent on the first attempt";
+  const facts = (guide: boolean): Block[] => [
+    ...titleBlock(ctx, `${guide ? "Assessor Guide: " : ""}Summative Assessment ${unit}: Version ${version}`, `Study Unit ${unit}: ${su.title}`),
+    details(
+      [
+        ["Qualification Title & SAQA ID", qualificationLine(ctx)],
+        ["Curriculum Code & Quality Partner", curriculumLine(ctx)],
+        ["Version & Purpose", `Version ${version}: ${purpose}`],
+        ["Modules Assessed", modules.map((m) => `• ${m.fullCode}: ${m.title} (NQF Level ${m.nqfLevel ?? ""}, Credits: ${m.credits ?? ""})`).join("\n")],
+        ["Duration", `${SUMMATIVE.minutes / 60} hours (${SUMMATIVE.minutes} minutes)`],
+        ["Total Marks & Pass Mark", `${total} marks  |  Pass mark: ${SUMMATIVE.passPercent}% (${pass} / ${total})`],
+        ["Structure", content.sections.map((s, i) => `Section ${LETTERS[i]}: ${s.title} (${sectionMarks(s)} marks)`).join("\n")],
+      ],
+      ctx.look,
+    ),
+  ];
+
+  const script: Block[] = [
+    ...facts(false),
+    h2("Learner and Assessment Administration Details"),
+    blankForm([["Learner full name", "Learner ID"], ["Learner contact details", "Training provider"], ["Facilitator / Assessor", "Assessor registration no."], ["Date", "Start and end time"], ["Attempt", "Learner signature"]], ctx.look),
+    h2("Rules and Learner Declaration"),
+    box(
+      [
+        `You have ${SUMMATIVE.minutes / 60} hours (${SUMMATIVE.minutes} minutes) to answer every question in all ${content.sections.length} sections (${total} marks). You need ${pass} marks (${SUMMATIVE.passPercent}%) to be judged competent.`,
+        "Answer in the spaces provided. Apply South African workplace practice and law to each scenario. No notes, devices or other help may be used unless the invigilator says so.",
+        `Declaration: I declare that all answers in this assessment are my own unaided work, completed under assessment conditions in accordance with the assessment guidelines of SAQA ID ${ctx.source.saqaId}.`,
+        "Learner signature: ____________________     Date: ____________",
+      ],
+      ctx.look,
+    ),
+    h2("Mark Allocation"),
+    grid(
+      [30, 30, 15, 12, 13],
+      ["Section", "Modules", "Questions", "Marks", "Learner score"],
+      [...content.sections.map((s, i) => [`Section ${LETTERS[i]}: ${s.title}`, s.modules.join(", "), String(s.questions.length), String(sectionMarks(s)), ""]), ["Total", "", "", String(total), ""]],
+      ctx.look,
+    ),
+  ];
+  const guide: Block[] = [
+    ...facts(true),
+    h2("Assessor Instructions"),
+    box(
+      [
+        "Mark against the model answers and mark points below. Award a mark for each correct point the learner makes, in their own words.",
+        "For open questions use the rubric levels; record the marks awarded per question and the total on the script.",
+        `A learner with ${pass} marks or more is Competent; below that, Not Yet Competent. Record developmental feedback for re-assessment.`,
+      ],
+      ctx.look,
+    ),
+    h2("Blueprint and Alignment Matrix"),
+  ];
+  const blueprint: string[][] = [];
+  content.sections.forEach((s, i) => s.questions.forEach((q, j) => blueprint.push([`${LETTERS[i]}${j + 1}`, q.criteria.join(", "), q.bloom, String(q.marks)])));
+  blueprint.push(["Total", "", "", String(total)]);
+  guide.push(grid([12, 50, 22, 16], ["Question", "Module and criteria", "Bloom's level", "Marks"], blueprint, ctx.look));
+
+  content.sections.forEach((s, i) => {
+    const heading = `SECTION ${LETTERS[i]}: ${s.title.toUpperCase()} (${s.modules.join(", ")}) [${sectionMarks(s)} Marks]`;
+    script.push(h1(heading, i === 0), p(s.instructions));
+    guide.push(h1(heading, true));
+    if (s.scenario) {
+      script.push(box(s.scenario.split(/\n+/), ctx.look));
+      guide.push(box(s.scenario.split(/\n+/), ctx.look));
+    }
+    if (s.type === "match" && s.columnB?.length) {
+      script.push(grid([50, 50], ["Column A", "Column B"], Array.from({ length: Math.max(s.questions.length, s.columnB.length) }, (_, k) => [s.questions[k] ? `${k + 1}. ${s.questions[k].prompt}` : "", s.columnB![k] ? `${LETTERS[k]}. ${s.columnB![k]}` : ""]), ctx.look));
+    }
+    const keyed = ["mcq", "multi_select", "true_false", "match"].includes(s.type);
+    s.questions.forEach((q, j) => {
+      const n = j + 1;
+      const tf = s.type === "true_false";
+      const marks = `[${q.marks} Mark${q.marks === 1 ? "" : "s"}]`;
+      script.push(p(`${n}. ${s.type === "match" ? `${q.prompt}  Answer: ______` : q.prompt}${tf ? " [True / False]" : ""} ${marks}`, { keepNext: !!q.options?.length || !keyed, after: 3 }));
+      if (s.type !== "match") {
+        q.options?.forEach((o, k) => script.push(p(`${LETTERS[k]}. ${o}`, { indent: 0.6, after: 1 })));
+        if (tf) script.push(p("Rationale:", { italic: true, after: 2 }), writingSpace(2));
+        else if (!q.options?.length) script.push(writingSpace(Math.min(10, 2 + q.marks)));
+        else if (s.type === "short") script.push(p("Justification:", { italic: true, after: 2 }), writingSpace(2));
+      }
+    });
+    if (keyed) {
+      guide.push(grid([12, 18, 10, 60], ["Question", "Answer", "Marks", "Marking guide"], s.questions.map((q, j) => [String(j + 1), tfVerdict(s.type, q.answer), String(q.marks), `${s.type === "true_false" ? `${q.answer}\n` : ""}${q.markingGuide}`]), ctx.look));
+    } else {
+      s.questions.forEach((q, j) => {
+        guide.push(h3(`Question ${j + 1} (${q.criteria.join(", ")}): ${q.prompt.length > 100 ? `${q.prompt.slice(0, 97).trim()}...` : q.prompt} [${q.marks} Marks]`));
+        guide.push(p("Model answer:", { bold: true, after: 2 }), ...q.answer.split(/\n+/).map((l) => p(l)));
+        guide.push(p("Mark allocation:", { bold: true, after: 2 }), ...q.markingGuide.split(/\n+/).map((l) => p(l)));
+      });
+    }
+  });
+  script.push(p("End of assessment.", { align: "center", bold: true }));
+
+  return {
+    script: await writeDocx({ look: ctx.look, title: `Summative Assessment ${unit} Version ${version}`, headerText: header, footerText: footer(ctx), blocks: script }),
+    guide: await writeDocx({ look: ctx.look, title: `Summative Assessment ${unit} Version ${version} Assessor Guide`, headerText: `${header}: Assessor Guide`, footerText: footer(ctx), blocks: guide }),
+  };
+}
+
+function tfVerdict(type: string, answer: string): string {
+  if (type !== "true_false") return answer;
+  const m = answer.match(/^\s*(True|False)/i);
+  return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : answer;
+}
+
+/* ------------------------------------------------------------------ */
+/* The handbook                                                        */
+
+export async function renderHandbook(ctx: Context, front: HandbookFront, parts: Map<string, HandbookPart>, order: SourceModule[]): Promise<Uint8Array> {
+  const look = ctx.look;
+  const blocks: Block[] = [
+    { kind: "logo", widthCm: 6 },
+    p("", { after: 60 }),
+    { kind: "p", style: "Title", align: "center", runs: [{ text: ctx.source.title }] },
+    { kind: "p", style: "Subtitle", align: "center", runs: [{ text: "Learner Handbook" }] },
+    p(`SAQA ID ${ctx.source.saqaId}  |  NQF Level ${ctx.source.nqfLevel ?? ""}  |  ${ctx.source.totalCredits ?? ""} Credits`, { align: "center" }),
+    p(`Curriculum ${ctx.source.curriculumCode ?? ""}`, { align: "center", style: "Small" }),
+    p("", { after: 120 }),
+    p(look.providerName, { align: "center", bold: true, colour: hex(look.primary) }),
+    p(String(ctx.year), { align: "center" }),
+    { kind: "pageBreak" },
+    h1("Copyright"),
+    p(`© ${ctx.year} ${look.providerName}. All rights reserved.`),
+    p(`This handbook was developed by ${look.providerName} for learners on the ${ctx.source.title}. No part of it may be reproduced, stored or transmitted in any form without the written permission of ${look.providerName}.`),
+    p("The curriculum codes, topics and internal assessment criteria referred to are those of the curriculum registered with the Quality Council for Trades and Occupations. Legislation is summarised for learning purposes; consult the Acts themselves for their exact wording."),
+    { kind: "pageBreak" },
+    { kind: "toc", title: "Contents" },
+    h1("Introduction"),
+    ...front.introduction.map((t) => p(t)),
+    h2("How to Use This Handbook"),
+    ...front.howToUse.map((t) => p(t)),
+    h2("Study Units"),
+    grid([14, 46, 40], ["Study Unit", "Title", "Modules"], ctx.plan.studyUnits.map((u) => [`SU${u.number}`, u.title, u.primary.filter((c) => !c.startsWith("WM")).join(", ")]), look),
+  ];
+
+  for (const module of order) {
+    blocks.push(h1(`${module.code}: ${module.title}`, true));
+    blocks.push(
+      details(
+        [
+          ["Module", `${module.fullCode} (NQF Level ${module.nqfLevel ?? ""}, ${module.credits ?? ""} credits)`],
+          [module.component === "practical" ? "Practical skills" : "Topics", module.topics.map((t) => `${t.code}: ${t.title}${t.weightPercent ? ` (${t.weightPercent}%)` : ""}`).join("\n")],
+        ],
+        look,
+        [22, 78],
+      ),
+    );
+    for (const topic of module.topics) {
+      const part = parts.get(topic.code);
+      blocks.push(h2(`${topic.code}: ${topic.title}`));
+      if (!part) {
+        blocks.push(p("This part has not been written yet.", { italic: true }));
+        continue;
+      }
+      blocks.push(p(part.introduction));
+      for (const s of part.sections) {
+        blocks.push(h3(s.heading));
+        for (const t of s.paragraphs) blocks.push(p(t, { align: "both" }));
+        for (const b of s.bullets) blocks.push(p(`•  ${b}`, { indent: 0.5, after: 2 }));
+        if (s.table) blocks.push(grid(s.table.header.map(() => 1), s.table.header, s.table.rows.map((r) => s.table!.header.map((_, i) => r[i] ?? "")), look));
+        if (s.example) blocks.push(box([`**${s.example.title}**`, ...s.example.text.split(/\n+/)], look));
+      }
+      if (part.keyTerms.length) blocks.push(p("Key terms", { bold: true, colour: hex(look.primary), keepNext: true }), grid([28, 72], null, part.keyTerms.map((k) => [`**${k.term}**`, k.definition]), look));
+      blocks.push(box([`**Summary.** ${part.summary}`], look));
+    }
+  }
+  blocks.push(h1("Conclusion", true), ...front.conclusion.map((t) => p(t)));
+
+  return writeDocx({ look, title: `${ctx.source.title} Handbook`, headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Learner Handbook`, footerText: footer(ctx), blocks });
+}
+
+/* ------------------------------------------------------------------ */
+/* The study unit alignment, the matrix and the schedule               */
+
+export async function renderAlignment(ctx: Context, docs: DocumentPlan, externalAssessment: string): Promise<Uint8Array> {
+  const look = ctx.look;
+  const s = ctx.source;
+  const credits = (codes: string[]) => codes.reduce((a, c) => a + (moduleByCode(s, c)?.credits ?? 0), 0);
+  const blocks: Block[] = [
+    ...titleBlock(ctx, "Study Unit Alignment", "Curriculum modules aligned to the exit level outcomes"),
+    details(
+      [
+        ["Qualification", qualificationLine(ctx)],
+        ["Curriculum Code", s.curriculumCode ?? ""],
+        ["NQF Level & Credits", `NQF Level ${s.nqfLevel ?? ""}  |  ${s.totalCredits ?? ""} credits (${(s.totalCredits ?? 0) * 10} notional hours)`],
+        ["Quality Partner", ctx.qualityPartner],
+        ["External Assessment", externalAssessment],
+        ["Structure", `${ctx.plan.studyUnits.length} study units anchored to the exit level outcomes`],
+      ],
+      look,
+    ),
+    h1("1. Method"),
+    p("Each exit level outcome of the qualification anchors one study unit. Every knowledge, practical skill and work experience module is assigned to one primary study unit, so that every credit is counted once. Where a module also serves another study unit, the link is recorded as supporting."),
+    h1("2. Study Units"),
+    grid(
+      [12, 22, 28, 24, 14],
+      ["Study Unit", "Title", "Primary modules (credits)", "Supporting links", "Credits and time"],
+      ctx.plan.studyUnits.map((u) => [
+        `SU${u.number}\n(ELO ${u.outcomes.join(", ")})`,
+        u.title,
+        u.primary.map((c) => `${c} ${moduleByCode(s, c)?.title ?? ""} (${moduleByCode(s, c)?.credits ?? "?"})`).join("\n"),
+        u.supporting.map((x) => `${x.code}: ${x.note}`).join("\n"),
+        `${credits(u.primary)} credits\n(${credits(u.primary) * 10} hours)\n${u.external}`,
+      ]),
+      look,
+    ),
+    h1("3. Module Traceability"),
+    grid(
+      [12, 40, 10, 14, 24],
+      ["Code", "Module", "Credits", "Minimum days", "Primary study unit"],
+      s.modules.map((m) => {
+        const unit = ctx.plan.studyUnits.find((u) => u.primary.some((c) => moduleByCode(s, c)?.code === m.code));
+        return [m.code, m.title, String(m.credits ?? ""), days(m.credits), unit ? `SU${unit.number}` : "Not assigned"];
+      }),
+      look,
+    ),
+    h1("4. Exit Level Outcomes"),
+    ...s.exitLevelOutcomes.flatMap((e) => [p(`**ELO ${e.number}:** ${e.description}`), ...e.criteria.map((c, i) => p(`AC ${e.number}.${i + 1}: ${c}`, { indent: 0.5, after: 2 }))]),
+    h1("5. Rationale"),
+    ...ctx.plan.studyUnits.map((u) => p(`**SU${u.number}.** ${u.rationale}`)),
+    h1("6. Workbooks and Summative Assessments"),
+    grid(
+      [14, 46, 40],
+      ["Study Unit", "Workbooks", "Summative assessment"],
+      ctx.plan.studyUnits.map((u) => [
+        `SU${u.number}`,
+        docs.workbooks.filter((w) => w.studyUnit === u.number).map((w) => `WB${w.number}: ${w.module}${w.parts > 1 ? ` part ${w.part}` : ""}`).join("\n"),
+        `SA${u.number}, Versions 1 and 2`,
+      ]),
+      look,
+    ),
+  ];
+  if (s.notes.length) blocks.push(h1("7. Notes on the Source Documents"), ...s.notes.map((n) => p(`•  ${n}`, { indent: 0.5 })));
+  return writeDocx({ look, title: "Study Unit Alignment", headerText: `SAQA ID ${s.saqaId} | ${s.title}: Study Unit Alignment`, footerText: footer(ctx), landscape: true, blocks });
+}
+
+export async function renderMatrix(ctx: Context, docs: DocumentPlan, n: { workbook: (w: WorkbookPlan) => string; summative: (u: number, v: number) => string; handbook: string }): Promise<Uint8Array> {
+  const look = ctx.look;
+  const rows: string[][] = [];
+  for (const u of ctx.plan.studyUnits) {
+    for (const code of u.primary) {
+      const m = moduleByCode(ctx.source, code);
+      if (!m) continue;
+      const books = docs.workbooks.filter((w) => w.module === m.code);
+      rows.push([
+        `SU${u.number}`,
+        `${m.code}: ${m.title} (${m.credits ?? ""} cr)`,
+        m.topics.map((t) => t.code).join(", "),
+        m.component === "workplace" ? "Workplace (logbook and sign-off)" : `${n.handbook}: ${m.code}`,
+        books.map((w) => n.workbook(w)).join("\n") || "None",
+        m.component === "workplace" ? "Statement of Work Experience" : `${n.summative(u.number, 1)}\n${n.summative(u.number, 2)}`,
+      ]);
+    }
+  }
+  const blocks: Block[] = [
+    ...titleBlock(ctx, "Learning Programme Matrix", "Resources per module and study unit"),
+    p("For the instructional designer and practitioners. It shows, for every module, the study unit that carries it, the handbook part that teaches it, the workbooks that practise it and the summative assessments that assess it."),
+    grid([9, 25, 20, 14, 16, 16], ["Study Unit", "Module", "Topics / skills", "Handbook", "Workbooks", "Summative"], rows, look),
+    h2("Further resources"),
+    p("•  The QCTO curriculum document, qualification document and external assessment specification for this qualification.", { indent: 0.5 }),
+    p("•  The Acts and regulations named in the handbook, in their current published form.", { indent: 0.5 }),
+  ];
+  return writeDocx({ look, title: "Learning Programme Matrix", headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Learning Programme Matrix`, footerText: footer(ctx), landscape: true, blocks });
+}
+
+const fmt = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+
+export async function renderSchedule(ctx: Context, schedule: Schedule, cohortName: string): Promise<Uint8Array> {
+  const look = ctx.look;
+  const first = schedule.rows[0]?.date;
+  const last = schedule.rows[schedule.rows.length - 1]?.date;
+  const blocks: Block[] = [
+    ...titleBlock(ctx, `Training Roll-Out Schedule ${first?.slice(0, 4)} to ${last?.slice(0, 4)}`, `${ctx.source.title}, NQF Level ${ctx.source.nqfLevel ?? ""}, ${ctx.source.totalCredits ?? ""} credits`),
+    details(
+      [
+        ["Qualification", `${qualificationLine(ctx)}, curriculum ${ctx.source.curriculumCode ?? ""}`],
+        ["Cohort", cohortName],
+        ["Lectures", `${schedule.lectures} lectures over ${schedule.months} months, with the induction`],
+        ["Facilitator / Assessor / Moderator", "To be confirmed"],
+        ["Quality Council & Partner", `QCTO  |  ${ctx.qualityPartner}`],
+        ["Notes", schedule.notes.join("\n")],
+      ],
+      look,
+    ),
+    {
+      kind: "table",
+      widths: [5, 5, 9, 9, 30, 13, 7, 7, 7, 8],
+      rows: [
+        { header: true, cells: ["Mth", "No.", "Date", "Time", "Lecture and curriculum alignment", "Workplace experience", "WB handout", "WB submission", "WB feedback", "Assessment feedback"].map((h) => ({ fill: hex(look.primary), header: true, blocks: [p(h, { bold: true, colour: "FFFFFF", after: 0, size: 16 })] })) },
+        ...schedule.rows.map((r) => {
+          const fill = r.kind === "summative" || r.kind === "mock_eisa" ? hex(look.soft) : r.kind === "moderation" ? "F3F4F6" : undefined;
+          const cell = (t: string) => ({ fill, blocks: [p(t, { after: 0, size: 16 })] });
+          return {
+            cantSplit: true,
+            cells: [
+              cell(`Mth ${r.month}`),
+              cell(r.lecture ? String(r.lecture) : ""),
+              cell(fmt(r.date)),
+              cell(r.time),
+              cell(r.content),
+              cell(r.workplace),
+              cell(r.handout.join(", ")),
+              cell(r.submission.join(", ")),
+              cell(r.workbookFeedback.join(", ")),
+              cell(r.assessmentFeedback),
+            ],
+          };
+        }),
+      ],
+    },
+  ];
+  return writeDocx({ look, title: "Roll-Out Schedule", headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Roll-Out Schedule`, footerText: footer(ctx), landscape: true, blocks });
+}
+
+/** The same schedule as the spreadsheet the platform reads into a cohort (MANUAL-NOTES 6a). */
+export function scheduleSheet(schedule: Schedule): { name: string; rows: string[][]; widths: number[] } {
+  const rows: string[][] = [["Mth", "Lecture #", "Dates", "Lectures", "Alignment With Curriculum Modules", "Workplace Experience", "WB Handout", "WB Submission", "WB Feedback", "Assessment Feedback", "Moderation"]];
+  for (const r of schedule.rows) {
+    if (r.kind === "moderation") continue;
+    const content = r.kind === "induction" ? `Induction: ${r.content}` : r.content;
+    rows.push([
+      `Mth ${r.month}`,
+      r.lecture ? String(r.lecture) : "",
+      fmt(r.date),
+      r.time,
+      content,
+      r.workplace,
+      r.handout.join(", "),
+      r.submission.join(", "),
+      r.workbookFeedback.join(", "),
+      r.assessmentFeedback,
+      r.kind === "summative" && r.studyUnit ? `SA${r.studyUnit} assessment ${fmt(r.date).slice(0, 6)} - ${fmt(r.date).slice(0, 6)}` : "",
+    ]);
+  }
+  return { name: "Roll-Out Schedule", rows, widths: [7, 9, 13, 16, 60, 30, 14, 14, 14, 40, 26] };
+}
+
+export async function renderNotes(ctx: Context, sections: { title: string; lines: string[] }[]): Promise<Uint8Array> {
+  const blocks: Block[] = [...titleBlock(ctx, "Development Notes", "What was built, what was checked and what needs a person's eye")];
+  for (const s of sections) {
+    blocks.push(h1(s.title));
+    if (!s.lines.length) blocks.push(p("Nothing to report."));
+    for (const l of s.lines) blocks.push(p(`•  ${l}`, { indent: 0.5, after: 2 }));
+  }
+  return writeDocx({ look: ctx.look, title: "Development Notes", headerText: `SAQA ID ${ctx.source.saqaId} | Development Notes`, footerText: footer(ctx), blocks });
+}
+
+export { topicByCode };

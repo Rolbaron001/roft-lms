@@ -1,0 +1,126 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireSession } from "@/lib/request";
+import { approveStudyUnits, createProject, sendToLms, startStudio, StudioAccessError, StudioError, type StudioSettings } from "@/lib/studio/projects";
+import { StudioSourceError } from "@/lib/studio/sources";
+import { IngestError } from "@/lib/folder-import";
+import { PermissionDeniedError } from "@/lib/rbac";
+import { unexpected } from "@/lib/fault";
+
+/**
+ * The programme studio's actions (job sheet D133). Who may use them is
+ * checked in lib/studio/projects.ts: the person's own grant, not a role.
+ */
+
+export type StudioActionState = { error?: string; done?: string };
+
+const text = (formData: FormData, name: string) => String(formData.get(name) ?? "").trim();
+
+function failed(error: unknown): StudioActionState {
+  if (error instanceof StudioError || error instanceof StudioSourceError || error instanceof StudioAccessError || error instanceof IngestError || error instanceof PermissionDeniedError) {
+    return { error: error.message };
+  }
+  return { error: unexpected(error) };
+}
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^\d{2}:\d{2}$/;
+
+export async function createProjectAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const session = await requireSession();
+  let id: string;
+  try {
+    const files = formData.getAll("documents").filter((f): f is File => f instanceof File && f.size > 0);
+    if (files.length < 2) return { error: "Choose the qualification document, the curriculum document and the assessment specification." };
+    const uploads = await Promise.all(files.map(async (f) => ({ filename: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
+    const settings: StudioSettings = {
+      prefix: text(formData, "prefix") || "CF",
+      cohortName: text(formData, "cohortName") || "Cohort 1",
+      year: Number(text(formData, "year")) || new Date().getFullYear(),
+      induction: text(formData, "induction"),
+      inductionStart: text(formData, "lectureStart") || "18:30",
+      inductionEnd: text(formData, "inductionEnd") || "19:30",
+      firstLecture: text(formData, "firstLecture"),
+      weekday: Number(text(formData, "weekday") || 3),
+      perMonth: Number(text(formData, "perMonth") || 3),
+      lectureStart: text(formData, "lectureStart") || "18:30",
+      lectureEnd: text(formData, "lectureEnd") || "20:30",
+      summativeEnd: text(formData, "summativeEnd") || "21:30",
+      moderationDays: Number(text(formData, "moderationDays") || 21),
+      eisaPreparation: Number(text(formData, "eisaPreparation") || 3),
+    };
+    if (!ISO.test(settings.induction) || !ISO.test(settings.firstLecture)) return { error: "Enter the induction date and the first lecture date." };
+    if (![settings.lectureStart, settings.lectureEnd, settings.summativeEnd, settings.inductionEnd].every((t) => TIME.test(t))) return { error: "Enter the times as 18:30." };
+    id = await createProject(session, uploads, settings);
+  } catch (error) {
+    return failed(error);
+  }
+  redirect(`/studio/${id}`);
+}
+
+export async function proposeUnitsAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const session = await requireSession();
+  const id = text(formData, "projectId");
+  const note = text(formData, "note");
+  try {
+    await startStudio(session, id, "units", { "study-units": note || "Propose the study units again." });
+  } catch (error) {
+    return failed(error);
+  }
+  revalidatePath(`/studio/${id}`);
+  return { done: "Proposing the study units. This page shows them when they are ready." };
+}
+
+export async function approveUnitsAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const session = await requireSession();
+  const id = text(formData, "projectId");
+  try {
+    await approveStudyUnits(session, id);
+  } catch (error) {
+    return failed(error);
+  }
+  revalidatePath(`/studio/${id}`);
+  return { done: "Approved." };
+}
+
+export async function buildAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const session = await requireSession();
+  const id = text(formData, "projectId");
+  try {
+    await startStudio(session, id, "build");
+  } catch (error) {
+    return failed(error);
+  }
+  revalidatePath(`/studio/${id}`);
+  return { done: "Building. Documents already written are kept; the rest are written now." };
+}
+
+export async function rewriteAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const session = await requireSession();
+  const id = text(formData, "projectId");
+  const key = text(formData, "key");
+  const note = text(formData, "note");
+  if (!key) return { error: "Choose the document to write again." };
+  if (!note) return { error: "Say what should change." };
+  try {
+    await startStudio(session, id, "build", { [key]: note });
+  } catch (error) {
+    return failed(error);
+  }
+  revalidatePath(`/studio/${id}`);
+  return { done: "Writing it again. The documents are rebuilt when it is done." };
+}
+
+export async function sendAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const session = await requireSession();
+  const id = text(formData, "projectId");
+  let jobId: string;
+  try {
+    jobId = await sendToLms(session, id);
+  } catch (error) {
+    return failed(error);
+  }
+  redirect(`/imports/${jobId}`);
+}
