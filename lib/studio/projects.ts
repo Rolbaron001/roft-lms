@@ -1,9 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import JSZip from "jszip";
 import { withTenant } from "@/db/client";
-import { organisations, sessions, studioAnswers, studioFiles, studioProjects } from "@/db/schema";
+import { organisations, sessions, studioAnswers, studioFiles, studioProjects, users } from "@/db/schema";
+
+/** The approver's name, for "Approved by". */
+const approverName = sql<string | null>`${users.firstName} || ' ' || ${users.lastName}`;
 import { buildStorageKey, getObject, putObject } from "../storage";
 import { runExtension, extensionState } from "../extensions";
 import { holidayDates } from "../public-holidays";
@@ -11,7 +14,7 @@ import { ingestUpload } from "../folder-import";
 import type { AuthenticatedSession } from "../session";
 import { buildProgramme, studyUnitsFor, type Ask, type Store } from "./build";
 import { readProgrammeSources } from "./sources";
-import { REPLY_ONLY } from "./ask";
+import { REPLY_ONLY, STUDIO_MAX_OUTPUT } from "./ask";
 import { checkStudyUnits, documentPlan } from "./plan";
 import { studyUnitsSchema, type ProgrammeSource, type StudyUnitPlan } from "./model";
 import type { Look } from "./ooxml";
@@ -52,22 +55,35 @@ export type StudioSettings = {
   eisaPreparation: number;
 };
 
+/**
+ * Everyone granted the studio in an organisation sees the same programmes:
+ * the instructional designer who builds them and the subject-matter expert
+ * who signs them off (Roland, 15 December 2026). The grant is the boundary;
+ * the tenant's row-level security is the other.
+ */
 export async function listProjects(session: AuthenticatedSession) {
   assertStudio(session);
   return withTenant(session.organisationId, (tx) =>
-    tx.select().from(studioProjects).where(eq(studioProjects.createdById, session.userId)).orderBy(desc(studioProjects.createdAt)),
+    tx
+      .select({ project: studioProjects, approvedBy: approverName })
+      .from(studioProjects)
+      .leftJoin(users, eq(users.id, studioProjects.approvedById))
+      .orderBy(desc(studioProjects.createdAt))
+      .then((rows) => rows.map((r) => ({ ...r.project, approvedBy: r.approvedBy }))),
   );
 }
 
 export async function getProject(session: AuthenticatedSession, id: string) {
   assertStudio(session);
   return withTenant(session.organisationId, async (tx) => {
-    const [project] = await tx
-      .select()
+    const [row] = await tx
+      .select({ project: studioProjects, approvedBy: approverName })
       .from(studioProjects)
-      .where(and(eq(studioProjects.id, id), eq(studioProjects.createdById, session.userId)))
+      .leftJoin(users, eq(users.id, studioProjects.approvedById))
+      .where(eq(studioProjects.id, id))
       .limit(1);
-    if (!project) return null;
+    if (!row) return null;
+    const project = { ...row.project, approvedBy: row.approvedBy };
     const files = await tx.select().from(studioFiles).where(eq(studioFiles.projectId, id)).orderBy(asc(studioFiles.path));
     const [units] = await tx.select().from(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, "study-units"))).limit(1);
     const plan = units ? studyUnitsSchema.safeParse(units.value) : null;
@@ -135,7 +151,7 @@ function sessionAsk(session: AuthenticatedSession): Ask {
     // In the reply, for every provider: see lib/studio/ask.ts for why not a file.
     const result = await runExtension(
       { ...session, aiOn: true },
-      { task, system, prompt: `${prompt}\n\n${REPLY_ONLY}`, timeoutMs: 30 * 60_000 },
+      { task, system, prompt: `${prompt}\n\n${REPLY_ONLY}`, timeoutMs: 30 * 60_000, maxOutputTokens: STUDIO_MAX_OUTPUT },
     );
     if (!result.ok) throw new StudioError(result.error ?? "The AI extension did not answer.");
     return result.text ?? "";
@@ -229,7 +245,7 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
         await setStatus(session, id, { status: "units", message: "Proposing the study units." });
         const plan = await studyUnitsFor(input);
         const problems = checkStudyUnits(source, plan);
-        await setStatus(session, id, { status: "units", message: problems.length ? problems.join(" ") : null, approvedAt: null });
+        await setStatus(session, id, { status: "units", message: problems.length ? problems.join(" ") : null, approvedAt: null, approvedById: null });
         return;
       }
       const plan = (await store.read("study-units")) as StudyUnitPlan;
@@ -270,7 +286,7 @@ export async function approveStudyUnits(session: AuthenticatedSession, id: strin
   if (!found?.plan) throw new StudioError("There are no study units to approve yet.");
   const problems = checkStudyUnits(found.project.source as ProgrammeSource, found.plan);
   if (problems.length) throw new StudioError(problems.join(" "));
-  await setStatus(session, id, { status: "approved", approvedAt: new Date(), message: null });
+  await setStatus(session, id, { status: "approved", approvedAt: new Date(), approvedById: session.userId, message: null });
 }
 
 /** One file, for download. */

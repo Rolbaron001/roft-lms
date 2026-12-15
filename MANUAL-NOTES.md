@@ -1992,8 +1992,12 @@ npx tsx scripts/studio-access.mts someone@example.org --on
 npx tsx scripts/studio-access.mts --list
 ```
 
-The person also needs a role that may build qualifications, and their own AI
-extension (Claude or Gemini) switched on for the sitting.
+The person also needs a role that may build qualifications. Everyone granted
+the studio in one organisation sees the same programmes, so grant it to the
+instructional designer who builds and to the subject-matter expert who signs
+off. Building uses the builder's own AI extension (Claude or Gemini), switched
+on for the sitting; approving the study units needs no AI, and the screen
+records who approved them.
 
 What the provider supplies:
 

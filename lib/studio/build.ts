@@ -64,6 +64,17 @@ export type BuildOutput = {
 
 export class StudioBuildError extends Error {}
 
+/**
+ * The subscription's usage limit was reached. Not a failed document: the
+ * whole build stops, keeps what it has, and carries on when run again after
+ * the limit resets. On 15 December 2026 a limit reached mid-build was
+ * counted as a failure against every remaining document, three attempts
+ * each, in under a minute.
+ */
+export class StudioPausedError extends Error {}
+
+const LIMIT = /usage limit|session limit|rate limit|limit reached|quota|resets? (at )?\d|RESOURCE_EXHAUSTED|\b429\b/i;
+
 function parseJson(text: string): unknown {
   const trimmed = (text ?? "").trim();
   const candidates = [trimmed];
@@ -102,13 +113,15 @@ async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, pro
     try {
       text = await input.ask({ task: `studio:${key}`, system, prompt: ask });
     } catch (err) {
-      lastProblems = [`The request failed: ${(err as Error).message}`];
+      const message = (err as Error).message;
+      if (LIMIT.test(message)) throw new StudioPausedError(`Paused: the AI subscription's usage limit was reached (${message}). Everything written so far is kept; continue once it resets.`);
+      lastProblems = [`The request failed: ${message}`];
       continue;
     }
     const json = parseJson(text);
     if (json === null) {
       // Kept, so that a failure can be read rather than guessed at.
-      await input.store.write(`${key}.unreadable`, { attempt, text: text.slice(0, 20000) });
+      await input.store.write(`${key}.unreadable`, { attempt, length: text.length, text });
       lastProblems = ["The answer was not a JSON object."];
       continue;
     }
@@ -133,19 +146,22 @@ async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, pro
 async function pool<T>(items: T[], size: number, work: (item: T) => Promise<void>): Promise<string[]> {
   const failures: string[] = [];
   let next = 0;
+  let paused: StudioPausedError | null = null;
   await Promise.all(
     Array.from({ length: Math.max(1, size) }, async () => {
-      while (next < items.length) {
+      while (next < items.length && !paused) {
         const item = items[next];
         next += 1;
         try {
           await work(item);
         } catch (err) {
-          failures.push((err as Error).message);
+          if (err instanceof StudioPausedError) paused = err;
+          else failures.push((err as Error).message);
         }
       }
     }),
   );
+  if (paused) throw paused;
   return failures;
 }
 
@@ -257,8 +273,13 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
       style.push(...styleFindings(part, `Handbook ${code}`));
     })),
   );
-  const front: HandbookFront = await askFor(input, "hb-front", handbookFrontSchema, handbookFrontPrompt(source, plan));
-  files.set(`${names.handbook(n)}.docx`, await renderHandbook(ctx, front, parts, order));
+  // The introduction and conclusion: a failure here costs the handbook, not the build.
+  failures.push(
+    ...(await pool(["hb-front"], 1, async () => {
+      const front: HandbookFront = await askFor(input, "hb-front", handbookFrontSchema, handbookFrontPrompt(source, plan));
+      files.set(`${names.handbook(n)}.docx`, await renderHandbook(ctx, front, parts, order));
+    })),
+  );
 
   // What rules build without a model.
   const schedule = buildSchedule(source, plan, docs, input.rules);

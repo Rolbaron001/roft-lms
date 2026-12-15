@@ -1699,6 +1699,7 @@ export const server = {
   "said.studio-build.962e69f9": "The marks total {total}; they must total exactly {marks}.",
   "said.studio-build.b7780022": "Activity \"{title}\": every multiple-choice question needs four or more options.",
   "said.studio-build.c74ec773": "No activity covers {code}.",
+  "said.studio-build.cfe15b4b": "Paused: the AI subscription's usage limit was reached ({message}). Everything written so far is kept; continue once it resets.",
   "said.studio-build.d38e7994": "Coverage still to check",
   "said.studio-build.e9dcace7": "Section \"{title}\": every multiple-choice question needs four or more options.",
   "said.studio-plan.12342b53": "Cohort induction and programme orientation: the qualification, study units 1 to {studyUnitsCount} and the rules of the external assessment",

@@ -310,6 +310,7 @@ export const geminiProvider: AiProvider = {
               // The callers here all want JSON and parse what comes back.
               responseMimeType: "application/json",
               temperature: 0,
+              ...(input.maxOutputTokens ? { maxOutputTokens: input.maxOutputTokens } : {}),
             },
           }),
         },

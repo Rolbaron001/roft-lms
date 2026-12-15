@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requirePermission, requireTenant } from "@/lib/request";
+import { pageLocale, requirePermission, requireTenant } from "@/lib/request";
 import { getProject, hasStudio, isRunning } from "@/lib/studio/projects";
 import { documentPlan, moduleByCode } from "@/lib/studio/plan";
 import type { ProgrammeSource } from "@/lib/studio/model";
@@ -15,6 +15,7 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
   const tenant = await requireTenant();
   const session = await requirePermission("qualification:manage");
   if (!hasStudio(session)) notFound();
+  const { day } = await pageLocale();
   const found = await getProject(session, id);
   if (!found) notFound();
   const { project, files, plan } = found;
@@ -68,7 +69,9 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
                 </tbody>
               </table>
               {project.approvedAt ? (
-                <p className="text-sm" style={{ color: "var(--success)" }}>Approved.</p>
+                <p className="text-sm" style={{ color: "var(--success)" }}>
+                  Approved{project.approvedBy ? ` by ${project.approvedBy}` : ""}, {day(project.approvedAt, { short: true })}.
+                </p>
               ) : (
                 <ApproveForm projectId={project.id} />
               )}

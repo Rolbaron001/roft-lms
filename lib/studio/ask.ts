@@ -14,6 +14,9 @@ import type { Ask } from "./build";
 export const REPLY_ONLY =
   "Reply with that JSON object and nothing else. No explanation before it, no commentary after it and no code fence around it. Do not use any tool and do not write a file: your reply is the answer.";
 
+/** A whole workbook is a long answer: the reply limit the studio asks for. */
+export const STUDIO_MAX_OUTPUT = 64_000;
+
 export function askWith(provider: AiProvider, opts: { token?: string; model?: string; timeoutMs?: number; tenantId?: string } = {}): Ask {
   return async ({ system, prompt }) => {
     const result = await provider.run({
@@ -23,6 +26,7 @@ export function askWith(provider: AiProvider, opts: { token?: string; model?: st
       token: opts.token,
       tenantId: opts.tenantId,
       timeoutMs: opts.timeoutMs ?? 30 * 60_000,
+      maxOutputTokens: STUDIO_MAX_OUTPUT,
     });
     if (!result.ok) throw new Error(result.error ?? "The AI extension did not answer.");
     return result.text ?? "";

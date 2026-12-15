@@ -122,6 +122,12 @@ export type AiProvider = {
     model?: string;
     timeoutMs?: number;
     /**
+     * The longest reply wanted, in tokens. Optional: most questions are short.
+     * The programme studio asks for whole workbooks, which ran past the
+     * default on 15 December 2026 and arrived cut off mid-answer.
+     */
+    maxOutputTokens?: number;
+    /**
      * A directory the provider may read, and write its answer into.
      *
      * Optional, and the difference between asking a coding assistant for

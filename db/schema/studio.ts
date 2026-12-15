@@ -36,6 +36,11 @@ export const studioProjects = pgTable(
     total: integer("total").notNull().default(0),
     message: text("message"),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
+    /**
+     * Who approved the study units: the subject-matter sign-off (Roland, 15
+     * December 2026: the instructional designer builds, Heidi signs off).
+     */
+    approvedById: uuid("approved_by_id").references(() => users.id, { onDelete: "set null" }),
     /** The folder import it was sent to, once sent. */
     ingestJobId: uuid("ingest_job_id"),
     createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),

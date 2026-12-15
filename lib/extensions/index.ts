@@ -423,6 +423,7 @@ export async function runExtension(
     prompt: string;
     system?: string;
     timeoutMs?: number;
+    maxOutputTokens?: number;
     workdir?: string;
     /**
      * The file the answer should be written to, where the provider can write
@@ -511,6 +512,7 @@ export async function runExtension(
     system: input.system,
     model: state.model ?? undefined,
     timeoutMs: input.timeoutMs,
+    maxOutputTokens: input.maxOutputTokens,
     workdir: input.workdir,
     tenantId: session.organisationId,
     token,

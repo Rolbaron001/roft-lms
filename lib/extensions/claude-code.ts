@@ -397,6 +397,7 @@ export const claudeCodeProvider: AiProvider = {
             ...process.env,
             ...(profile ? { CLAUDE_CONFIG_DIR: profile } : {}),
             ...(input.token ? { CLAUDE_CODE_OAUTH_TOKEN: input.token } : {}),
+            ...(input.maxOutputTokens ? { CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(input.maxOutputTokens) } : {}),
           },
         });
 
