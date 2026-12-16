@@ -61,6 +61,22 @@ const PLANS: Record<string, Plan> = {
     { key: "papers", title: "round.moderator.papers", home: "/fisa" },
     { key: "appealsResult", title: "round.moderator.appealsResult", home: "/appeals", when: has("appeal:manage") },
   ],
+  // Three more roles given the mascot's round (D137, 16 December 2026). The
+  // external verifier keeps the dashboard alone: its items are standing
+  // access rather than work waiting, so a round would never read as done.
+  skills_development_facilitator: [
+    { key: "leisa", title: "round.sdf.leisa", home: "/statutory/notify" },
+    { key: "statutoryGaps", title: "round.sdf.gaps", home: "/statutory" },
+    { key: "noInduction", title: "round.sdf.induction", home: "/statutory/notify" },
+  ],
+  workplace_coach: [
+    { key: "toSign", title: "round.coach.sign", home: "/workplace" },
+    { key: "returned", title: "round.coach.returned", home: "/workplace" },
+  ],
+  line_manager: [
+    { key: "overdueTraining", title: "round.manager.overdue", home: "/reports#overdue" },
+    { key: "single", title: "round.manager.single", home: "/reports#coverage" },
+  ],
   learner: [
     { key: "classToday", title: "round.learner.classToday", home: "/", clear: "round.noClass" },
     { key: "documents", title: "round.learner.documents", home: "/enrolment-form" },

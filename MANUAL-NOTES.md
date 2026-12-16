@@ -2188,6 +2188,15 @@ read and the qualification is created in draft.
     wait for your moderation) and a button to the oldest decision sampled.
   - **Learner:** attend today's class; supply missing documents; do what is
     due this week; read feedback; fill in feedback forms.
+  - **Skills development facilitator** (since 16 December 2026, D137):
+    notify learners on the LEISA; complete learners' statutory details; give
+    learners an induction date.
+  - **Workplace coach:** sign the logbooks sent to you; follow up logbooks
+    returned to learners.
+  - **Line manager:** follow up overdue training; cover single points of
+    failure.
+  - The external verifier has no round: what it sees is open to it, not work
+    waiting.
 - **On the work pages** (marking, held learners, moderation, FISA, a class
   register): one line with that role's round, the next step and its button,
   or "Now" where the next step is the page already open.

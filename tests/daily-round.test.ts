@@ -49,9 +49,19 @@ describe("a role's daily round", () => {
   });
 
   it("has no round for a role without one, and nothing next when all is done", () => {
-    expect(roundFromDashboard(dashboard("line_manager", []), t, "Line Manager", [])).toBeNull();
+    expect(roundFromDashboard(dashboard("external_verifier", []), t, "External Verifier", [])).toBeNull();
     const clear = roundFromDashboard(dashboard("moderator", []), t, "Moderator", []);
     expect(nextInRounds([clear!])).toBeNull();
+  });
+
+  it("gives the SDF, the workplace coach and the line manager a round of their own (D137)", () => {
+    const sdf = roundFromDashboard(dashboard("skills_development_facilitator", [{ key: "leisa", count: 7, href: "/statutory/notify#overdue" }]), t, "SDF", []);
+    expect(sdf?.steps.map((step) => [step.key, step.done])).toEqual([["leisa", false], ["statutoryGaps", true], ["noInduction", true]]);
+    expect(nextInRounds([sdf!])?.href).toBe("/statutory/notify#overdue");
+    const coach = roundFromDashboard(dashboard("workplace_coach", []), t, "Workplace coach", []);
+    expect(coach?.steps.map((step) => step.key)).toEqual(["toSign", "returned"]);
+    const manager = roundFromDashboard(dashboard("line_manager", []), t, "Line Manager", []);
+    expect(manager?.steps.every((step) => step.done && step.href.startsWith("/"))).toBe(true);
   });
 
   it("builds the administrator's round from the provider's dashboard", () => {
