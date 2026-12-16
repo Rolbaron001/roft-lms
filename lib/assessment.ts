@@ -35,6 +35,7 @@ import { qualificationReadiness } from "./eisa";
 import { DEFAULT_TIME_ZONE, dateInZone } from "./timezone";
 import { enrolments, organisations } from "@/db/schema";
 import { raise, usersWithRole } from "./notifications";
+import { resultHeld } from "./summative-release";
 import { assertOralRecorded } from "./reassessment";
 import { getMarkedPaper, proposeCriterionOutcomes } from "./marking";
 import { coursesWithin, reachWithin, submissionCourse, submissionInReach } from "./staff-scope";
@@ -1747,8 +1748,9 @@ export async function recordAssessorDecision(
           dedupeKey: `moderate:${decision.id}:${moderatorId}`,
         });
       }
-    } else {
-      // Finalised outright, so the learner has their result now.
+    } else if (!(await resultHeld(tx, submission.userId, assessment.id, assessment.purpose))) {
+      // Finalised outright, so the learner has their result now; on a cohort,
+      // a summative's result is told at the cohort's release instead (D136).
       await raise(tx, {
         organisationId: session.organisationId,
         userId: submission.userId,
@@ -1993,9 +1995,12 @@ export async function recordModeration(
     });
 
     const [submission] = await tx
-      .select({ userId: assessmentSubmissions.userId })
+      .select({ userId: assessmentSubmissions.userId, assessmentId: assessmentSubmissions.assessmentId, purpose: assessments.purpose })
       .from(assessmentSubmissions)
+      .innerJoin(assessments, eq(assessments.id, assessmentSubmissions.assessmentId))
       .where(eq(assessmentSubmissions.id, decision.submissionId));
+    // A cohort's summative results are told at their release, not one by one (D136).
+    const held = submission ? await resultHeld(tx, submission.userId, submission.assessmentId, submission.purpose) : false;
 
     if (parsed.outcome === "referred_back") {
       // The assessor has to look again, so they are told directly rather than
@@ -2014,7 +2019,7 @@ export async function recordModeration(
         dedupeKey: `referred:${record.id}`,
         channels: ["in_app", "email"],
       });
-    } else if (submission) {
+    } else if (submission && !held) {
       await raise(tx, {
         organisationId: session.organisationId,
         userId: submission.userId,

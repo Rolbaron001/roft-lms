@@ -1209,6 +1209,23 @@ Three roles a provider gives on the person's page, like any other.
 - **External verifier and Quality Assurer:** read every signed report, its
   figures, signature and the decisions it locked.
 
+## 6ae2. Releasing a cohort's summative results (16 December 2026)
+
+- **Held:** a learner on a cohort does not see a summative result, or hear of
+  it, until the cohort's results on that assessment are released. Workbooks
+  are never held. A learner on no cohort sees a settled result at once.
+- **Released by the platform:** once every learner's decision is settled
+  (finalised, or confirmed by a moderator) and 21 days have passed since the
+  first hand-in, the hourly job releases them. Allow for internal moderation
+  within those 21 days.
+- **Released by you:** the cohort's **Results** page lists each summative
+  waiting, how many decisions are settled and the date it goes. **Release
+  results now** releases it early (needs permission to manage sessions). A
+  result still with the moderator stays held until it is settled.
+- **What a release does:** tells each learner, by message and email, and sends
+  the cohort the feedback form for that assessment (open 48 hours). Both
+  happen once, however the release came about.
+
 ## 6ad. Choosing decisions to moderate (17 November 2026)
 
 - **Where:** Moderate → **All decisions, to choose a sample**.

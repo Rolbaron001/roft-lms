@@ -23,6 +23,7 @@ const { mailIsConfigured, verifyRelay } = await import("../lib/mail");
 const { deliverQueued } = await import("../lib/outbox");
 const { classRemindersAllTenants } = await import("../lib/classroom-reminders");
 const { checklistSweepAllTenants } = await import("../lib/cohort-checklist");
+const { releaseSweepAllTenants } = await import("../lib/summative-release");
 const { sendToAllRecordStores } = await import("../lib/record-store");
 
 const mode = process.argv[2] ?? "both";
@@ -66,6 +67,11 @@ async function sweep() {
   // the end of the cohort (D130).
   for (const { tenant, result } of await checklistSweepAllTenants()) {
     log(`  ${tenant}: ${result.reminded} checklist reminders, ${result.linksResent} links sent again, ${result.removed} contacts removed.`);
+  }
+
+  // Summative results released after internal moderation, with the feedback form (D136).
+  for (const { tenant, result } of await releaseSweepAllTenants()) {
+    if (result.released || result.waiting) log(`  ${tenant}: ${result.released} summative results released, ${result.waiting} still in moderation.`);
   }
 }
 

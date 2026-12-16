@@ -8863,5 +8863,16 @@
   "fj.step.feedback.label": 8862,
   "fj.step.feedback.promptOne": 8863,
   "fj.step.feedback.promptMany": 8864,
-  "fj.step.feedback.button": 8865
+  "fj.step.feedback.button": 8865,
+  "release.section": 8866,
+  "release.title": 8867,
+  "release.intro": 8868,
+  "release.waiting": 8869,
+  "release.released": 8870,
+  "release.releasedAuto": 8871,
+  "release.now": 8872,
+  "release.note": 8873,
+  "said.summative-release.6f232c73": 8874,
+  "said.summative-release.829db8c3": 8875,
+  "said.summative-release.8e4b2f86": 8876
 }

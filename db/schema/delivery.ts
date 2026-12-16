@@ -984,6 +984,35 @@ export const sessionWorkbooks = pgTable(
 );
 
 /**
+ * A cohort's results on one summative, released to its learners (job sheet
+ * D136, meeting of 15 December 2026: internal moderation before feedback,
+ * then the feedback form). Until a row is here, a learner on the cohort sees
+ * that summative as handed in and waiting (lib/summative-release.ts).
+ */
+export const summativeReleases = pgTable(
+  "summative_releases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organisationId: uuid("organisation_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    cohortId: uuid("cohort_id")
+      .notNull()
+      .references(() => cohorts.id, { onDelete: "cascade" }),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessments.id, { onDelete: "cascade" }),
+    releasedAt: timestamp("released_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Null when the hourly job released it at the end of the moderation period. */
+    releasedById: uuid("released_by_id").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    uniqueIndex("summative_releases_unique_idx").on(t.cohortId, t.assessmentId),
+    index("summative_releases_org_idx").on(t.organisationId),
+  ],
+);
+
+/**
  * Whether a learner was there.
  *
  * The client records present or absent against roughly thirty-five dated

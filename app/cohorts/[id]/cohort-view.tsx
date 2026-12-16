@@ -43,6 +43,8 @@ import { EyeIcon } from "@/components/eye-icon";
 import { FlagMark, StageMark } from "@/components/lifecycle-bits";
 import { flagWords, gateHref, stageWords } from "@/components/lifecycle-words";
 import { addLearnersHref, addSessionHref, leisaHref, submitLeisaHref } from "@/components/where-to-fix";
+import { cohortReleaseList, MODERATION_DAYS } from "@/lib/summative-release";
+import { releaseResultsAction } from "./release-actions";
 import {
   AddMember,
   RemoveMember,
@@ -185,6 +187,7 @@ export async function CohortView({
   const grid = is("results") ? await cohortGrid(session, cohortId) : null;
   const wem = is("results") ? await cohortWem(session, cohortId) : null;
   const feedbackRequests = is("results") && canReadReports ? await cohortFeedback(session, cohortId) : [];
+  const releases = is("results") ? await cohortReleaseList(session, cohortId) : [];
 
   const how = t("guide.how");
   const guide = (keys: Parameters<typeof t>[0][]) => <Guide label={how} points={keys.map((key) => t(key))} />;
@@ -1165,6 +1168,36 @@ export async function CohortView({
                   </table>
                 </div>
                 <p className="mt-3 text-xs text-[var(--muted)]">{t("cohort.absentNote")}</p>
+              </Card>
+            ) : null}
+
+            {/* Summative results wait for internal moderation, then go to learners together (D136). */}
+            {releases.length > 0 ? (
+              <Card section={{ id: "release", label: t("release.section") }} title={t("release.title")} description={t("release.intro", { days: MODERATION_DAYS })}>
+                <ul className="divide-y divide-[var(--border)] text-sm">
+                  {releases.map((one) => (
+                    <li key={one.assessmentId} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                      <div>
+                        <p className="font-medium">{one.title}</p>
+                        <p className="text-xs text-[var(--muted)]">
+                          {one.releasedAt
+                            ? t(one.automatic ? "release.releasedAuto" : "release.released", { date: day(one.releasedAt) })
+                            : t("release.waiting", { settled: one.settled, handedIn: one.handedIn, date: one.due ? day(one.due) : "" })}
+                        </p>
+                      </div>
+                      {!one.releasedAt && canSchedule ? (
+                        <form action={releaseResultsAction}>
+                          <input type="hidden" name="cohortId" value={cohortId} />
+                          <input type="hidden" name="assessmentId" value={one.assessmentId} />
+                          <button type="submit" className="rounded-md border border-[var(--brand-primary)] px-3 py-1.5 text-sm font-medium text-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-white">
+                            {t("release.now")}
+                          </button>
+                        </form>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs text-[var(--muted)]">{t("release.note")}</p>
               </Card>
             ) : null}
 

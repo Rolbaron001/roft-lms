@@ -1373,6 +1373,16 @@ export const staff = {
   "cohort.left": "left",
   "cohort.absentNote":
     "Absent is taken from the register of the sitting at which the work was written.",
+  "release.section": "Release",
+  "release.title": "Summative results to release",
+  "release.intro":
+    "Learners see their summative results once they are released. Results are released by themselves when every decision is settled and {days} days have passed since the first hand-in.",
+  "release.waiting": "{settled} of {handedIn} decisions settled. Released on {date} if all are settled by then.",
+  "release.released": "Released on {date}.",
+  "release.releasedAuto": "Released on {date}, at the end of the moderation period.",
+  "release.now": "Release results now",
+  "release.note":
+    "On release each learner is told and the cohort is sent the feedback form for that assessment. A result still with the moderator stays with them until it is settled.",
   "cohort.grid.draft": "Started",
   "cohort.grid.submitted": "Submitted",
   "cohort.grid.competent": "C",

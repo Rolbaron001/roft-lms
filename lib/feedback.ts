@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { withTenant } from "@/db/client";
+import { withTenant, type TenantDatabase } from "@/db/client";
 import {
   assessments,
   cohortMembers,
@@ -203,28 +203,69 @@ export const DEFAULT_QUESTIONS: FeedbackQuestion[] = [
  * was asked is how a report ends up averaging two different questions.
  */
 export async function activeQuestionnaire(session: AuthenticatedSession) {
-  return withTenant(session.organisationId, async (tx) => {
-    const [existing] = await tx
-      .select()
-      .from(feedbackQuestionnaires)
-      .where(eq(feedbackQuestionnaires.active, true))
-      .orderBy(desc(feedbackQuestionnaires.createdAt))
-      .limit(1);
+  return withTenant(session.organisationId, (tx) => activeQuestionnaireWithin(tx, session.organisationId));
+}
 
-    if (existing) return existing;
+async function activeQuestionnaireWithin(tx: TenantDatabase, organisationId: string) {
+  const [existing] = await tx
+    .select()
+    .from(feedbackQuestionnaires)
+    .where(eq(feedbackQuestionnaires.active, true))
+    .orderBy(desc(feedbackQuestionnaires.createdAt))
+    .limit(1);
 
-    const [created] = await tx
-      .insert(feedbackQuestionnaires)
-      .values({
-        organisationId: session.organisationId,
-        name: "Programme feedback",
-        questions: DEFAULT_QUESTIONS,
-        active: true,
-      })
-      .returning();
+  if (existing) return existing;
 
-    return created;
+  const [created] = await tx
+    .insert(feedbackQuestionnaires)
+    .values({
+      organisationId,
+      name: "Programme feedback",
+      questions: DEFAULT_QUESTIONS,
+      active: true,
+    })
+    .returning();
+
+  return created;
+}
+
+/**
+ * Asks a cohort about one summative, inside the caller's transaction: what a
+ * release of results does (job sheet D136). Returns the request already sent
+ * for that summative rather than a second one.
+ */
+export async function requestFeedbackWithin(
+  tx: TenantDatabase,
+  input: { organisationId: string; sentById: string; cohortId: string; assessmentId: string },
+) {
+  const [already] = await tx
+    .select()
+    .from(feedbackRequests)
+    .where(and(eq(feedbackRequests.cohortId, input.cohortId), eq(feedbackRequests.assessmentId, input.assessmentId)));
+  if (already) return already;
+  const questionnaire = await activeQuestionnaireWithin(tx, input.organisationId);
+  const now = new Date();
+  const [created] = await tx
+    .insert(feedbackRequests)
+    .values({
+      organisationId: input.organisationId,
+      cohortId: input.cohortId,
+      assessmentId: input.assessmentId,
+      questionnaireId: questionnaire.id,
+      sentById: input.sentById,
+      sentAt: now,
+      dueAt: new Date(now.getTime() + HOURS_TO_RESPOND * 3_600_000),
+    })
+    .returning();
+  await recordAudit(tx, {
+    organisationId: input.organisationId,
+    actorId: input.sentById,
+    action: "feedback.requested",
+    entityType: "feedback_request",
+    entityId: created.id,
+    after: { cohortId: created.cohortId, assessmentId: created.assessmentId, dueAt: created.dueAt, withResults: true },
   });
+  return created;
 }
 
 // ---------------------------------------------------------------------------

@@ -21,6 +21,7 @@ import {
 } from "@/db/schema";
 import { autoMark, platformMarks } from "./auto-mark";
 import { recordAudit } from "./audit";
+import { resultReleased } from "./summative-release";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
 import { assertStepOpen, SpineError } from "./spine";
 // The rule lives beside the review it triggers, so there is one definition.
@@ -928,10 +929,12 @@ export async function getSitting(
  */
 async function returnedWork(
   tx: TenantDatabase,
-  submission: { id: string; status: string },
+  submission: { id: string; status: string; userId: string; assessmentId: string },
   purpose: "formative" | "summative",
 ): Promise<ReturnedWork | null> {
   if (submission.status !== "finalised" && submission.status !== "moderated") return null;
+  // A cohort's summative results wait for their release after moderation (D136).
+  if (!(await resultReleased(tx, submission.userId, submission.assessmentId, purpose))) return null;
 
   const [feedback] = await tx
     .select()
