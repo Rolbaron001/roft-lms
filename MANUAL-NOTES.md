@@ -796,6 +796,18 @@ person going through it question by question.
 - **What it depends on:** the register taken; the session's study unit and
   workbooks set on the class session; the facilitator named on the session or
   the cohort.
+- **The course's own plan (16 December 2026):** while a lecture's agenda and
+  resources are empty, the form is filled in from the course's facilitation
+  plan for that lecture, and says so. Nothing is kept until you save. The
+  platform finds the plan by number: file each plan as a **Facilitation plan**
+  document against the qualification, the study unit or the course, with
+  **FP** and the lecture number in its file name or title (`SU2 FP10.docx`,
+  `FP 3`, or "Lecture 3"), matching the lecture numbers on the cohort's
+  sessions. The plan must be a Word file whose table labels its rows
+  **Agenda**, **Facilitator Resources** and **Proceedings** (the planned
+  running order), as Curiosa's FP template does. The planned proceedings go
+  into the agenda as the running order; the proceedings box stays for what
+  actually happened.
 - **Programme feedback questions:** Settings, "Programme feedback". The
   provider's own questions, each answered by a rating or in writing, and its
   own rating scale, lowest point first (for example four points from
@@ -1216,7 +1228,8 @@ Three roles a provider gives on the person's page, like any other.
   are never held. A learner on no cohort sees a settled result at once.
 - **Released by the platform:** once every learner's decision is settled
   (finalised, or confirmed by a moderator) and 21 days have passed since the
-  first hand-in, the hourly job releases them. Allow for internal moderation
+  first hand-in, the platform releases them with its morning run, once a
+  day. Allow for internal moderation
   within those 21 days.
 - **Released by you:** the cohort's **Results** page lists each summative
   waiting, how many decisions are settled and the date it goes. **Release

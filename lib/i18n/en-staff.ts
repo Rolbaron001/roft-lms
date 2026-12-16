@@ -1378,6 +1378,8 @@ export const staff = {
   "release.intro":
     "Learners see their summative results once they are released. Results are released by themselves when every decision is settled and {days} days have passed since the first hand-in.",
   "release.waiting": "{settled} of {handedIn} decisions settled. Released on {date} if all are settled by then.",
+  "release.waitingSettle":
+    "{settled} of {handedIn} decisions settled. The moderation period ended on {date}: released as soon as all are settled.",
   "release.released": "Released on {date}.",
   "release.releasedAuto": "Released on {date}, at the end of the moderation period.",
   "release.now": "Release results now",
@@ -1816,6 +1818,8 @@ export const staff = {
   "staff.giveRole": "Give a role under People →",
   "plan.title": "Facilitation plan",
   "plan.intro": "Write the agenda, the resources and the proceedings. The programme, modules, workbooks, attendance, apologies and next lecture are filled in from the record.",
+  "plan.fromCourse":
+    "Filled in from the course's facilitation plan for lecture {lecture} ({document}). Check it, change what you need and save.",
   "plan.agenda": "Agenda",
   "plan.agendaHint": "One item a line: welcome and recap, the topic, the activity, questions.",
   "plan.resources": "Resources",

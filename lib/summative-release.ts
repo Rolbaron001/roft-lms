@@ -17,7 +17,7 @@ import { assertSessionCan, type AuthenticatedSession } from "./session";
  * cohort, an individual enrolment, is not held: there is no cohort to release
  * with.
  *
- * Released by the hourly job once every decision is settled and the
+ * Released by the morning sweep (scripts/notify.mts, daily) once every decision is settled and the
  * moderation period has run from the first hand-in, or earlier by a person
  * with "Release results now". Either way the learners are told, and the
  * feedback form for that summative goes to the cohort, once.
@@ -69,14 +69,16 @@ export type ReleaseState = {
   title: string;
   handedIn: number;
   settled: number;
-  /** When the hourly job releases them, if everything is settled by then. */
+  /** When the morning sweep releases them, if everything is settled by then. */
   due: Date | null;
+  /** The moderation period is over; only unsettled decisions hold it back. */
+  periodOver: boolean;
   releasedAt: Date | null;
   automatic: boolean;
 };
 
 /** Each summative the cohort's learners have handed in, and where its release stands. */
-export async function cohortReleases(tx: TenantDatabase, cohortId: string): Promise<ReleaseState[]> {
+export async function cohortReleases(tx: TenantDatabase, cohortId: string, now = new Date()): Promise<ReleaseState[]> {
   const members = await tx
     .select({ userId: cohortMembers.userId })
     .from(cohortMembers)
@@ -113,12 +115,14 @@ export async function cohortReleases(tx: TenantDatabase, cohortId: string): Prom
     const attempts = [...latest.values()];
     const first = attempts.map((a) => a.submittedAt).filter((d): d is Date => !!d).sort((a, b) => a.getTime() - b.getTime())[0] ?? null;
     const release = releases.find((r) => r.assessmentId === assessmentId);
+    const due = first ? new Date(first.getTime() + MODERATION_DAYS * DAY) : null;
     out.push({
       assessmentId,
       title: all[0].title,
       handedIn: attempts.length,
       settled: attempts.filter((a) => !(UNSETTLED as readonly string[]).includes(a.status)).length,
-      due: first ? new Date(first.getTime() + MODERATION_DAYS * DAY) : null,
+      due,
+      periodOver: due !== null && due <= now,
       releasedAt: release?.releasedAt ?? null,
       automatic: release ? release.releasedById === null : false,
     });
@@ -207,16 +211,16 @@ export async function releaseResultsNow(session: AuthenticatedSession, cohortId:
   return withTenant(session.organisationId, (tx) => releaseWithin(tx, { organisationId: session.organisationId, cohortId, assessmentId, releasedById: session.userId }));
 }
 
-/** The hourly job for one provider: releases what is settled and past its moderation period. */
+/** The morning sweep for one provider: releases what is settled and past its moderation period. */
 export async function releaseSweep(organisationId: string, now = new Date()): Promise<{ released: number; waiting: number }> {
   return withTenant(organisationId, async (tx) => {
     const open = await tx.select({ id: cohorts.id }).from(cohorts).where(notInArray(cohorts.status, ["cancelled"]));
     let released = 0;
     let waiting = 0;
     for (const cohort of open) {
-      for (const state of await cohortReleases(tx, cohort.id)) {
+      for (const state of await cohortReleases(tx, cohort.id, now)) {
         if (state.releasedAt) continue;
-        const ready = state.settled === state.handedIn && state.due !== null && state.due <= now;
+        const ready = state.settled === state.handedIn && state.periodOver;
         if (!ready) {
           waiting += 1;
           continue;

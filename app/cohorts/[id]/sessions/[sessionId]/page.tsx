@@ -12,6 +12,7 @@ import { Sitting } from "./sitting";
 import { SetUpSitting, SittingInvigilator, SittingStatus } from "./set-up-sitting";
 import { withTenant } from "@/db/client";
 import { PlanNotes } from "./plan-notes";
+import { coursePlanFor } from "@/lib/course-plan";
 import { HeldForm } from "./held-form";
 import {
   assessments,
@@ -85,6 +86,9 @@ export default async function SessionRegisterPage({
       .from(cohortSessions)
       .where(eq(cohortSessions.id, sessionId)),
   );
+
+  // The course's own plan for this lecture, offered while nothing is written (D136 (7)).
+  const coursePlan = !notes?.agenda && !notes?.resources ? await coursePlanFor(session, sessionId) : null;
 
   const supervised = sittingId
     ? await sittingRegister(session, sittingId)
@@ -294,7 +298,18 @@ export default async function SessionRegisterPage({
           agenda, resources and proceedings; the rest comes from the record. */}
       <div id="plan" className="mt-6 scroll-mt-20">
         <Card title={t("plan.title")} description={t("plan.intro")}>
-          <PlanNotes cohortId={id} sessionId={sessionId} agenda={notes?.agenda ?? null} resources={notes?.resources ?? null} proceedings={notes?.proceedings ?? null} />
+          {coursePlan ? (
+            <p className="mb-3 rounded-md border border-[var(--border)] px-3 py-2 text-sm">
+              {t("plan.fromCourse", { document: coursePlan.documentTitle, lecture: coursePlan.lecture })}
+            </p>
+          ) : null}
+          <PlanNotes
+            cohortId={id}
+            sessionId={sessionId}
+            agenda={notes?.agenda ?? coursePlan?.agenda ?? null}
+            resources={notes?.resources ?? coursePlan?.resources ?? null}
+            proceedings={notes?.proceedings ?? null}
+          />
         </Card>
       </div>
     </main>

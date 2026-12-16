@@ -1182,7 +1182,9 @@ export async function CohortView({
                         <p className="text-xs text-[var(--muted)]">
                           {one.releasedAt
                             ? t(one.automatic ? "release.releasedAuto" : "release.released", { date: day(one.releasedAt) })
-                            : t("release.waiting", { settled: one.settled, handedIn: one.handedIn, date: one.due ? day(one.due) : "" })}
+                            : one.periodOver && one.due
+                              ? t("release.waitingSettle", { settled: one.settled, handedIn: one.handedIn, date: day(one.due) })
+                              : t("release.waiting", { settled: one.settled, handedIn: one.handedIn, date: one.due ? day(one.due) : "" })}
                         </p>
                       </div>
                       {!one.releasedAt && canSchedule ? (
