@@ -84,13 +84,38 @@ function parseJson(text: string): unknown {
   const b = trimmed.lastIndexOf("}");
   if (a !== -1 && b > a) candidates.push(trimmed.slice(a, b + 1));
   for (const c of candidates) {
-    try {
-      return JSON.parse(c);
-    } catch {
-      continue;
+    for (const attempt of [c, escapeControlsInStrings(c)]) {
+      try {
+        return JSON.parse(attempt);
+      } catch {
+        continue;
+      }
     }
   }
   return null;
+}
+
+/**
+ * A line break typed inside a string, which JSON forbids and models write.
+ * On 16 December 2026 a complete 79,000-character summative was refused for
+ * one "\nMaximum 6 marks." Escapes control characters inside strings only.
+ */
+function escapeControlsInStrings(text: string): string {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (const ch of text) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      else if (ch === "\n") { out += "\\n"; continue; }
+      else if (ch === "\r") continue;
+      else if (ch === "\t") { out += "\\t"; continue; }
+    } else if (ch === '"') inString = true;
+    out += ch;
+  }
+  return out;
 }
 
 /** Asks, checks the answer against its shape, and asks once more with the problems if it does not fit. */
@@ -98,7 +123,8 @@ async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, pro
   const cached = await input.store.read(key);
   if (cached && !(input.only && input.only(key))) {
     const ok = schema.safeParse(cached);
-    if (ok.success) return ok.data;
+    // Tidied again, so a house-style rule added later reaches answers already written.
+    if (ok.success) return tidyDeep(ok.data);
   }
   const system = systemPrompt(input.source, input.look.providerName);
   const note = input.guidance?.[key];

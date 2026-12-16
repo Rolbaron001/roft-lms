@@ -152,6 +152,10 @@ const DOCUMENT_RULES: { match: RegExp; kind: string }[] = [
   // Spaces optional and "Specifications" plural, as the QCTO's own files have
   // them: "CommercialCleaner-ExternalAssessmentSpecificationsDocument.pdf".
   { match: /assessment\s*specifications?/i, kind: "assessment_specification" },
+  // "118706 EISA Document.pdf", as the QCTO's download is named: the
+  // specification of the external assessment, not a summative paper
+  // (16 December 2026, the programme studio's first folder).
+  { match: /\bEISA\s*doc(ument)?\b/i, kind: "assessment_specification" },
   { match: /curriculum\s*document/i, kind: "curriculum_document" },
   /*
    * "Alignment" alone, because that is what a provider calls it. Curiosa
@@ -163,6 +167,12 @@ const DOCUMENT_RULES: { match: RegExp; kind: string }[] = [
   { match: /\balignment\b/i, kind: "alignment_matrix" },
   { match: /theory guide/i, kind: "theory_guide" },
   { match: /learner handbook/i, kind: "learner_handbook" },
+  // The instructional designer's naming convention (D133): "CF 118706
+  // Handbook" is the learner handbook; "CF 118706 Learning Programme Matrix"
+  // maps resources to modules for staff, so it is a programme guide, which
+  // learners do not see.
+  { match: /\bhandbook\b/i, kind: "learner_handbook" },
+  { match: /learning\s*programme\s*matrix/i, kind: "learning_programme_guide" },
   /*
    * Abbreviated names, which is how a provider actually files these.
    *

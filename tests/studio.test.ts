@@ -16,6 +16,7 @@ import { renderWorkbook, renderSummative } from "@/lib/studio/render";
 import type { ProgrammeSource, StudyUnitPlan, WorkbookContent, SummativeContent } from "@/lib/studio/model";
 import { holidayDates } from "@/lib/public-holidays";
 import { navigationCatalogue } from "@/lib/navigation";
+import { classifyDocument } from "@/lib/folder-plan";
 
 const fixture = (name: string) => ({ filename: name, bytes: new Uint8Array(readFileSync(join(process.cwd(), "tests/fixtures", name))) });
 
@@ -117,6 +118,12 @@ describe("house style", () => {
     expect(tidy("We organize the program — carefully, quickly, and well.")).toBe("We organise the programme, carefully, quickly and well.");
     expect(tidy("Pages 3–5")).toBe("Pages 3 to 5");
   });
+
+  it("never starts a sentence with And or But", () => {
+    expect(tidy("The gap is real. And it matters.")).toBe("The gap is real. It matters.");
+    expect(tidy("They pay. But not always on time.")).toBe("They pay. However, not always on time.");
+    expect(tidy("Bread and butter.")).toBe("Bread and butter.");
+  });
 });
 
 describe("the documents", () => {
@@ -162,6 +169,20 @@ describe("the documents", () => {
     expect(script).toContain("SECTION A: MULTIPLE CHOICE (KM-01) [40 Marks]");
     expect(script).toContain("[40 Marks]");
     expect(script).toContain("75% (75 / 100)");
+  });
+});
+
+describe("the folder import reads what the studio writes", () => {
+  it("files every document the studio names without asking", () => {
+    const kind = (path: string) => classifyDocument(path, path.split("/").pop()!, 1000).kind;
+    expect(kind("CF 118706 Handbook.docx")).toBe("learner_handbook");
+    expect(kind("CF 118706 Learning Programme Matrix.docx")).toBe("learning_programme_guide");
+    expect(kind("Programme Documents/118706  EISA Document.pdf")).toBe("assessment_specification");
+    expect(kind("CF 118706 Study Unit Alignment.docx")).toBe("alignment_matrix");
+    expect(kind("Study Unit 1/CF 118706 SU1 WB1 AG.docx")).toBe("workbook_memorandum");
+    expect(kind("Study Unit 1/CF 118706 SU1 SA1 V2 AG.docx")).toBe("summative_memorandum");
+    expect(kind("Study Unit 1/CF 118706 SU1 SA1 V2.docx")).toBe("summative_assessment");
+    expect(kind("Study Unit 1/CF 118706 SU1 WB1.docx")).toBe("workbook");
   });
 });
 

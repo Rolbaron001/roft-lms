@@ -61,6 +61,9 @@ export function tidy(text: string): string {
   t = t.replace(/\s*—\s*/g, ", ").replace(/\s+–\s+/g, ", ");
   // No comma before "and" (Heidi, 8 December 2026).
   t = t.replace(/,(\s+)and\b/g, "$1and");
+  // No sentence starts with "And" or "But" (Heidi, 21 September 2026).
+  t = t.replace(/(^|[.!?]\s+)And\s+(\w)/g, (_m, lead: string, c: string) => `${lead}${c.toUpperCase()}`);
+  t = t.replace(/(^|[.!?]\s+)But\s+/g, "$1However, ");
   for (const [from, to] of SPELLINGS) t = t.replace(from, to);
   return t.replace(/ {2,}/g, " ").replace(/,\s*,/g, ",");
 }
