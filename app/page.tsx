@@ -217,9 +217,20 @@ export default async function HomePage() {
   // The assessor's cohorts, each with its progress (D137).
   const assessorCards = roles.includes("assessor") && session.permissions.includes("assessment:assess")
     ? await listAssessorQueue(session)
-        .then((queue) => assessorCohorts(session, queue, kit.now))
+        .then((queue) => assessorCohorts(session, queue.map((row) => ({ submissionId: row.submissionId, href: `/assess/${row.submissionId}` })), kit.now))
         .catch((error: unknown) => {
           console.error("The assessor's cohorts could not be built", error);
+          return [];
+        })
+    : [];
+  // The moderator's cohorts: what is sampled, and when each summative's results go (D137).
+  const moderatorCards = roles.includes("moderator") && session.permissions.includes("assessment:moderate")
+    ? await listModerationQueue(session)
+        .then((queue) =>
+          assessorCohorts(session, queue.map((row) => ({ submissionId: row.submissionId, href: `/moderate#decision-${row.decisionId}` })), kit.now, "moderator"),
+        )
+        .catch((error: unknown) => {
+          console.error("The moderator's cohorts could not be built", error);
           return [];
         })
     : [];
@@ -313,6 +324,8 @@ export default async function HomePage() {
 
       {/* The assessor's cohorts: settled decisions, releases and the oldest work waiting (D137). */}
       <AssessorCohorts cohorts={assessorCards} />
+      {/* The same for a moderator, unless the assessor's cards already show these cohorts. */}
+      {assessorCards.length === 0 ? <AssessorCohorts cohorts={moderatorCards} role="moderator" /> : null}
 
       {anyDashboard ? <PageNav /> : null}
 

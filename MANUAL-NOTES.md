@@ -2182,7 +2182,10 @@ read and the qualification is created in draft.
     waiting from that cohort. Name assessors on the programme's People so
     each sees only their own cohorts.
   - **Moderator:** moderate the sampled decisions; moderate assessment papers;
-    consider appeals against results.
+    consider appeals against results. Below it, **Your cohorts**, as for the
+    assessor: each cohort on the programmes you are named on as moderator,
+    its settled decisions, when each summative's results are released (they
+    wait for your moderation) and a button to the oldest decision sampled.
   - **Learner:** attend today's class; supply missing documents; do what is
     due this week; read feedback; fill in feedback forms.
 - **On the work pages** (marking, held learners, moderation, FISA, a class

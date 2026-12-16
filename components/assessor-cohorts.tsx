@@ -8,7 +8,7 @@ import type { AssessorCohort } from "@/lib/assessor-cohorts";
  * stands, and a button to the oldest piece of work waiting. The daily round
  * above it keeps the mascot; this shows the progress. Words: catalogue ac.*.
  */
-export async function AssessorCohorts({ cohorts }: { cohorts: AssessorCohort[] }) {
+export async function AssessorCohorts({ cohorts, role = "assessor" }: { cohorts: AssessorCohort[]; role?: "assessor" | "moderator" }) {
   if (cohorts.length === 0) return null;
   const { t, day } = await pageLocale();
   return (
@@ -51,13 +51,13 @@ export async function AssessorCohorts({ cohorts }: { cohorts: AssessorCohort[] }
                 </ul>
               ) : null}
               <div className="mt-3">
-                {c.firstSubmissionId ? (
+                {c.firstHref ? (
                   <Link
-                    href={`/assess/${c.firstSubmissionId}`}
+                    href={c.firstHref}
                     className="inline-block rounded-md px-3 py-1.5 text-sm font-semibold text-white"
                     style={{ background: "var(--brand-primary)" }}
                   >
-                    {t("ac.assess", { count: c.waiting })}
+                    {role === "moderator" ? t("ac.moderate", { count: c.waiting }) : t("ac.assess", { count: c.waiting })}
                   </Link>
                 ) : (
                   <Link href={`/cohorts/${c.cohortId}/results#release`} className="text-sm font-medium text-[var(--brand-primary)] hover:underline">

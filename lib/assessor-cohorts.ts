@@ -1,6 +1,6 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { withTenant } from "@/db/client";
-import { cohortMembers } from "@/db/schema";
+import { assessmentSubmissions, cohortMembers } from "@/db/schema";
 import { listCohorts } from "./cohorts";
 import { coursesOf } from "./programme-staff";
 import { cohortCourseIds } from "./schedule";
@@ -20,17 +20,33 @@ export type AssessorCohort = {
   waiting: number;
   /** The oldest of them, to open directly. */
   firstSubmissionId: string | null;
+  /** Where the oldest opens: the assessment page, or the moderator's sample. */
+  firstHref: string | null;
   summatives: ReleaseState[];
 };
 
-type QueueRow = { submissionId: string; learnerId: string; submittedAt: Date | null };
+/** One piece of work waiting, oldest first: a hand-in for the assessor, a sampled decision for the moderator. */
+type QueueRow = { submissionId: string; href: string };
 
-export async function assessorCohorts(session: AuthenticatedSession, queue: QueueRow[], now = new Date()): Promise<AssessorCohort[]> {
+export async function assessorCohorts(
+  session: AuthenticatedSession,
+  queue: QueueRow[],
+  now = new Date(),
+  capacity: "assessor" | "moderator" = "assessor",
+): Promise<AssessorCohort[]> {
   const all = (await listCohorts(session)).filter((row) => row.status !== "cancelled" && row.status !== "finished");
   if (all.length === 0) return [];
-  // The programmes this person is named on as assessor; named on none means every cohort (job sheet D27).
-  const mine = await coursesOf(session, session.userId, "assessor");
+  // The programmes this person is named on in that capacity; named on none means every cohort (job sheet D27).
+  const mine = await coursesOf(session, session.userId, capacity);
   return withTenant(session.organisationId, async (tx) => {
+    const learnerOf = new Map<string, string>();
+    if (queue.length) {
+      const rows = await tx
+        .select({ id: assessmentSubmissions.id, userId: assessmentSubmissions.userId })
+        .from(assessmentSubmissions)
+        .where(inArray(assessmentSubmissions.id, queue.map((row) => row.submissionId)));
+      for (const row of rows) learnerOf.set(row.id, row.userId);
+    }
     const out: AssessorCohort[] = [];
     for (const cohort of all) {
       if (mine.size > 0 && !(await cohortCourseIds(tx, cohort)).some((courseId) => mine.has(courseId))) continue;
@@ -39,10 +55,20 @@ export async function assessorCohorts(session: AuthenticatedSession, queue: Queu
         .from(cohortMembers)
         .where(and(eq(cohortMembers.cohortId, cohort.id), isNull(cohortMembers.leftAt)));
       const ids = new Set(members.map((m) => m.userId));
-      const waiting = queue.filter((row) => ids.has(row.learnerId) && row.learnerId !== session.userId);
+      const waiting = queue.filter((row) => {
+        const learner = learnerOf.get(row.submissionId);
+        return learner !== undefined && ids.has(learner) && learner !== session.userId;
+      });
       const summatives = ids.size ? await cohortReleases(tx, cohort.id, now) : [];
       if (waiting.length === 0 && summatives.length === 0) continue;
-      out.push({ cohortId: cohort.id, name: cohort.name, waiting: waiting.length, firstSubmissionId: waiting[0]?.submissionId ?? null, summatives });
+      out.push({
+        cohortId: cohort.id,
+        name: cohort.name,
+        waiting: waiting.length,
+        firstSubmissionId: waiting[0]?.submissionId ?? null,
+        firstHref: waiting[0]?.href ?? null,
+        summatives,
+      });
     }
     return out;
   });

@@ -68,9 +68,23 @@ afterAll(async () => {
 describe("the assessor's cohorts", () => {
   it("shows the cohort on the assessor's own course, its work waiting and its summative", async () => {
     const session = sessionFor(["assessor"], ids.assessor);
-    const cards = await assessorCohorts(session, await listAssessorQueue(session));
+    const queue = (await listAssessorQueue(session)).map((row) => ({ submissionId: row.submissionId, href: `/assess/${row.submissionId}` }));
+    const cards = await assessorCohorts(session, queue);
     expect(cards.map((card) => card.cohortId)).toEqual([ids.cohort_mine]);
-    expect(cards[0]).toMatchObject({ waiting: 1, firstSubmissionId: ids.waiting });
+    expect(cards[0]).toMatchObject({ waiting: 1, firstSubmissionId: ids.waiting, firstHref: `/assess/${ids.waiting}` });
     expect(cards[0].summatives).toEqual([expect.objectContaining({ assessmentId: ids.assessment_mine, handedIn: 1, settled: 0, releasedAt: null })]);
+  });
+
+  it("gives a moderator named on the other course that cohort, its sampled work linked to the sample", async () => {
+    await withPlatformScope("name a moderator on the other course", (tx) =>
+      tx.insert(programmeStaff).values({ organisationId, userId: ids.assessor, capacity: "moderator", courseId: ids.course_theirs }),
+    );
+    const session = sessionFor(["moderator"], ids.assessor);
+    const [theirs] = await withPlatformScope("read the other cohort's hand-in", (tx) =>
+      tx.select({ id: assessmentSubmissions.id }).from(assessmentSubmissions).where(eq(assessmentSubmissions.assessmentId, ids.assessment_theirs)),
+    );
+    const cards = await assessorCohorts(session, [{ submissionId: theirs.id, href: "/moderate#decision-x" }], new Date(), "moderator");
+    expect(cards.map((card) => card.cohortId)).toEqual([ids.cohort_theirs]);
+    expect(cards[0]).toMatchObject({ waiting: 1, firstHref: "/moderate#decision-x" });
   });
 });
