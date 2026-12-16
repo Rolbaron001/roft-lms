@@ -21,7 +21,7 @@ config({ path: ".env.local" });
 const { withPlatformScope, withTenant } = await import("../db/client");
 const { users, organisations, studioProjects, studioFiles, studioAnswers } = await import("../db/schema");
 const { readProgrammeSources } = await import("../lib/studio/sources");
-const { buildStorageKey, putObject } = await import("../lib/storage");
+const { buildStorageKey, deleteObject, putObject } = await import("../lib/storage");
 const { recordAudit } = await import("../lib/audit");
 
 const args = process.argv.slice(2);
@@ -31,9 +31,9 @@ const value = (name: string) => {
 };
 const email = value("email")?.toLowerCase();
 const orgSlug = value("org");
-const [documentsDir, builtDir] = args.filter((a, i) => !a.startsWith("--") && !["--email", "--org"].includes(args[i - 1] ?? ""));
+const [documentsDir, builtDir] = args.filter((a, i) => !a.startsWith("--") && !["--email", "--org", "--replace"].includes(args[i - 1] ?? ""));
 if (!documentsDir || !builtDir || !email) {
-  console.error("Usage: npx tsx scripts/studio-import.mts <documents folder> <built folder> --email someone@example.org [--org slug]");
+  console.error("Usage: npx tsx scripts/studio-import.mts <documents folder> <built folder> --email someone@example.org [--org slug] [--replace project-id]");
   process.exit(1);
 }
 
@@ -73,20 +73,43 @@ if (!answerFiles.includes("study-units.json")) {
   process.exit(1);
 }
 
+/*
+ * --replace <project id>: the same project, rebuilt. Its answers and
+ * documents are swapped for the new ones, so it is not loaded twice. Refused
+ * once its study units are approved: a sign-off is of what was shown, and
+ * changing it underneath would leave the approval standing on something
+ * nobody approved.
+ */
+const replaceId = value("replace");
+const oldKeys: string[] = [];
+
 const id = await withTenant(person.organisationId, async (tx) => {
-  const [project] = await tx
-    .insert(studioProjects)
-    .values({
-      organisationId: person.organisationId,
-      title: source.title,
-      saqaId: source.saqaId || null,
-      status: "built",
-      source,
-      settings,
-      createdById: person.id,
-      message: null,
-    })
-    .returning({ id: studioProjects.id });
+  let project: { id: string };
+  if (replaceId) {
+    const [existing] = await tx.select({ id: studioProjects.id, approvedAt: studioProjects.approvedAt }).from(studioProjects).where(eq(studioProjects.id, replaceId));
+    if (!existing) throw new Error(`No studio project ${replaceId} in ${person.orgSlug}.`);
+    if (existing.approvedAt) throw new Error("That project's study units are already approved; load the rebuild as a new project instead.");
+    const old = await tx.select({ key: studioFiles.storageKey }).from(studioFiles).where(eq(studioFiles.projectId, existing.id));
+    oldKeys.push(...old.map((o) => o.key));
+    await tx.delete(studioFiles).where(eq(studioFiles.projectId, existing.id));
+    await tx.delete(studioAnswers).where(eq(studioAnswers.projectId, existing.id));
+    await tx.update(studioProjects).set({ title: source.title, saqaId: source.saqaId || null, status: "built", source, settings, message: null, updatedAt: new Date() }).where(eq(studioProjects.id, existing.id));
+    project = { id: existing.id };
+  } else {
+    [project] = await tx
+      .insert(studioProjects)
+      .values({
+        organisationId: person.organisationId,
+        title: source.title,
+        saqaId: source.saqaId || null,
+        status: "built",
+        source,
+        settings,
+        createdById: person.id,
+        message: null,
+      })
+      .returning({ id: studioProjects.id });
+  }
   for (const file of answerFiles) {
     const value = JSON.parse(await readFile(join(storeDir, file), "utf8"));
     await tx.insert(studioAnswers).values({ organisationId: person.organisationId, projectId: project.id, key: file.replace(/\.json$/, ""), value });
@@ -98,9 +121,12 @@ const id = await withTenant(person.organisationId, async (tx) => {
   };
   for (const d of documents) await store("source", d.filename, d.bytes);
   for (const p of built) await store("built", relative(builtDir, p).split(sep).join("/"), new Uint8Array(await readFile(p)));
-  await recordAudit(tx, { organisationId: person.organisationId, actorId: null, action: "studio.project_loaded_from_server", entityType: "studio_project", entityId: project.id });
+  await recordAudit(tx, { organisationId: person.organisationId, actorId: null, action: replaceId ? "studio.project_reloaded_from_server" : "studio.project_loaded_from_server", entityType: "studio_project", entityId: project.id });
   return project.id;
 });
+
+// Only once the new documents are recorded: a failure above keeps the old ones.
+for (const key of oldKeys) await deleteObject(key).catch(() => console.log(`Note: could not remove ${key} from storage.`));
 
 console.log(`Loaded ${source.saqaId} ${source.title} for ${email} (${person.orgSlug}): ${answerFiles.length} answers, ${built.length} documents. /studio/${id}`);
 process.exit(0);

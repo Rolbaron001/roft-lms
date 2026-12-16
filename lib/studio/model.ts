@@ -190,3 +190,87 @@ export const handbookFrontSchema = z.object({
   conclusion: z.array(z.string()).min(2),
 });
 export type HandbookFront = z.infer<typeof handbookFrontSchema>;
+
+/* ------------------------------------------------------------------ */
+/* Facilitation plans: one per lecture, on the provider's template     */
+
+/**
+ * The lecture plan a facilitator teaches from, in the shape of Curiosa's own
+ * (cohort 28012026): timed segments, a question with its answer in each, a
+ * wrap-up that points at the handbook. The template's administrative fields
+ * (date, attendance, apologies) are the cohort's, not the studio's.
+ */
+export const facilitationPlanSchema = z.object({
+  /** "Lecture Plan: ..." */
+  title: z.string().min(3),
+  outcomes: z.string(),
+  icebreaker: z.string(),
+  segments: z
+    .array(
+      z.object({
+        heading: z.string(),
+        minutes: z.number().int().min(5).max(60),
+        /** Topic code the segment teaches, e.g. KM-01-KT02. */
+        topic: z.string(),
+        points: z.array(z.string()).min(1),
+        question: z.object({ prompt: z.string(), answer: z.string() }).optional(),
+      }),
+    )
+    .min(2),
+  wrapUp: z.string(),
+  resources: z.array(z.string()).default([]),
+});
+export type FacilitationPlanContent = z.infer<typeof facilitationPlanSchema>;
+
+/* ------------------------------------------------------------------ */
+/* Handouts: job aids from the handbook, and a checked reading list     */
+
+export const jobAidsSchema = z.object({
+  handouts: z
+    .array(
+      z.object({
+        title: z.string().min(3),
+        /** checklist, template, procedure, summary, worked example, glossary */
+        kind: z.string(),
+        topics: z.array(z.string()).min(1),
+        purpose: z.string(),
+        blocks: z
+          .array(
+            z.object({
+              heading: z.string().optional(),
+              paragraphs: z.array(z.string()).default([]),
+              bullets: z.array(z.string()).default([]),
+              checklist: z.array(z.string()).default([]),
+              table: z.object({ header: z.array(z.string()).min(2), rows: z.array(z.array(z.string())).min(1) }).optional(),
+            }),
+          )
+          .min(1),
+      }),
+    )
+    .min(3)
+    .max(5),
+});
+export type JobAidsContent = z.infer<typeof jobAidsSchema>;
+
+export const READING_KINDS = ["legislation", "book", "web", "standard", "article"] as const;
+
+export const readingListSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        kind: z.enum(READING_KINDS),
+        title: z.string().min(3),
+        author: z.string().default(""),
+        publisher: z.string().default(""),
+        year: z.string().default(""),
+        url: z.string().default(""),
+        topics: z.array(z.string()).default([]),
+        why: z.string(),
+      }),
+    )
+    .min(4),
+});
+export type ReadingListContent = z.infer<typeof readingListSchema>;
+
+/** A reading-list entry after the studio has checked it, with what the check found. */
+export type CheckedReading = ReadingListContent["items"][number] & { checked: string };

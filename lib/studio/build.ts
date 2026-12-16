@@ -13,9 +13,41 @@ import {
   type SummativeContent,
   type WorkbookContent,
 } from "./model";
-import { buildSchedule, checkStudyUnits, documentPlan, moduleByCode, names, type DocumentPlan, type Naming, type ScheduleRules } from "./plan";
-import { handbookFrontPrompt, handbookPartPrompt, studyUnitsPrompt, summativePrompt, systemPrompt, workbookPrompt, SUMMATIVE } from "./prompts";
-import { renderAlignment, renderHandbook, renderMatrix, renderNotes, renderSchedule, renderSummative, renderWorkbook, scheduleSheet, type Context } from "./render";
+import { buildSchedule, checkStudyUnits, documentPlan, moduleByCode, names, type DocumentPlan, type Naming, type ScheduleRules, type WorkbookPlan } from "./plan";
+import {
+  facilitationPlanPrompt,
+  handbookDigest,
+  handbookExtraPrompt,
+  handbookFrontPrompt,
+  handbookPartPrompt,
+  jobAidsPrompt,
+  mockEisaPrompt,
+  readingListPrompt,
+  studyUnitsPrompt,
+  summativePrompt,
+  systemPrompt,
+  workbookExtraPrompt,
+  workbookPrompt,
+  SUMMATIVE,
+} from "./prompts";
+import { z } from "zod";
+import { activitySchema, facilitationPlanSchema, jobAidsSchema, readingListSchema, type CheckedReading } from "./model";
+import { checkReadingList } from "./reading-check";
+import {
+  renderAlignment,
+  renderFacilitationPlan,
+  renderHandbook,
+  renderJobAid,
+  renderMatrix,
+  renderNotes,
+  renderReadingList,
+  renderSchedule,
+  renderSummative,
+  renderWorkbook,
+  scheduleSheet,
+  type Context,
+  type LectureInfo,
+} from "./render";
 import { styleFindings, tidyDeep } from "./tidy";
 import type { Look } from "./ooxml";
 
@@ -53,6 +85,8 @@ export type BuildInput = {
   /** Stop after the study units, for a person to approve them. */
   studyUnitsOnly?: boolean;
   log?: (line: string) => void;
+  /** How reading-list links are opened; the platform's own fetch unless a test gives another. */
+  fetch?: (url: string, init?: RequestInit) => Promise<Response>;
 };
 
 export type BuildOutput = {
@@ -227,6 +261,102 @@ function summativeGaps(source: ProgrammeSource, modules: string[], content: Summ
   return gaps;
 }
 
+const COVERAGE = /is not covered by any activity|^No activity covers/;
+
+const workbookExtraSchema = z.object({
+  activities: z.array(activitySchema).min(1),
+  rubric: z.array(workbookSchema.shape.rubric.element).default([]),
+});
+
+/** The workbook with activities added for anything it still leaves uncovered; never left with a gap it could close. */
+async function completeWorkbook(input: BuildInput, plan: StudyUnitPlan, wb: WorkbookPlan, content: WorkbookContent): Promise<WorkbookContent> {
+  const missing = workbookGaps(input.source, wb.topics, content).filter((g) => COVERAGE.test(g));
+  if (!missing.length) return content;
+  const merge = (extra: z.infer<typeof workbookExtraSchema>): WorkbookContent => {
+    const order = (a: { topic: string }) => {
+      const i = wb.topics.indexOf(a.topic);
+      return i === -1 ? wb.topics.length : i;
+    };
+    const known = new Set(content.rubric.map((r) => r.criterion.toUpperCase()));
+    return {
+      ...content,
+      // Sorted by topic, which is stable, so the added activities follow their topic's own.
+      activities: [...content.activities, ...extra.activities].sort((a, b) => order(a) - order(b)),
+      rubric: [...content.rubric, ...extra.rubric.filter((r) => !known.has(r.criterion.toUpperCase()))],
+    };
+  };
+  const extra = await askFor(input, `wb-${wb.number}-extra`, workbookExtraSchema, workbookExtraPrompt(input.source, plan, wb, missing), (e) => [
+    ...workbookGaps(input.source, wb.topics, merge(e)).filter((g) => COVERAGE.test(g)),
+    ...workbookGaps(input.source, wb.topics, { ...content, activities: e.activities }).filter((g) => !COVERAGE.test(g)),
+  ]);
+  const merged = merge(extra);
+  await input.store.write(`wb-${wb.number}.gaps`, workbookGaps(input.source, wb.topics, merged));
+  return merged;
+}
+
+/** Elements of a topic that no section of its handbook part teaches. */
+export function handbookGaps(topic: { code: string; elements: { code: string }[] }, part: HandbookPart): string[] {
+  const taught = new Set(part.sections.flatMap((s) => s.elements).map((e) => e.toUpperCase().trim()));
+  return topic.elements.filter((e) => !taught.has(e.code.toUpperCase())).map((e) => `${topic.code}: element ${e.code} is not taught in any section.`);
+}
+
+const handbookExtraSchema = z.object({ sections: handbookPartSchema.shape.sections });
+
+/** The handbook part with sections added for any element it does not teach, so every workbook activity has its reading. */
+async function completeHandbookPart(input: BuildInput, module: SourceModule, code: string, part: HandbookPart): Promise<HandbookPart> {
+  const topic = module.topics.find((t) => t.code === code);
+  if (!topic) return part;
+  const missing = handbookGaps(topic, part);
+  if (!missing.length) return part;
+  const extra = await askFor(input, `hb-${code}-extra`, handbookExtraSchema, handbookExtraPrompt(input.source, module, code, missing), (e) =>
+    handbookGaps(topic, { ...part, sections: [...part.sections, ...e.sections] }),
+  );
+  const merged = { ...part, sections: [...part.sections, ...extra.sections] };
+  await input.store.write(`hb-${code}.gaps`, handbookGaps(topic, merged));
+  return merged;
+}
+
+/** "18:30 to 20:30" is 120 minutes. */
+function minutesOf(time: string): number {
+  const m = /(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/.exec(time);
+  if (!m) return 120;
+  return Number(m[3]) * 60 + Number(m[4]) - (Number(m[1]) * 60 + Number(m[2]));
+}
+
+/** The external assessment's pass mark and duration, where the specification states them. */
+export function eisaRules(source: ProgrammeSource): { passPercent: number; minutes: number } {
+  const text = source.text.assessment ?? "";
+  const pass = /pass\s*mark[^.%]{0,60}?(\d{2})\s*%/i.exec(text) ?? /(\d{2})\s*%[^.]{0,40}pass/i.exec(text);
+  const hours = /written[^.]{0,120}?(\d(?:[.,]\d)?)\s*hours?/i.exec(text);
+  return {
+    passPercent: pass ? Number(pass[1]) : 60,
+    minutes: hours ? Math.round(Number(hours[1].replace(",", ".")) * 60) : SUMMATIVE.minutes,
+  };
+}
+
+/**
+ * A study unit's reading list, checked. Asked once; if too few entries
+ * survive the check, asked again with the failures named so they are not
+ * offered twice. The checked result is kept, so a rebuild does not open
+ * every link again.
+ */
+async function readingListFor(input: BuildInput, plan: StudyUnitPlan, unit: number, topics: string[]): Promise<{ kept: CheckedReading[]; dropped: string[] }> {
+  const key = `rl-${unit}`;
+  const saved = (await input.store.read(`${key}.checked`)) as { kept: CheckedReading[]; dropped: string[] } | null;
+  if (saved && !(input.only && input.only(key))) return saved;
+  const kept: CheckedReading[] = [];
+  const dropped: string[] = [];
+  for (const attempt of [1, 2]) {
+    const list = await askFor(input, attempt === 1 ? key : `${key}-again`, readingListSchema, readingListPrompt(input.source, plan, unit, topics, dropped));
+    const result = await checkReadingList(list, input.fetch);
+    for (const k of result.kept) if (!kept.some((x) => x.title.toLowerCase() === k.title.toLowerCase())) kept.push(k);
+    dropped.push(...result.dropped);
+    if (kept.length >= 5) break;
+  }
+  await input.store.write(`${key}.checked`, { kept, dropped });
+  return { kept, dropped };
+}
+
 /** The order the handbook teaches the modules: by study unit, knowledge before practice. */
 function handbookOrder(source: ProgrammeSource, plan: StudyUnitPlan): SourceModule[] {
   const out: SourceModule[] = [];
@@ -261,7 +391,8 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   log(`${docs.workbooks.length} workbooks`);
   failures.push(
     ...(await pool(docs.workbooks, concurrency, async (wb) => {
-      const content = await askFor(input, `wb-${wb.number}`, workbookSchema, workbookPrompt(source, plan, wb), (c) => workbookGaps(source, wb.topics, c));
+      const first = await askFor(input, `wb-${wb.number}`, workbookSchema, workbookPrompt(source, plan, wb), (c) => workbookGaps(source, wb.topics, c));
+      const content = await completeWorkbook(input, plan, wb, first);
       style.push(...styleFindings(content, names.workbook(n, wb)));
       const out = await renderWorkbook(ctx, wb, content);
       files.set(`Study Unit ${wb.studyUnit}/${names.workbook(n, wb)}.docx`, out.learner);
@@ -294,7 +425,8 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   const parts = new Map<string, HandbookPart>();
   failures.push(
     ...(await pool(topics, concurrency, async ({ module, code }) => {
-      const part = await askFor(input, `hb-${code}`, handbookPartSchema, handbookPartPrompt(source, module, code));
+      const written = await askFor(input, `hb-${code}`, handbookPartSchema, handbookPartPrompt(source, module, code));
+      const part = await completeHandbookPart(input, module, code, written);
       parts.set(code, part);
       style.push(...styleFindings(part, `Handbook ${code}`));
     })),
@@ -303,7 +435,7 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   failures.push(
     ...(await pool(["hb-front"], 1, async () => {
       const front: HandbookFront = await askFor(input, "hb-front", handbookFrontSchema, handbookFrontPrompt(source, plan));
-      files.set(`${names.handbook(n)}.docx`, await renderHandbook(ctx, front, parts, order));
+      files.set(`${names.handbook(n)}.docx`, await renderHandbook(ctx, front, parts, order, docs));
     })),
   );
 
@@ -316,8 +448,81 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   files.set(`${names.alignment(n)}.docx`, await renderAlignment(ctx, docs, external));
   files.set(`${names.matrix(n)}.docx`, await renderMatrix(ctx, docs, { workbook: (w) => names.workbook(n, w), summative: (u, v) => names.summative(n, u, v), handbook: names.handbook(n) }));
 
+  // Facilitation plans: one per lecture, written from the topics the schedule gives it.
+  const lectures = schedule.rows.filter((r) => r.kind === "lecture" && r.studyUnit && r.lecture && r.topics?.length);
+  log(`Facilitation plans: ${lectures.length}`);
+  failures.push(
+    ...(await pool(lectures, concurrency, async (row) => {
+      const topicsOf = row.topics ?? [];
+      const minutes = minutesOf(row.time);
+      const workbook = row.handout[0] ?? null;
+      const content = await askFor(
+        input,
+        `fp-${row.lecture}`,
+        facilitationPlanSchema,
+        facilitationPlanPrompt(source, plan, { number: row.lecture!, studyUnit: row.studyUnit!, minutes, topics: topicsOf, consolidation: !workbook, workbook: workbook ? `Workbook ${workbook.replace(/^SU\d+\s*WB/, "")}` : null }, handbookDigest(parts, topicsOf)),
+        (c) => {
+          const total = c.segments.reduce((a, s) => a + s.minutes, 0);
+          return total === minutes ? [] : [`The segments add up to ${total} minutes; they must add up to exactly ${minutes}.`];
+        },
+      );
+      style.push(...styleFindings(content, `Facilitation plan ${row.lecture}`));
+      const next = schedule.rows.find((r) => r.date > row.date && (r.kind === "lecture" || r.kind === "summative" || r.kind === "revision" || r.kind === "mock_eisa"));
+      const info: LectureInfo = {
+        number: row.lecture!,
+        studyUnit: row.studyUnit!,
+        date: row.date,
+        time: row.time,
+        nextDate: next?.date ?? null,
+        modules: [...new Set(topicsOf.map((t) => t.split("-").slice(0, 2).join("-")))],
+        topics: topicsOf,
+        workbook: workbook ? `Workbook ${workbook.replace(/^SU\d+\s*WB/, "")}` : null,
+      };
+      files.set(`Study Unit ${row.studyUnit}/${names.facilitationPlan(n, row.studyUnit!, row.lecture!)}.docx`, await renderFacilitationPlan(ctx, info, content));
+    })),
+  );
+
+  // Handouts: job aids drawn from the handbook, then a reading list nobody has to take on trust.
+  const readingNotes: string[] = [];
+  log(`Handouts for ${plan.studyUnits.length} study units`);
+  failures.push(
+    ...(await pool([...plan.studyUnits].sort((a, b) => a.number - b.number), concurrency, async (unit) => {
+      const unitTopics = order.filter((m) => unit.primary.includes(m.code)).flatMap((m) => m.topics.map((t) => t.code));
+      if (!unitTopics.length) return;
+      const aids = await askFor(input, `ho-${unit.number}`, jobAidsSchema, jobAidsPrompt(source, plan, unit.number, unitTopics, handbookDigest(parts, unitTopics, 20000)));
+      style.push(...styleFindings(aids, `Study Unit ${unit.number} handouts`));
+      let number = 0;
+      for (const aid of aids.handouts) {
+        number += 1;
+        files.set(`Study Unit ${unit.number}/${names.handout(n, unit.number, number)}.docx`, await renderJobAid(ctx, unit.number, number, aid));
+      }
+      const reading = await readingListFor(input, plan, unit.number, unitTopics);
+      for (const d of reading.dropped) readingNotes.push(`Study Unit ${unit.number}: removed ${d}`);
+      if (reading.kept.length) {
+        number += 1;
+        files.set(`Study Unit ${unit.number}/${names.handout(n, unit.number, number)}.docx`, await renderReadingList(ctx, unit.number, number, reading.kept));
+      } else readingNotes.push(`Study Unit ${unit.number}: no source passed the check, so it has no reading list. Write it again with an instruction, or add one by hand.`);
+    })),
+  );
+
+  // The Mock EISA: one integrated paper across every study unit.
+  failures.push(
+    ...(await pool(["mock-eisa"], 1, async () => {
+      const mock = await askFor(input, "mock-eisa", summativeSchema, mockEisaPrompt(source, plan), (c) => {
+        const total = c.sections.reduce((a, s) => a + s.questions.reduce((b, q) => b + q.marks, 0), 0);
+        const problems = total === SUMMATIVE.marks ? [] : [`The marks total ${total}; they must total exactly ${SUMMATIVE.marks}.`];
+        for (const s of c.sections) if ((s.type === "mcq" || s.type === "multi_select") && s.questions.some((q) => !q.options || q.options.length < 4)) problems.push(`Section "${s.title}": every multiple-choice question needs four or more options.`);
+        return problems;
+      });
+      style.push(...styleFindings(mock, "Mock EISA"));
+      const out = await renderSummative(ctx, 0, 1, mock, eisaRules(source));
+      files.set(`${names.mockEisa(n)}.docx`, out.script);
+      files.set(`${names.mockEisa(n, true)}.docx`, out.guide);
+    })),
+  );
+
   const gaps: string[] = [];
-  const keys = [...docs.workbooks.map((w) => `wb-${w.number}`), ...docs.summatives.flatMap((s) => [`sa-${s.studyUnit}-v1`, `sa-${s.studyUnit}-v2`])];
+  const keys = [...docs.workbooks.map((w) => `wb-${w.number}`), ...docs.summatives.flatMap((s) => [`sa-${s.studyUnit}-v1`, `sa-${s.studyUnit}-v2`]), ...topics.map((t) => `hb-${t.code}`)];
   for (const key of keys) {
     const found = (await input.store.read(`${key}.gaps`)) as string[] | null;
     if (found?.length) gaps.push(...found.map((g) => `${key}: ${g}`));
@@ -325,6 +530,7 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   notes.push({ title: "Source documents", lines: source.notes });
   notes.push({ title: "Coverage still to check", lines: gaps });
   notes.push({ title: "Documents not built", lines: failures });
+  notes.push({ title: "Reading lists: sources removed by the check", lines: readingNotes });
   notes.push({ title: "House style to check by eye", lines: style });
   notes.push({
     title: "What was built",

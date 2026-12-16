@@ -56,6 +56,14 @@ function asDate(cell: string): string | null {
   }
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  // "20 Jan 2027" or "20 January 2027", typed as text: how the programme
+  // studio writes its schedule, and how a person types a date. Without it the
+  // studio's own spreadsheet read as no dates at all (16 December 2026).
+  const written = /^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})$/.exec(text);
+  if (written) {
+    const month = MONTHS.indexOf(written[2].toLowerCase());
+    if (month >= 0) return new Date(Date.UTC(Number(written[3]), month, Number(written[1]))).toISOString().slice(0, 10);
+  }
   return null;
 }
 
@@ -89,7 +97,10 @@ export function readRollout(bytes: Uint8Array): ParsedRollout {
       handout: column(/hand\s*-?\s*out|issued?/i),
       submission: column(/submi|hand\s*-?\s*in/i),
       feedback: column(/feedback|return/i),
-      assessment: column(/moderation|assessment/i),
+      // Never the feedback column: "Assessment Feedback" stands before
+      // "Moderation" in the studio's schedule, and the summative window was
+      // being read from it (16 December 2026).
+      assessment: column(/moderation|assessment/i, /feedback/i),
     };
     const result: ParsedRollout = { rows: [], handouts: new Map(), submissions: new Map(), unitStarts: new Map(), summatives: new Map(), unused: [] };
     const cell = (row: string[], index: number) => (index >= 0 ? (row[index] ?? "").trim() : "");

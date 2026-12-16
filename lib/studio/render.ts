@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-assign-module-variable -- "module" here is a curriculum module in a local variable, never Node's module object. */
-import { box, details, grid, h1, h2, h3, p, writeDocx, hex, type Block, type Look, type Table } from "./ooxml";
-import type { Activity, HandbookFront, HandbookPart, ProgrammeSource, SourceModule, StudyUnitPlan, SummativeContent, WorkbookContent } from "./model";
+import { box, details, grid, h1, h2, h3, p, writeDocx, hex, type Block, type Cell, type Look, type Table } from "./ooxml";
+import type { Activity, CheckedReading, FacilitationPlanContent, HandbookFront, HandbookPart, JobAidsContent, ProgrammeSource, SourceModule, StudyUnitPlan, SummativeContent, WorkbookContent } from "./model";
 import { moduleByCode, topicByCode, type DocumentPlan, type Schedule, type WorkbookPlan } from "./plan";
 import { SUMMATIVE } from "./prompts";
 
@@ -117,6 +117,7 @@ function workbookHeader(ctx: Context, wb: WorkbookPlan, module: SourceModule, co
         [module.component === "practical" ? "Practical Skill Module" : "Knowledge Module", `${module.fullCode}: ${module.title} (NQF Level ${module.nqfLevel ?? ""}, Credits: ${module.credits ?? ""})`],
         ["Module Focus & Contact Time", `${content.focus} (minimum ${days(module.credits)})`],
         [module.component === "practical" ? "Practical Skills Covered" : "Knowledge Topics Covered", topics.map((t) => `${t.code}: ${t.title}${t.weightPercent ? ` (${t.weightPercent}%)` : ""}`).join("\n")],
+        ["Read First", `Learner Handbook, Study Unit ${wb.studyUnit}, ${module.code}: ${topics.length > 1 ? `${topics[0].code} to ${topics[topics.length - 1].code}` : (topics[0]?.code ?? "")}. Every activity here is answered from those sections.`],
         guide
           ? ["Assessment Approach", "Formative, competency-based. No marks are allocated; each learner is judged Competent (C) or Not Yet Competent (NYC) against each internal assessment criterion."]
           : ["Assessment Note", "Formative workbook: complete every activity. No marks are assigned; competence is judged against the internal assessment criteria."],
@@ -270,23 +271,36 @@ function sectionMarks(s: SummativeContent["sections"][number]) {
   return s.questions.reduce((a, q) => a + q.marks, 0);
 }
 
-export async function renderSummative(ctx: Context, unit: number, version: number, content: SummativeContent): Promise<{ script: Uint8Array; guide: Uint8Array }> {
-  const su = ctx.plan.studyUnits.find((u) => u.number === unit)!;
+export async function renderSummative(
+  ctx: Context,
+  unit: number,
+  version: number,
+  content: SummativeContent,
+  /** The Mock EISA: the same paper and guide, across every study unit. */
+  mock?: { passPercent: number; minutes: number },
+): Promise<{ script: Uint8Array; guide: Uint8Array }> {
+  const su = ctx.plan.studyUnits.find((u) => u.number === unit);
+  const rules = mock ?? SUMMATIVE;
+  const label = mock ? "Mock EISA" : `Summative Assessment ${unit}`;
   const modules = [...new Set(content.sections.flatMap((s) => s.modules))].map((c) => moduleByCode(ctx.source, c)).filter((m): m is SourceModule => !!m);
   const total = content.sections.reduce((a, s) => a + sectionMarks(s), 0);
-  const pass = Math.round((SUMMATIVE.passPercent / 100) * total);
-  const header = `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Summative Assessment ${unit}, Version ${version}`;
-  const purpose = version === 1 ? "First attempt" : "Alternative instrument for re-assessment of learners judged Not Yet Competent on the first attempt";
+  const pass = Math.round((rules.passPercent / 100) * total);
+  const header = `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: ${label}${mock ? "" : `, Version ${version}`}`;
+  const purpose = mock
+    ? "A rehearsal of the external integrated summative assessment, under examination conditions, once every study unit is complete"
+    : version === 1
+      ? "First attempt"
+      : "Alternative instrument for re-assessment of learners judged Not Yet Competent on the first attempt";
   const facts = (guide: boolean): Block[] => [
-    ...titleBlock(ctx, `${guide ? "Assessor Guide: " : ""}Summative Assessment ${unit}: Version ${version}`, `Study Unit ${unit}: ${su.title}`),
+    ...titleBlock(ctx, `${guide ? "Assessor Guide: " : ""}${label}${mock ? "" : `: Version ${version}`}`, mock ? "All study units" : `Study Unit ${unit}: ${su?.title ?? ""}`),
     details(
       [
         ["Qualification Title & SAQA ID", qualificationLine(ctx)],
         ["Curriculum Code & Quality Partner", curriculumLine(ctx)],
-        ["Version & Purpose", `Version ${version}: ${purpose}`],
+        [mock ? "Purpose" : "Version & Purpose", mock ? purpose : `Version ${version}: ${purpose}`],
         ["Modules Assessed", modules.map((m) => `• ${m.fullCode}: ${m.title} (NQF Level ${m.nqfLevel ?? ""}, Credits: ${m.credits ?? ""})`).join("\n")],
-        ["Duration", `${SUMMATIVE.minutes / 60} hours (${SUMMATIVE.minutes} minutes)`],
-        ["Total Marks & Pass Mark", `${total} marks  |  Pass mark: ${SUMMATIVE.passPercent}% (${pass} / ${total})`],
+        ["Duration", `${rules.minutes / 60} hours (${rules.minutes} minutes)`],
+        ["Total Marks & Pass Mark", `${total} marks  |  Pass mark: ${rules.passPercent}% (${pass} / ${total})`],
         ["Structure", content.sections.map((s, i) => `Section ${LETTERS[i]}: ${s.title} (${sectionMarks(s)} marks)`).join("\n")],
       ],
       ctx.look,
@@ -300,7 +314,7 @@ export async function renderSummative(ctx: Context, unit: number, version: numbe
     h2("Rules and Learner Declaration"),
     box(
       [
-        `You have ${SUMMATIVE.minutes / 60} hours (${SUMMATIVE.minutes} minutes) to answer every question in all ${content.sections.length} sections (${total} marks). You need ${pass} marks (${SUMMATIVE.passPercent}%) to be judged competent.`,
+        `You have ${rules.minutes / 60} hours (${rules.minutes} minutes) to answer every question in all ${content.sections.length} sections (${total} marks). You need ${pass} marks (${rules.passPercent}%) to ${mock ? "pass" : "be judged competent"}.`,
         "Answer in the spaces provided. Apply South African workplace practice and law to each scenario. No notes, devices or other help may be used unless the invigilator says so.",
         `Declaration: I declare that all answers in this assessment are my own unaided work, completed under assessment conditions in accordance with the assessment guidelines of SAQA ID ${ctx.source.saqaId}.`,
         "Learner signature: ____________________     Date: ____________",
@@ -370,8 +384,8 @@ export async function renderSummative(ctx: Context, unit: number, version: numbe
   script.push(p("End of assessment.", { align: "center", bold: true }));
 
   return {
-    script: await writeDocx({ look: ctx.look, title: `Summative Assessment ${unit} Version ${version}`, headerText: header, footerText: footer(ctx), blocks: script }),
-    guide: await writeDocx({ look: ctx.look, title: `Summative Assessment ${unit} Version ${version} Assessor Guide`, headerText: `${header}: Assessor Guide`, footerText: footer(ctx), blocks: guide }),
+    script: await writeDocx({ look: ctx.look, title: mock ? label : `${label} Version ${version}`, headerText: header, footerText: footer(ctx), blocks: script }),
+    guide: await writeDocx({ look: ctx.look, title: `${mock ? label : `${label} Version ${version}`} Assessor Guide`, headerText: `${header}: Assessor Guide`, footerText: footer(ctx), blocks: guide }),
   };
 }
 
@@ -384,7 +398,7 @@ function tfVerdict(type: string, answer: string): string {
 /* ------------------------------------------------------------------ */
 /* The handbook                                                        */
 
-export async function renderHandbook(ctx: Context, front: HandbookFront, parts: Map<string, HandbookPart>, order: SourceModule[]): Promise<Uint8Array> {
+export async function renderHandbook(ctx: Context, front: HandbookFront, parts: Map<string, HandbookPart>, order: SourceModule[], docs: DocumentPlan): Promise<Uint8Array> {
   const look = ctx.look;
   const blocks: Block[] = [
     { kind: "logo", widthCm: 6 },
@@ -411,36 +425,68 @@ export async function renderHandbook(ctx: Context, front: HandbookFront, parts: 
     grid([14, 46, 40], ["Study Unit", "Title", "Modules"], ctx.plan.studyUnits.map((u) => [`SU${u.number}`, u.title, u.primary.filter((c) => !c.startsWith("WM")).join(", ")]), look),
   ];
 
-  for (const module of order) {
-    blocks.push(h1(`${module.code}: ${module.title}`, true));
+  /*
+   * Set out in the order the programme is taught (Roland, 16 December 2026:
+   * "The various learning material must be synchronised"): a study unit at a
+   * time, and at the end of the topics a workbook practises, the instruction
+   * to complete that workbook before reading on. A learner reads a part, does
+   * its workbook and moves on, and every workbook says where its reading is.
+   */
+  const units = [...ctx.plan.studyUnits].sort((a, b) => a.number - b.number);
+  const workbookAfter = new Map<string, WorkbookPlan>();
+  for (const wb of docs.workbooks) if (wb.topics.length) workbookAfter.set(wb.topics[wb.topics.length - 1], wb);
+  for (const unit of units) {
+    const modules = order.filter((m) => unit.primary.includes(m.code));
+    if (!modules.length) continue;
+    const unitWorkbooks = docs.workbooks.filter((w) => w.studyUnit === unit.number);
+    const workplace = unit.primary.filter((c) => c.startsWith("WM"));
+    blocks.push(h1(`Study Unit ${unit.number}: ${unit.title}`, true));
     blocks.push(
       details(
         [
-          ["Module", `${module.fullCode} (NQF Level ${module.nqfLevel ?? ""}, ${module.credits ?? ""} credits)`],
-          [module.component === "practical" ? "Practical skills" : "Topics", module.topics.map((t) => `${t.code}: ${t.title}${t.weightPercent ? ` (${t.weightPercent}%)` : ""}`).join("\n")],
+          ["Modules", modules.map((m) => `${m.code}: ${m.title}`).join("\n")],
+          ["Workbooks", unitWorkbooks.length ? unitWorkbooks.map((w) => `Workbook ${w.number}: ${w.module}${w.parts > 1 ? ` (part ${w.part} of ${w.parts})` : ""}, after ${w.topics[w.topics.length - 1]}`).join("\n") : "None"],
+          ["Summative assessment", `Summative Assessment ${unit.number}, once every workbook of this study unit is Competent`],
+          ...(workplace.length ? [["In the workplace", `${workplace.join(", ")}: completed and signed off in the workplace`] as [string, string]] : []),
         ],
         look,
         [22, 78],
       ),
     );
-    for (const topic of module.topics) {
-      const part = parts.get(topic.code);
-      blocks.push(h2(`${topic.code}: ${topic.title}`));
-      if (!part) {
-        blocks.push(p("This part has not been written yet.", { italic: true }));
-        continue;
+    for (const module of modules) {
+      blocks.push(h2(`${module.code}: ${module.title}`));
+      blocks.push(
+        details(
+          [
+            ["Module", `${module.fullCode} (NQF Level ${module.nqfLevel ?? ""}, ${module.credits ?? ""} credits)`],
+            [module.component === "practical" ? "Practical skills" : "Topics", module.topics.map((t) => `${t.code}: ${t.title}${t.weightPercent ? ` (${t.weightPercent}%)` : ""}`).join("\n")],
+          ],
+          look,
+          [22, 78],
+        ),
+      );
+      for (const topic of module.topics) {
+        const part = parts.get(topic.code);
+        blocks.push(h3(`${topic.code}: ${topic.title}`));
+        if (!part) {
+          blocks.push(p("This part has not been written yet.", { italic: true }));
+        } else {
+          blocks.push(p(part.introduction));
+          for (const s of part.sections) {
+            blocks.push(p(s.heading, { bold: true, colour: hex(look.primary), keepNext: true }));
+            for (const t of s.paragraphs) blocks.push(p(t, { align: "both" }));
+            for (const b of s.bullets) blocks.push(p(`•  ${b}`, { indent: 0.5, after: 2 }));
+            if (s.table) blocks.push(grid(s.table.header.map(() => 1), s.table.header, s.table.rows.map((r) => s.table!.header.map((_, i) => r[i] ?? "")), look));
+            if (s.example) blocks.push(box([`**${s.example.title}**`, ...s.example.text.split(/\n+/)], look));
+          }
+          if (part.keyTerms.length) blocks.push(p("Key terms", { bold: true, colour: hex(look.primary), keepNext: true }), grid([28, 72], null, part.keyTerms.map((k) => [`**${k.term}**`, k.definition]), look));
+          blocks.push(box([`**Summary.** ${part.summary}`], look));
+        }
+        const wb = workbookAfter.get(topic.code);
+        if (wb) blocks.push(box([`**Now complete Workbook ${wb.number}.** It practises ${wb.topics.length > 1 ? `${wb.topics[0]} to ${wb.topics[wb.topics.length - 1]}` : wb.topics[0]}, which you have just read. Complete it before you read on.`], look));
       }
-      blocks.push(p(part.introduction));
-      for (const s of part.sections) {
-        blocks.push(h3(s.heading));
-        for (const t of s.paragraphs) blocks.push(p(t, { align: "both" }));
-        for (const b of s.bullets) blocks.push(p(`•  ${b}`, { indent: 0.5, after: 2 }));
-        if (s.table) blocks.push(grid(s.table.header.map(() => 1), s.table.header, s.table.rows.map((r) => s.table!.header.map((_, i) => r[i] ?? "")), look));
-        if (s.example) blocks.push(box([`**${s.example.title}**`, ...s.example.text.split(/\n+/)], look));
-      }
-      if (part.keyTerms.length) blocks.push(p("Key terms", { bold: true, colour: hex(look.primary), keepNext: true }), grid([28, 72], null, part.keyTerms.map((k) => [`**${k.term}**`, k.definition]), look));
-      blocks.push(box([`**Summary.** ${part.summary}`], look));
     }
+    blocks.push(box([`**End of Study Unit ${unit.number}.** Once every workbook of this study unit is judged Competent, you write Summative Assessment ${unit.number}.`], look));
   }
   blocks.push(h1("Conclusion", true), ...front.conclusion.map((t) => p(t)));
 
@@ -562,9 +608,10 @@ export async function renderSchedule(ctx: Context, schedule: Schedule, cohortNam
     ),
     {
       kind: "table",
-      widths: [5, 5, 9, 9, 30, 13, 7, 7, 7, 8],
+      widths: [5, 5, 9, 9, 30, 13, 7, 7, 15],
       rows: [
-        { header: true, cells: ["Mth", "No.", "Date", "Time", "Lecture and curriculum alignment", "Workplace experience", "WB handout", "WB submission", "WB feedback", "Assessment feedback"].map((h) => ({ fill: hex(look.primary), header: true, blocks: [p(h, { bold: true, colour: "FFFFFF", after: 0, size: 16 })] })) },
+        // One feedback column, for workbooks and summatives alike (meeting of 15 December 2026).
+        { header: true, cells: ["Mth", "No.", "Date", "Time", "Lecture and curriculum alignment", "Workplace experience", "WB handout", "WB submission", "Assessment feedback"].map((h) => ({ fill: hex(look.primary), header: true, blocks: [p(h, { bold: true, colour: "FFFFFF", after: 0, size: 16 })] })) },
         ...schedule.rows.map((r) => {
           const fill = r.kind === "summative" || r.kind === "mock_eisa" ? hex(look.soft) : r.kind === "moderation" ? "F3F4F6" : undefined;
           const cell = (t: string) => ({ fill, blocks: [p(t, { after: 0, size: 16 })] });
@@ -579,8 +626,7 @@ export async function renderSchedule(ctx: Context, schedule: Schedule, cohortNam
               cell(r.workplace),
               cell(r.handout.join(", ")),
               cell(r.submission.join(", ")),
-              cell(r.workbookFeedback.join(", ")),
-              cell(r.assessmentFeedback),
+              cell(feedbackOf(r)),
             ],
           };
         }),
@@ -590,9 +636,14 @@ export async function renderSchedule(ctx: Context, schedule: Schedule, cohortNam
   return writeDocx({ look, title: "Roll-Out Schedule", headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Roll-Out Schedule`, footerText: footer(ctx), landscape: true, blocks });
 }
 
+/** Workbook and summative feedback in one column, as the meeting of 15 December 2026 asked. */
+function feedbackOf(r: Schedule["rows"][number]): string {
+  return [r.workbookFeedback.length ? `Feedback on ${r.workbookFeedback.join(", ")}` : "", r.assessmentFeedback].filter(Boolean).join("; ");
+}
+
 /** The same schedule as the spreadsheet the platform reads into a cohort (MANUAL-NOTES 6a). */
 export function scheduleSheet(schedule: Schedule): { name: string; rows: string[][]; widths: number[] } {
-  const rows: string[][] = [["Mth", "Lecture #", "Dates", "Lectures", "Alignment With Curriculum Modules", "Workplace Experience", "WB Handout", "WB Submission", "WB Feedback", "Assessment Feedback", "Moderation"]];
+  const rows: string[][] = [["Mth", "Lecture #", "Dates", "Lectures", "Alignment With Curriculum Modules", "Workplace Experience", "WB Handout", "WB Submission", "Assessment Feedback", "Moderation"]];
   for (const r of schedule.rows) {
     if (r.kind === "moderation") continue;
     const content = r.kind === "induction" ? `Induction: ${r.content}` : r.content;
@@ -605,12 +656,11 @@ export function scheduleSheet(schedule: Schedule): { name: string; rows: string[
       r.workplace,
       r.handout.join(", "),
       r.submission.join(", "),
-      r.workbookFeedback.join(", "),
-      r.assessmentFeedback,
+      feedbackOf(r),
       r.kind === "summative" && r.studyUnit ? `SA${r.studyUnit} assessment ${fmt(r.date).slice(0, 6)} - ${fmt(r.date).slice(0, 6)}` : "",
     ]);
   }
-  return { name: "Roll-Out Schedule", rows, widths: [7, 9, 13, 16, 60, 30, 14, 14, 14, 40, 26] };
+  return { name: "Roll-Out Schedule", rows, widths: [7, 9, 13, 16, 60, 30, 14, 14, 44, 26] };
 }
 
 export async function renderNotes(ctx: Context, sections: { title: string; lines: string[] }[]): Promise<Uint8Array> {
@@ -621,6 +671,121 @@ export async function renderNotes(ctx: Context, sections: { title: string; lines
     for (const l of s.lines) blocks.push(p(`•  ${l}`, { indent: 0.5, after: 2 }));
   }
   return writeDocx({ look: ctx.look, title: "Development Notes", headerText: `SAQA ID ${ctx.source.saqaId} | Development Notes`, footerText: footer(ctx), blocks });
+}
+
+/* ------------------------------------------------------------------ */
+/* Facilitation plans                                                  */
+
+export type LectureInfo = {
+  number: number;
+  studyUnit: number;
+  date: string;
+  time: string;
+  nextDate: string | null;
+  modules: string[];
+  topics: string[];
+  workbook: string | null;
+};
+
+/**
+ * On the provider's facilitation plan template (Heidi's "CF 118706 FP
+ * Template"): its nine rows, then the lecture plan as the annexure, the way
+ * Curiosa's own plans for cohort 28012026 are set out. Facilitator, delivery
+ * mode, apologies and attendance are left for the session: they are the
+ * cohort's, and QCTO monitoring asks to see them filled in.
+ */
+export async function renderFacilitationPlan(ctx: Context, lecture: LectureInfo, content: FacilitationPlanContent): Promise<Uint8Array> {
+  const look = ctx.look;
+  const unit = ctx.plan.studyUnits.find((u) => u.number === lecture.studyUnit);
+  const label = (t: string): Cell => ({ fill: hex(look.soft), blocks: [p(t, { bold: true, after: 0 })] });
+  const value = (t: string, span = 1): Cell => ({ span, blocks: (t || " ").split("\n").map((line) => p(line, { after: 0 })) });
+  const span = lecture.topics.length > 1 ? `${lecture.topics[0]} to ${lecture.topics[lecture.topics.length - 1]}` : (lecture.topics[0] ?? "");
+  const template: Table = {
+    kind: "table",
+    widths: [20, 34, 18, 28],
+    rows: [
+      { cantSplit: true, cells: [label("Programme"), value(ctx.source.title), label("Facilitator"), value("")] },
+      { cantSplit: true, cells: [label("Training Date"), value(`${fmt(lecture.date)} (as scheduled)`), label("Delivery Mode"), value("")] },
+      { cantSplit: true, cells: [label("KM / PM / WM"), value(lecture.modules.join(", ")), label("Invitation Time"), value(lecture.time)] },
+      { cantSplit: true, cells: [label("Agenda"), value(`Study Unit ${lecture.studyUnit}: ${unit?.title ?? ""}\nLecture ${lecture.number}: ${span}`, 3)] },
+      { cantSplit: true, cells: [label("Apologies"), value("", 3)] },
+      { cantSplit: true, cells: [label("Learners in Attendance"), value("", 3)] },
+      { cantSplit: true, cells: [label("Facilitator Resources"), value(content.resources.join("\n"), 3)] },
+      { cantSplit: true, cells: [label("Next Lecture"), value(lecture.nextDate ? fmt(lecture.nextDate) : "To be confirmed", 3)] },
+      {
+        cantSplit: true,
+        cells: [
+          label("Proceedings"),
+          value(["Recording, note taker and attendance tracker", ...content.segments.map((s, i) => `${i + 1}. ${s.heading} (${s.minutes} minutes)`), lecture.workbook ? `${lecture.workbook} handed out` : ""].filter(Boolean).join("\n"), 3),
+        ],
+      },
+    ],
+  };
+  const blocks: Block[] = [
+    { kind: "logo", widthCm: 4 },
+    { kind: "p", style: "Title", runs: [{ text: "Facilitation Plan" }] },
+    template,
+    { kind: "pageBreak" },
+    h1("Annexure"),
+    h2(content.title),
+    p(`Course: ${ctx.source.title} (NQF Level ${ctx.source.nqfLevel ?? ""})`, { bold: true }),
+    p(`Learning outcomes: ${content.outcomes}`),
+    p(`Icebreaker: ${content.icebreaker}`),
+  ];
+  content.segments.forEach((s, i) => {
+    blocks.push(h3(`${i + 1}. ${s.heading} (${s.minutes} minutes)`));
+    if (s.topic) blocks.push(p(s.topic, { italic: true, style: "Small" }));
+    for (const point of s.points) blocks.push(p(`•  ${point}`, { indent: 0.5, after: 2 }));
+    if (s.question) blocks.push(box([`**Question:** ${s.question.prompt}`, `**Answer:** ${s.question.answer}`], look));
+  });
+  blocks.push(h3("Wrap-up"), p(content.wrapUp));
+  return writeDocx({ look, title: `Facilitation Plan: Lecture ${lecture.number}`, headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Facilitation Plan, Lecture ${lecture.number}`, footerText: footer(ctx), blocks });
+}
+
+/* ------------------------------------------------------------------ */
+/* Handouts                                                            */
+
+export async function renderJobAid(ctx: Context, unit: number, number: number, aid: JobAidsContent["handouts"][number]): Promise<Uint8Array> {
+  const look = ctx.look;
+  const su = ctx.plan.studyUnits.find((u) => u.number === unit);
+  const blocks: Block[] = [
+    ...titleBlock(ctx, `Handout ${number}: ${aid.title}`, `Study Unit ${unit}: ${su?.title ?? ""}`),
+    details([["Purpose", aid.purpose], ["Supports", aid.topics.join(", ")]], look, [22, 78]),
+  ];
+  for (const b of aid.blocks) {
+    if (b.heading) blocks.push(h2(b.heading));
+    for (const t of b.paragraphs) blocks.push(p(t));
+    for (const t of b.bullets) blocks.push(p(`•  ${t}`, { indent: 0.5, after: 2 }));
+    for (const t of b.checklist) blocks.push(p(`☐  ${t}`, { indent: 0.5, after: 4 }));
+    if (b.table) blocks.push(grid(b.table.header.map(() => 1), b.table.header, b.table.rows.map((r) => b.table!.header.map((_, i) => r[i] ?? "")), look));
+  }
+  return writeDocx({ look, title: `Handout ${number}: ${aid.title}`, headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Study Unit ${unit}, Handout ${number}`, footerText: footer(ctx), blocks });
+}
+
+const READING_KIND_LABELS: Record<string, string> = { legislation: "Legislation", book: "Book", web: "Web page", standard: "Standard", article: "Article" };
+
+export async function renderReadingList(ctx: Context, unit: number, number: number, items: CheckedReading[]): Promise<Uint8Array> {
+  const look = ctx.look;
+  const su = ctx.plan.studyUnits.find((u) => u.number === unit);
+  const order = ["legislation", "standard", "book", "article", "web"];
+  const sorted = [...items].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  const blocks: Block[] = [
+    ...titleBlock(ctx, `Handout ${number}: Reading List`, `Study Unit ${unit}: ${su?.title ?? ""}`),
+    p("Further reading for this study unit. It adds to the handbook; nothing in the summative assessment depends on it."),
+    grid(
+      [40, 12, 34, 14],
+      ["Source", "Type", "Why read it", "Topics"],
+      sorted.map((r) => [
+        [`**${r.title}**`, [r.author, r.publisher, r.year].filter(Boolean).join(", "), r.url].filter(Boolean).join("\n"),
+        READING_KIND_LABELS[r.kind] ?? r.kind,
+        r.why,
+        r.topics.join(", "),
+      ]),
+      look,
+    ),
+    p(`Every entry was checked when this list was written. Each link was opened and matched to its title; each book was found in the Open Library catalogue. Links move; if one no longer opens, tell your facilitator.`, { italic: true, style: "Small" }),
+  ];
+  return writeDocx({ look, title: `Reading List: Study Unit ${unit}`, headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Study Unit ${unit}, Reading List`, footerText: footer(ctx), blocks });
 }
 
 export { topicByCode };

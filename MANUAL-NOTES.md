@@ -2027,12 +2027,49 @@ Matrix`):
 - the roll-out schedule, as Word and as Excel (the Excel is the one the LMS
   reads), with results released only after the marking and moderation days;
 - workbooks carry no marks, and every element and internal assessment
-  criterion of their topics is practised.
+  criterion of their topics is practised. Anything a workbook still leaves
+  out after it is written is added to it, not reported;
+- the handbook in the order the programme is taught: a study unit at a time,
+  with **Now complete Workbook n** after the topics that workbook practises.
+  Each workbook names the handbook sections to read first. Every element a
+  workbook practises is taught in the handbook (16 December 2026);
+- a facilitation plan for every lecture (`CF 118706 SU1 FP3`), on the
+  provider's template: programme, modules, agenda, time, resources and
+  proceedings filled in, with the lecture plan as the annexure (timed
+  segments, a question and answer for each, the handbook sections to read).
+  Facilitator, delivery mode, apologies and attendance are left for the
+  session: QCTO monitoring visits ask for these plans with the attendance
+  registers. Each lecture teaches the topics of the workbook handed out that
+  evening; a study unit's last lectures consolidate it before its summative;
+- handouts for each study unit (`CF 118706 SU1 HO1`): three to five job aids
+  drawn from the handbook (checklists, templates, procedures, legislation
+  summaries) and a reading list. **Every reading-list entry is checked before
+  it is kept:** a link must open and the page must be about the entry; a book
+  must be found by title and author in Open Library, the Internet Archive's
+  free catalogue, whose details then replace the model's. Anything that fails
+  is removed and listed in the development notes;
+- the Mock EISA and its assessor guide (`CF 118706 Mock EISA`), across every
+  study unit, using the pass mark and duration the assessment specification
+  states. The convention writes `CF Mock EISA`; the programme number is added
+  so two programmes' papers never share a name. The folder import asks which
+  study unit to attach it to, since the LMS has no place yet for a paper that
+  belongs to the whole qualification;
+- the studio says what to do next (16 December 2026, the pattern of the
+  cohort pages): on its front page the mascot names the next step of the
+  programme being worked on, with a button to it, and every programme has
+  its own button; on a programme, seven numbered steps from the
+  regulator's documents to the draft qualification, the current one
+  explained with a button straight to it. A set that was built before its
+  study units were approved still asks for the approval first;
+- the roll-out schedule has one **Assessment feedback** column, for workbooks
+  and summatives alike (meeting of 15 December 2026); results follow 21 days
+  of moderation by default.
 
 Any document can be written again with your instruction. **Send to the
 LMS** puts the whole set through the folder import, where you check what was
 read and the qualification is created in draft.
- Enrolling a list into a cohort (18 November 2026)
+
+## 7a. Enrolling a list into a cohort (18 November 2026)
 
 - **Where:** a cohort's page, **Learners**, "Add learners from a spreadsheet";
   or Cohorts, the spreadsheet import, choosing "And put them in" a cohort.

@@ -7,7 +7,10 @@ import type { ProgrammeSource } from "@/lib/studio/model";
 import { AppShell, Card } from "@/components/app-shell";
 import { ApproveForm, BuildForm, ProposeForm, RewriteForm, SendForm } from "../studio-forms";
 import { Refresh } from "../refresh";
+import { studioDocuments } from "../documents";
 import { STATUS } from "../status";
+import { StudioGuide } from "../guide";
+import { studioSteps } from "../steps";
 
 /** One programme in the studio: its study units, the build and what was built. */
 export default async function StudioProjectPage({ params }: { params: Promise<{ id: string }> }) {
@@ -22,6 +25,7 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
   const source = project.source as ProgrammeSource;
   const working = isRunning(project.id);
   const built = files.filter((f) => f.kind === "built");
+  const groups = studioDocuments(files);
   const docs = plan ? documentPlan(source, plan) : null;
   const rewritable = docs
     ? [
@@ -49,26 +53,67 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
         {project.message ? <p className="mt-2 max-w-3xl rounded-md bg-amber-50 p-3 text-sm text-amber-900">{project.message}</p> : null}
       </div>
 
+      <StudioGuide
+        steps={studioSteps({
+          id: project.id,
+          hasPlan: !!plan,
+          unitCount: plan?.studyUnits.length ?? 0,
+          approvedAt: project.approvedAt,
+          builtCount: built.length,
+          working,
+          ingestJobId: project.ingestJobId,
+          firstDocumentId: groups[0]?.documents[0]?.id ?? null,
+        })}
+      />
+
       <div className="space-y-6">
         <div id="study-units" />
         <Card title="1. Study units">
           {plan ? (
             <div className="space-y-4">
-              <table className="w-full text-sm">
-                <thead className="text-left text-xs text-[var(--muted)]">
-                  <tr><th className="py-1 pr-3">Unit</th><th className="pr-3">Title</th><th className="pr-3">Modules</th><th>Credits</th></tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)]">
-                  {plan.studyUnits.map((u) => (
-                    <tr key={u.number} className="align-top">
-                      <td className="py-2 pr-3 font-medium">SU{u.number}<div className="text-xs text-[var(--muted)]">ELO {u.outcomes.join(", ")}</div></td>
-                      <td className="pr-3">{u.title}<div className="text-xs text-[var(--muted)]">{u.rationale}</div></td>
-                      <td className="pr-3">{u.primary.join(", ")}</td>
-                      <td>{u.primary.reduce((a, c) => a + (moduleByCode(source, c)?.credits ?? 0), 0)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ol className="space-y-3">
+                {plan.studyUnits.map((u) => {
+                  const credits = u.primary.reduce((a, c) => a + (moduleByCode(source, c)?.credits ?? 0), 0);
+                  return (
+                    <li key={u.number} className="overflow-hidden rounded-lg border border-[var(--border)] border-l-4 border-l-[var(--brand-primary)] bg-white">
+                      <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--brand-primary)]">
+                            <span>Study Unit {u.number}</span>
+                            <span className="rounded-full bg-[var(--brand-primary)] px-2 py-0.5 text-[10px] text-white">ELO {u.outcomes.join(", ")}</span>
+                          </div>
+                          <h3 className="mt-1 text-base font-bold leading-snug">{u.title}</h3>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <div className="text-xl font-bold leading-none text-[var(--brand-primary)]">{credits}</div>
+                          <div className="text-xs text-[var(--muted)]">credits</div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 px-4 pt-2">
+                        {u.primary.map((c) => {
+                          const m = moduleByCode(source, c);
+                          const tone = c.startsWith("KM") ? "border-sky-200 bg-sky-50 text-sky-900" : c.startsWith("PM") ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900";
+                          return (
+                            <span key={c} title={m?.title} className={`rounded-md border px-2 py-0.5 text-xs font-medium ${tone}`}>
+                              {c}
+                              {m?.credits ? <span className="ml-1 font-normal opacity-70">{m.credits} cr</span> : null}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <details className="group px-4 pb-3 pt-2">
+                        <summary className="cursor-pointer select-none text-xs font-semibold text-[var(--muted)] hover:text-[var(--brand-primary)]">Why these modules</summary>
+                        <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">{u.rationale}</p>
+                      </details>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="flex flex-wrap gap-3 text-xs text-[var(--muted)]">
+                <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm border border-sky-200 bg-sky-50 align-middle" />Knowledge</span>
+                <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm border border-amber-200 bg-amber-50 align-middle" />Practical</span>
+                <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm border border-emerald-200 bg-emerald-50 align-middle" />Work experience</span>
+              </p>
               {project.approvedAt ? (
                 <p className="text-sm" style={{ color: "var(--success)" }}>
                   Approved{project.approvedBy ? ` by ${project.approvedBy}` : ""}, {day(project.approvedAt, { short: true })}.
@@ -85,6 +130,7 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
           )}
         </Card>
 
+        <div id="build" />
         {project.approvedAt ? (
           <Card title="2. Build the programme">
             {docs ? (
@@ -100,22 +146,44 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
           </Card>
         ) : null}
 
+        <div id="documents" />
         {built.length ? (
           <Card title="3. Check the documents">
-            <p className="mb-3 text-sm">
-              <a href={`/studio/${project.id}/zip`} className="font-medium text-[var(--brand-primary)] hover:underline">Download them all (zip)</a>
-            </p>
-            <ul className="mb-6 columns-1 text-sm sm:columns-2">
-              {built.map((f) => (
-                <li key={f.id} className="py-0.5">
-                  <a href={`/studio/${project.id}/file/${f.id}`} className="text-[var(--brand-primary)] hover:underline">{f.path}</a>
-                </li>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-[var(--muted)]">Open any document to read it here, then move through the rest with Next.</p>
+              <div className="flex gap-2 text-sm">
+                {groups[0]?.documents[0] ? (
+                  <Link href={`/studio/${project.id}/read/${groups[0].documents[0].id}`} className="rounded-md bg-[var(--brand-primary)] px-3 py-1.5 font-medium text-white hover:opacity-90">
+                    Start reading
+                  </Link>
+                ) : null}
+                <a href={`/studio/${project.id}/zip`} className="rounded-md border border-[var(--border)] px-3 py-1.5 hover:bg-[var(--border)]/40">Download all (zip)</a>
+              </div>
+            </div>
+            <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {groups.map((g) => (
+                <div key={g.title} className="rounded-lg border border-[var(--border)] border-t-4 border-t-[var(--brand-primary)] bg-white p-3">
+                  <div className="mb-1.5 flex items-baseline justify-between">
+                    <h3 className="text-sm font-bold">{g.title}</h3>
+                    <span className="text-xs text-[var(--muted)]">{g.documents.length}</span>
+                  </div>
+                  <ul className="space-y-0.5 text-sm">
+                    {g.documents.map((d) => (
+                      <li key={d.id} className={d.guide ? "pl-3 text-xs" : ""}>
+                        <Link href={`/studio/${project.id}/read/${d.id}`} className={d.guide ? "text-[var(--muted)] hover:text-[var(--brand-primary)] hover:underline" : "text-[var(--brand-primary)] hover:underline"}>
+                          {d.guide ? "Assessor guide" : d.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
             {!working ? <RewriteForm projectId={project.id} documents={rewritable} /> : null}
           </Card>
         ) : null}
 
+        <div id="send" />
         {built.length && !working ? (
           <Card title="4. Send to the LMS">
             <p className="mb-3 text-sm text-[var(--muted)]">

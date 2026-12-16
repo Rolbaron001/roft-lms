@@ -17,6 +17,12 @@ import type { ProgrammeSource, StudyUnitPlan, WorkbookContent, SummativeContent 
 import { holidayDates } from "@/lib/public-holidays";
 import { navigationCatalogue } from "@/lib/navigation";
 import { classifyDocument } from "@/lib/folder-plan";
+import { handbookGaps } from "@/lib/studio/build";
+import { scheduleSheet } from "@/lib/studio/render";
+import { checkReadingList } from "@/lib/studio/reading-check";
+import type { ReadingListContent } from "@/lib/studio/model";
+import { readRollout } from "@/lib/rollout-import";
+import { writeXlsx } from "@/lib/xlsx-write";
 
 const fixture = (name: string) => ({ filename: name, bytes: new Uint8Array(readFileSync(join(process.cwd(), "tests/fixtures", name))) });
 
@@ -111,6 +117,17 @@ describe("the roll-out schedule", () => {
     expect(schedule.rows.some((r) => r.kind === "moderation")).toBe(true);
     expect(schedule.rows.filter((r) => r.kind === "summative")).toHaveLength(6);
   });
+
+  it("has one Assessment Feedback column, and the cohort import still reads it", async () => {
+    const schedule = buildSchedule(source, HEIDI, documentPlan(source, HEIDI), rules);
+    const sheet = scheduleSheet(schedule);
+    expect(sheet.rows[0].filter((h) => /feedback/i.test(h))).toEqual(["Assessment Feedback"]);
+    const parsed = readRollout(await writeXlsx([sheet]));
+    expect(parsed.handouts.get("SU1 WB1")).toBe("2027-01-20");
+    // The summative window comes from the Moderation column, not the feedback column beside it.
+    const sitting = schedule.rows.find((r) => r.kind === "summative" && r.studyUnit === 1)!;
+    expect(parsed.summatives.get(1)).toEqual({ opens: sitting.date, due: sitting.date });
+  });
 });
 
 describe("house style", () => {
@@ -172,6 +189,55 @@ describe("the documents", () => {
   });
 });
 
+describe("a reading list is checked, not trusted", () => {
+  const pages: Record<string, { status: number; body: string; type?: string }> = {
+    "https://www.gov.za/documents/consumer-protection-act": { status: 200, body: "<title>Consumer Protection Act 68 of 2008</title>" },
+    "https://www.gov.za/made-up": { status: 404, body: "Not found" },
+    "https://example.org/other": { status: 200, body: "<h1>Something unrelated entirely</h1>" },
+  };
+  const fakeFetch = async (url: string) => {
+    if (url.startsWith("https://openlibrary.org/search.json")) {
+      const title = new URL(url).searchParams.get("title") ?? "";
+      const docs = /marketing management/i.test(title) ? [{ title: "Marketing Management", author_name: ["Philip Kotler"], first_publish_year: 1967, publisher: ["Prentice Hall"], key: "/works/OL1W" }] : [];
+      return new Response(JSON.stringify({ docs }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    const page = pages[url];
+    return new Response(page?.body ?? "", { status: page?.status ?? 404, headers: { "content-type": page?.type ?? "text/html" } });
+  };
+  const entry = (over: Partial<ReadingListContent["items"][number]>) => ({ kind: "web" as const, title: "", author: "", publisher: "", year: "", url: "", topics: [], why: "Useful.", ...over });
+
+  it("keeps what opens and matches, and books the catalogue knows; drops the rest with reasons", async () => {
+    const { kept, dropped } = await checkReadingList(
+      {
+        items: [
+          entry({ kind: "legislation", title: "Consumer Protection Act 68 of 2008", url: "https://www.gov.za/documents/consumer-protection-act" }),
+          entry({ title: "Marketing Standards Handbook", url: "https://www.gov.za/made-up" }),
+          entry({ title: "Direct Marketing Code of Conduct", url: "https://example.org/other" }),
+          entry({ kind: "book", title: "Marketing Management", author: "Philip Kotler", year: "2099" }),
+          entry({ kind: "book", title: "The Invented Guide to Campaigns", author: "Nobody Real" }),
+          entry({ kind: "article", title: "An article with no link" }),
+        ],
+      },
+      fakeFetch as typeof fetch,
+    );
+    expect(kept.map((k) => k.title)).toEqual(["Consumer Protection Act 68 of 2008", "Marketing Management"]);
+    // The catalogue's year, not the model's.
+    expect(kept[1].year).toBe("1967");
+    expect(dropped).toHaveLength(4);
+    expect(dropped.join(" ")).toMatch(/answered 404/);
+    expect(dropped.join(" ")).toMatch(/not about it/);
+    expect(dropped.join(" ")).toMatch(/not found in Open Library/);
+  });
+});
+
+describe("the handbook teaches what the workbooks practise", () => {
+  it("names every element no section teaches", () => {
+    const topic = { code: "PM-03-PS02", elements: [{ code: "PA0201" }, { code: "AK0201" }, { code: "AK0202" }] };
+    const part = { introduction: "", keyTerms: [], summary: "", sections: [{ heading: "Doing it", elements: ["pa0201", "AK0202 "], paragraphs: ["Text."], bullets: [] }] };
+    expect(handbookGaps(topic, part)).toEqual(["PM-03-PS02: element AK0201 is not taught in any section."]);
+  });
+});
+
 describe("the folder import reads what the studio writes", () => {
   it("files every document the studio names without asking", () => {
     const kind = (path: string) => classifyDocument(path, path.split("/").pop()!, 1000).kind;
@@ -183,6 +249,11 @@ describe("the folder import reads what the studio writes", () => {
     expect(kind("Study Unit 1/CF 118706 SU1 SA1 V2 AG.docx")).toBe("summative_memorandum");
     expect(kind("Study Unit 1/CF 118706 SU1 SA1 V2.docx")).toBe("summative_assessment");
     expect(kind("Study Unit 1/CF 118706 SU1 WB1.docx")).toBe("workbook");
+    expect(kind("Study Unit 1/CF 118706 SU1 FP3.docx")).toBe("facilitation_plan");
+    expect(kind("Study Unit 1/CF 118706 SU1 HO2.docx")).toBe("theory_guide");
+    expect(kind("CF 118706 Mock EISA.docx")).toBe("summative_assessment");
+    expect(kind("CF 118706 Mock EISA AG.docx")).toBe("summative_memorandum");
+    expect(kind("CF 118706 FP Template.docx")).toBe("facilitation_plan");
   });
 });
 

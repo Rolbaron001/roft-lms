@@ -121,6 +121,15 @@ export const names = {
   summative: (n: Naming, unit: number, version: number, guide = false) =>
     `${n.provider} ${n.programme} SU${unit} SA${unit} V${version}${guide ? " AG" : ""}`,
   issues: (n: Naming) => `${n.provider} ${n.programme} Development Notes`,
+  /** One per lecture, numbered as the roll-out schedule numbers lectures. */
+  facilitationPlan: (n: Naming, unit: number, lecture: number) => `${n.provider} ${n.programme} SU${unit} FP${lecture}`,
+  /** Handouts, numbered within the study unit: "CF 118706 SU1 HO1" (the naming convention). */
+  handout: (n: Naming, unit: number, number: number) => `${n.provider} ${n.programme} SU${unit} HO${number}`,
+  /**
+   * The convention writes "CF Mock EISA"; the programme number is added so two
+   * programmes' mock papers never share a name in the library.
+   */
+  mockEisa: (n: Naming, guide = false) => `${n.provider} ${n.programme} Mock EISA${guide ? " AG" : ""}`,
 };
 
 /* ------------------------------------------------------------------ */
@@ -155,6 +164,13 @@ export type ScheduleRow = {
   kind: "induction" | "lecture" | "summative" | "moderation" | "revision" | "mock_eisa";
   studyUnit: number | null;
   content: string;
+  /**
+   * The topics a lecture teaches: those of the workbook handed out that
+   * evening, so the lecture, the handbook part and the workbook move together.
+   * A study unit's last two lectures consolidate the whole unit before its
+   * summative. The facilitation plan for the lecture is written from these.
+   */
+  topics?: string[];
   workplace: string;
   handout: string[];
   submission: string[];
@@ -229,7 +245,11 @@ export function buildSchedule(source: ProgrammeSource, plan: StudyUnitPlan, docs
     for (let i = 0; i < lectures; i += 1) {
       const row = next();
       row.studyUnit = unit.number;
-      row.content = i === 0 ? content : `Study Unit ${unit.number}: ${unit.title}`;
+      const taught = books[i]?.topics ?? books.flatMap((b) => b.topics);
+      row.topics = taught;
+      const span = taught.length > 1 ? `${taught[0]} to ${taught[taught.length - 1]}` : (taught[0] ?? "");
+      const focus = books[i] ? `${books[i].module}: ${span}` : `Consolidation of the study unit before Summative Assessment ${unit.number}`;
+      row.content = i === 0 ? `${content} Lecture: ${focus}.` : `Study Unit ${unit.number}: ${unit.title}. ${focus}.`;
       row.workplace = workplace || (i === 0 ? "No work experience module in this study unit" : "");
       if (books[i]) row.handout.push(`SU${unit.number} WB${books[i].number}`);
       if (i >= 1 && books[i - 1]) row.submission.push(`SU${unit.number} WB${books[i - 1].number}`);

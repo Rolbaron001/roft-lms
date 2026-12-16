@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-assign-module-variable -- "module" here is a curriculum module in a local variable, never Node's module object. */
-import type { ProgrammeSource, SourceModule, SourceTopic, StudyUnitPlan } from "./model";
+import type { HandbookPart, ProgrammeSource, SourceModule, SourceTopic, StudyUnitPlan } from "./model";
 import { moduleByCode, topicByCode, type WorkbookPlan } from "./plan";
 
 /**
@@ -151,6 +151,52 @@ export function workbookPrompt(source: ProgrammeSource, plan: StudyUnitPlan, wb:
   ].join("\n");
 }
 
+const ACTIVITY_SHAPE =
+  '{"title": string, "type": "mcq"|"multi_select"|"true_false"|"match"|"compare"|"short"|"long"|"task", "topic": string, "elements": [string], "criteria": [string], "instructions": string, "scenario"?: string, "columnB"?: [string], "items": [{"prompt": string, "options"?: [string], "answer": string, "guidance"?: string}]}';
+
+/**
+ * Activities for what a workbook still leaves uncovered after its retries.
+ * Asking for the missing codes alone closes the gap; a third full rewrite on
+ * 16 December 2026 still left Workbook 19 without three elements.
+ */
+export function workbookExtraPrompt(source: ProgrammeSource, plan: StudyUnitPlan, wb: WorkbookPlan, missing: string[]): string {
+  const module = moduleByCode(source, wb.module)!;
+  const unit = plan.studyUnits.find((u) => u.number === wb.studyUnit)!;
+  return [
+    `Task: add activities to Formative Workbook ${wb.number} for Study Unit ${unit.number} (${unit.title}), ${module.code}: ${module.title}. The workbook is written; it does not yet cover these:`,
+    ...missing.map((m) => `- ${m}`),
+    "",
+    "Its topics, elements and internal assessment criteria:",
+    moduleBlock(module, wb.topics),
+    "",
+    "Requirements:",
+    "- One to three new activities that together cover every code listed above. Each names its topic code, the element codes and the criterion codes it covers.",
+    "- The same rules as the rest of the workbook: no marks; a complete model answer in \"answer\" and what the assessor accepts in \"guidance\"; multiple choice has four options, one correct; scenarios are realistic South African workplaces.",
+    "- A rubric row for each criterion listed above; otherwise an empty rubric.",
+    "- Do not number activities or questions yourself.",
+    "",
+    `Answer with one JSON object: {"activities": [${ACTIVITY_SHAPE}], "rubric": [{"criterion": "IAC0101", "description": string, "competent": string, "notYetCompetent": string}]}`,
+  ].join("\n");
+}
+
+/** Sections for the elements a handbook part does not yet teach. */
+export function handbookExtraPrompt(source: ProgrammeSource, module: SourceModule, topicCode: string, missing: string[]): string {
+  const topic = topicByCode(source, topicCode)!.topic;
+  return [
+    `Task: add to the part of the learner handbook for ${topic.code}: ${topic.title}, in ${module.code} ${module.title}. The part is written; it does not yet teach these elements, which the workbook practises:`,
+    ...missing.map((m) => `- ${m}`),
+    "",
+    topicBlock(topic),
+    "",
+    "Requirements:",
+    "- One section per missing element or per closely related group of them; each section names the element codes it covers.",
+    "- Teach it so that a learner can answer a workbook activity on it from this section alone: paragraphs of three to six sentences, bullets for lists, a table or an example where it helps.",
+    "- Do not number headings.",
+    "",
+    'Answer with one JSON object: {"sections": [{"heading": string, "elements": [string], "paragraphs": [string], "bullets": [string], "example"?: {"title": string, "text": string}, "table"?: {"header": [string], "rows": [[string]]}}]}',
+  ].join("\n");
+}
+
 /* ------------------------------------------------------------------ */
 
 export const SUMMATIVE = { minutes: 180, marks: 100, passPercent: 75 };
@@ -220,6 +266,122 @@ export function handbookPartPrompt(source: ProgrammeSource, module: SourceModule
     "- Do not repeat the topic title as a heading, and do not number headings.",
     "",
     'Answer with one JSON object: {"introduction": string, "sections": [{"heading": string, "elements": [string], "paragraphs": [string], "bullets": [string], "example"?: {"title": string, "text": string}, "table"?: {"header": [string], "rows": [[string]]}}], "keyTerms": [{"term": string, "definition": string}], "summary": string}',
+  ].join("\n");
+}
+
+/* ------------------------------------------------------------------ */
+
+/** What the handbook says about some topics, briefly: so a plan or handout follows it rather than inventing its own. */
+export function handbookDigest(parts: Map<string, HandbookPart>, topics: string[], max = 12000): string {
+  const out: string[] = [];
+  for (const code of topics) {
+    const part = parts.get(code);
+    if (!part) continue;
+    out.push(`${code}: ${part.introduction}`);
+    for (const s of part.sections) out.push(`  - ${s.heading}${s.elements.length ? ` (${s.elements.join(", ")})` : ""}: ${s.paragraphs[0] ?? ""}`);
+    if (part.keyTerms.length) out.push(`  Key terms: ${part.keyTerms.map((k) => k.term).join("; ")}`);
+  }
+  const text = out.join("\n");
+  return text.length > max ? `${text.slice(0, max)}\n(cut short)` : text;
+}
+
+export function facilitationPlanPrompt(
+  source: ProgrammeSource,
+  plan: StudyUnitPlan,
+  lecture: { number: number; studyUnit: number; minutes: number; topics: string[]; consolidation: boolean; workbook: string | null },
+  digest: string,
+): string {
+  const unit = plan.studyUnits.find((u) => u.number === lecture.studyUnit)!;
+  const blocks = [...new Set(lecture.topics.map((t) => t.split("-").slice(0, 2).join("-")))]
+    .map((code) => moduleByCode(source, code))
+    .filter((m): m is SourceModule => !!m)
+    .map((m) => moduleBlock(m, lecture.topics))
+    .join("\n\n");
+  return [
+    `Task: write the lecture plan a facilitator teaches Lecture ${lecture.number} from: Study Unit ${unit.number} (${unit.title}), a live online class of ${lecture.minutes} minutes.`,
+    lecture.consolidation
+      ? `This lecture consolidates the whole study unit before Summative Assessment ${unit.number}: revisit the hardest ideas, apply them to one integrated workplace scenario and practise the kind of questions the summative asks. It teaches nothing new.`
+      : `This lecture teaches the topics below. ${lecture.workbook ? `${lecture.workbook} is handed out at its end and practises exactly these topics.` : ""}`,
+    "",
+    "The curriculum's topics, elements and criteria:",
+    blocks,
+    "",
+    "What the learner handbook says about them (the plan follows it; it does not contradict or replace it):",
+    digest,
+    "",
+    "Requirements:",
+    `- Segments whose minutes add up to exactly ${lecture.minutes}, in teaching order: a welcome and introduction (about 10 minutes), the teaching segments, then a wrap-up with questions (about 10 minutes).`,
+    "- Each teaching segment names its topic code and gives the facilitator 3 to 7 points to teach, written as notes they speak from, with a South African workplace example where it helps.",
+    "- Each teaching segment has one question for the class with its model answer, as a check of understanding.",
+    "- An icebreaker of one or two sentences that relates to the occupation.",
+    "- \"outcomes\" says in one or two sentences what learners will be able to do by the end.",
+    "- \"wrapUp\" points learners to the handbook sections to read (by topic code) and the workbook to complete.",
+    "- \"resources\" lists what the facilitator needs: the handbook sections, the workbook, the curriculum document; never a web link.",
+    "",
+    'Answer with one JSON object: {"title": "Lecture Plan: ...", "outcomes": string, "icebreaker": string, "segments": [{"heading": string, "minutes": number, "topic": string, "points": [string], "question"?: {"prompt": string, "answer": string}}], "wrapUp": string, "resources": [string]}',
+  ].join("\n");
+}
+
+export function jobAidsPrompt(source: ProgrammeSource, plan: StudyUnitPlan, unitNumber: number, topics: string[], digest: string): string {
+  const unit = plan.studyUnits.find((u) => u.number === unitNumber)!;
+  return [
+    `Task: write the job aids handed out in Study Unit ${unit.number} (${unit.title}): ${topics.length > 12 ? "four or five" : "three or four"} one- or two-page handouts a learner keeps beside them at work.`,
+    "",
+    "They are drawn from the learner handbook, summarised here; they repeat its content in a usable form and add nothing it does not say:",
+    digest,
+    "",
+    "Requirements:",
+    "- Each handout is one kind: a checklist, a template to fill in, a step-by-step procedure, a one-page summary of the legislation that applies, a worked example or a glossary.",
+    `- Different kinds across the set, chosen for what someone in this occupation (${source.title}) actually does with these topics.`,
+    "- Each names the topic codes it supports and says in one sentence what it is for.",
+    "- Short: headings, bullets, checklists and at most one table each. No marks and no questions.",
+    "",
+    'Answer with one JSON object: {"handouts": [{"title": string, "kind": string, "topics": [string], "purpose": string, "blocks": [{"heading"?: string, "paragraphs": [string], "bullets": [string], "checklist": [string], "table"?: {"header": [string], "rows": [[string]]}}]}]}',
+  ].join("\n");
+}
+
+export function readingListPrompt(source: ProgrammeSource, plan: StudyUnitPlan, unitNumber: number, topics: string[], rejected: string[]): string {
+  const unit = plan.studyUnits.find((u) => u.number === unitNumber)!;
+  return [
+    `Task: propose the reading list for Study Unit ${unit.number} (${unit.title}) of the ${source.title}, for South African learners.`,
+    `Topics: ${topics.join(", ")}.`,
+    "",
+    "Every entry will be checked automatically before anyone sees it. Each link is opened and the page must be about the entry. Each book is looked up in the Open Library catalogue by title and author. Anything that fails the check is removed. So:",
+    "- Only sources you are certain exist, with their exact title. If you are not sure of a title, a link or an author, leave the entry out. Fewer real entries are better than more doubtful ones.",
+    "- Legislation: the Act's exact short title and year, with a link to its page on www.gov.za, www.justice.gov.za, www.saflii.org or the regulator's own site (for example www.inforegulator.org.za).",
+    "- Web: pages of established organisations (regulators, SETAs, the occupation's professional bodies, government departments) at their exact address. No blogs, no shortened links.",
+    "- Books: widely used textbooks, South African editions where they exist (for example from Juta, Van Schaik or Oxford University Press Southern Africa), with the exact title and the first author's full name. No link needed for a book.",
+    "- Between 6 and 10 entries; each names the topic codes it supports and says in one sentence why a learner should read it.",
+    rejected.length ? `\nThese earlier proposals failed the check and must not be offered again:\n${rejected.map((r) => `- ${r}`).join("\n")}` : "",
+    "",
+    'Answer with one JSON object: {"items": [{"kind": "legislation"|"book"|"web"|"standard"|"article", "title": string, "author": string, "publisher": string, "year": string, "url": string, "topics": [string], "why": string}]}',
+  ].join("\n");
+}
+
+export function mockEisaPrompt(source: ProgrammeSource, plan: StudyUnitPlan): string {
+  const blocks = source.modules.filter((m) => m.component !== "workplace").map((m) => moduleBlock(m)).join("\n\n");
+  return [
+    `Task: write the Mock EISA for the ${source.title}, with its marking guide: a full rehearsal of the external integrated summative assessment, written under examination conditions after every study unit is complete.`,
+    "",
+    "What the assessment specification says about the external assessment (follow its format, duration, weighting and pass mark):",
+    source.text.assessment.slice(0, 12000),
+    "",
+    "Exit level outcomes:",
+    ...source.exitLevelOutcomes.map((o) => `- ELO ${o.number}: ${o.description}`),
+    "",
+    "Study units:",
+    ...plan.studyUnits.map((u) => `- Study Unit ${u.number}: ${u.title} (${u.primary.join(", ")})`),
+    "",
+    "The modules:",
+    blocks,
+    "",
+    "Requirements:",
+    `- Integrated: it assesses across every exit level outcome, through realistic workplace scenarios, not module by module. Marks must total exactly ${SUMMATIVE.marks}.`,
+    "- Sections in this order: multiple choice; true or false with rationale; scenario-based short questions; an integrated case study with long questions. Questions move from lower to higher cognitive levels.",
+    "- Every question names its Bloom's level and the modules and criteria it draws on, written as \"KM-01 IAC0101\".",
+    "- Each answer gives the full model answer; \"markingGuide\" shows exactly how each mark is earned.",
+    "- Do not number questions or letter options yourself.",
+    'Answer with one JSON object: {"sections": [{"title": string, "type": "mcq"|"multi_select"|"true_false"|"match"|"short"|"long"|"task", "modules": ["KM-01"], "instructions": string, "scenario"?: string, "columnB"?: [string], "questions": [{"prompt": string, "marks": number, "options"?: [string], "answer": string, "markingGuide": string, "criteria": ["KM-01 IAC0101"], "bloom": string}]}]}',
   ].join("\n");
 }
 

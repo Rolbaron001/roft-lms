@@ -194,6 +194,17 @@ const DOCUMENT_RULES: { match: RegExp; kind: string }[] = [
   { match: /\bWB\s?\d[^/]*\b(AG|memo)\b/i, kind: "workbook_memorandum" },
   { match: /\bSA\s?\d[^/]*\b(AG|memo)\b/i, kind: "summative_memorandum" },
   /*
+   * The rest of the naming convention (16 December 2026, the programme
+   * studio): "CF 118706 Mock EISA AG" and "CF 118706 Mock EISA", the rehearsal
+   * paper and its guide, withheld as summative material; "CF 118706 SU1 FP3",
+   * the facilitation plan for lecture 3; "CF 118706 SU1 HO2", a handout
+   * learners keep (job aids and reading lists), taught from as a guide is.
+   */
+  { match: /\bmock\s*EISA\b[^/]*\b(AG|memo)\b/i, kind: "summative_memorandum" },
+  { match: /\bmock\s*EISA\b/i, kind: "summative_assessment" },
+  { match: /\bFP\s?\d+\b|\bFP template\b/i, kind: "facilitation_plan" },
+  { match: /\bHO\s?\d+\b/i, kind: "theory_guide" },
+  /*
    * The SP-260508 folder (17 November 2026): "Summative_Assessor_Guide_1_
    * Governance_Research_Policy.docx" and "FISA_3_Assessor_Guide_Memo_Rubric
    * .docx". Both hold the answers, so both are memoranda and withheld from
