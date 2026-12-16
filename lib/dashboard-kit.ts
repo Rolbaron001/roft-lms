@@ -78,3 +78,21 @@ export function combineDashboards(parts: RoleDashboard[]): RoleDashboard {
     side: unique(parts.flatMap((part) => part.side)),
   };
 }
+
+/**
+ * Sections of another role that the administrator's own dashboard already
+ * covers, provider-wide: today's timetable, learners at risk, what is coming
+ * up, and the facilitator's cohorts (shown as the facilitator's cards
+ * instead). Shown twice, scoped differently, they disagreed: one list had a
+ * learner at risk and the other said nobody was (D137, 16 December 2026).
+ */
+export const ADMIN_COVERS = new Set(["my-cohorts", "today-links", "follow-up", "coming-up"]);
+
+/** Another role's dashboard beside the administrator's, without what the administrator's covers. */
+export function besideAdministrator(dashboard: RoleDashboard): RoleDashboard {
+  return {
+    ...dashboard,
+    main: dashboard.main.filter((section) => !ADMIN_COVERS.has(section.id)),
+    side: dashboard.side.filter((section) => !ADMIN_COVERS.has(section.id)),
+  };
+}

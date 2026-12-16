@@ -22,7 +22,7 @@ import { RoleIntro } from "./role-intro";
 import { accessEndsFor, isGuest, qualificationsOpenToGuests } from "@/lib/guest";
 import { introFor, introsFor } from "@/lib/role-intros";
 import { displayRoles, roleLabelKey } from "@/lib/roles";
-import { combineDashboards, type RoleDashboard } from "@/lib/dashboard-kit";
+import { besideAdministrator, combineDashboards, type RoleDashboard } from "@/lib/dashboard-kit";
 import { adminRound, roundFromDashboard, type DailyRound } from "@/lib/daily-round";
 import { DailyRoundGuide } from "@/components/daily-round";
 import { FacilitatorJourney } from "@/components/facilitator-journey";
@@ -194,7 +194,9 @@ export default async function HomePage() {
         ),
     )
   ).filter((part): part is RoleDashboard => part !== null);
-  const staffDashboard = parts.length ? combineDashboards(parts) : null;
+  const combinedParts = parts.length ? combineDashboards(parts) : null;
+  // Beside the administrator's own, without the sections it already covers (D137).
+  const staffDashboard = combinedParts && dashboard ? besideAdministrator(combinedParts) : combinedParts;
   // The learner's own: what to do now, above their qualification and courses.
   const learnerView =
     roles.includes("learner") || (!dashboard && !staffDashboard && hasOwnLearning)

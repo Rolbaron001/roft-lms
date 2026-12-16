@@ -2,7 +2,7 @@
  * One dashboard for a person with several roles (job sheet D25).
  */
 import { describe, expect, it } from "vitest";
-import { combineDashboards, type RoleDashboard } from "@/lib/dashboard-kit";
+import { besideAdministrator, combineDashboards, type RoleDashboard } from "@/lib/dashboard-kit";
 
 const part = (role: string, tiles: [string, "danger" | "warning" | "plain"][], sections: string[], heading?: string): RoleDashboard => ({
   role,
@@ -30,5 +30,12 @@ describe("combining dashboards", () => {
   it("keeps a role's own heading only while it is the only role", () => {
     expect(combineDashboards([part("external_verifier", [], [], "Open to you")]).heading?.title).toBe("Open to you");
     expect(combineDashboards([part("external_verifier", [], [], "Open to you"), part("moderator", [], [])]).heading).toBeUndefined();
+  });
+
+  it("beside the administrator's own, drops the sections it already covers and keeps the rest", () => {
+    const facilitator = part("instructor", [["registers", "plain"]], ["week", "my-cohorts", "workbooks", "today-links", "follow-up", "coming-up"]);
+    const trimmed = besideAdministrator(combineDashboards([facilitator]));
+    expect(trimmed.main.map((section) => section.id)).toEqual(["week", "workbooks"]);
+    expect(trimmed.tiles.map((tile) => tile.key)).toEqual(["registers"]);
   });
 });
