@@ -1874,6 +1874,11 @@ export const staff = {
   "rd.f.waitingIntroView": "Oldest first. Each opens the learner's cohort results. An assessor gives the assessment feedback.",
   "rd.f.waitingNone": "No workbook is waiting.",
   // The facilitator's lecture-by-lecture steps on Home (D136).
+  "ac.label": "Your cohorts",
+  "ac.settled": "{settled} of {handedIn} summative decisions settled",
+  "ac.noSummatives": "No summatives handed in yet",
+  "ac.assess": "Assess the oldest ({count} waiting)",
+  "ac.results": "See the cohort's results",
   "fj.label": "Your next step",
   "fj.upToDate": "You are up to date",
   "fj.readyFor": "Your plan for {lecture} with {cohort} is ready. Nothing more to do until the day.",

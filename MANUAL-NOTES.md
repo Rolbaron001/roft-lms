@@ -2174,7 +2174,13 @@ read and the qualification is created in draft.
     facilitation plans and the attendance registers. Lectures and revision
     sessions count; inductions, summatives and walk-ins do not.
   - **Assessor:** act on work moderation referred back; assess summatives;
-    mark workbooks; arrange oral reassessments.
+    mark workbooks; arrange oral reassessments. Below the round, since 16
+    December 2026 (D137), **Your cohorts**: a card for each cohort on the
+    programmes you are named on as assessor (every cohort if you are named on
+    none), showing how many summative decisions are settled, when each
+    summative's results are released and a button to the oldest work
+    waiting from that cohort. Name assessors on the programme's People so
+    each sees only their own cohorts.
   - **Moderator:** moderate the sampled decisions; moderate assessment papers;
     consider appeals against results.
   - **Learner:** attend today's class; supply missing documents; do what is

@@ -26,6 +26,8 @@ import { combineDashboards, type RoleDashboard } from "@/lib/dashboard-kit";
 import { adminRound, roundFromDashboard, type DailyRound } from "@/lib/daily-round";
 import { DailyRoundGuide } from "@/components/daily-round";
 import { FacilitatorJourney } from "@/components/facilitator-journey";
+import { AssessorCohorts } from "@/components/assessor-cohorts";
+import { assessorCohorts } from "@/lib/assessor-cohorts";
 import { facilitatorJourneys } from "@/lib/facilitator-journey";
 import {
   assessorDashboard,
@@ -212,6 +214,16 @@ export default async function HomePage() {
         })
     : [];
 
+  // The assessor's cohorts, each with its progress (D137).
+  const assessorCards = roles.includes("assessor") && session.permissions.includes("assessment:assess")
+    ? await listAssessorQueue(session)
+        .then((queue) => assessorCohorts(session, queue, kit.now))
+        .catch((error: unknown) => {
+          console.error("The assessor's cohorts could not be built", error);
+          return [];
+        })
+    : [];
+
   // Each role's daily round (D77), worked out from the dashboards just built.
   const roleName = (role: string) => maybe(t, `role.${role}`) ?? role;
   const rounds = [
@@ -298,6 +310,9 @@ export default async function HomePage() {
 
       {/* What the day's routine is, what is done, and the one next thing (D77). */}
       <DailyRoundGuide rounds={rounds} />
+
+      {/* The assessor's cohorts: settled decisions, releases and the oldest work waiting (D137). */}
+      <AssessorCohorts cohorts={assessorCards} />
 
       {anyDashboard ? <PageNav /> : null}
 

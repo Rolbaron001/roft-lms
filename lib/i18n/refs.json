@@ -8876,5 +8876,10 @@
   "said.summative-release.829db8c3": 8875,
   "said.summative-release.8e4b2f86": 8876,
   "release.waitingSettle": 8877,
-  "plan.fromCourse": 8878
+  "plan.fromCourse": 8878,
+  "ac.label": 8879,
+  "ac.settled": 8880,
+  "ac.noSummatives": 8881,
+  "ac.assess": 8882,
+  "ac.results": 8883
 }
