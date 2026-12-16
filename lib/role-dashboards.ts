@@ -176,17 +176,15 @@ async function learnersAtRisk(
 // Facilitator
 // ---------------------------------------------------------------------------
 
-export async function facilitatorDashboard(session: AuthenticatedSession, { t, day, now, light = false }: Kit): Promise<RoleDashboard> {
-  const today = iso(now);
-  const week = addDays(today, 7);
-  const fortnight = addDays(today, 14);
-
+/**
+ * The cohorts this facilitator is facilitator of, takes sessions for, or
+ * whose programme names them (job sheet D27). Only those: a facilitator named
+ * on none sees none (Roland, 3 December 2026: "It should show only those
+ * Cohorts to which the Facilitator has been assigned"). Shared by the
+ * dashboard and the facilitator's journey (D136), so the two never disagree.
+ */
+export async function facilitatorCohorts(session: AuthenticatedSession) {
   const all = (await listCohorts(session)).filter((row) => row.status !== "cancelled" && row.status !== "finished");
-  const running = all.filter((row) => row.startDate <= today && (!row.endDate || row.endDate >= today));
-  // The cohorts this facilitator is facilitator of, takes sessions for, or
-  // whose programme names them (job sheet D27). Only those: a facilitator
-  // named on none sees none (Roland, 3 December 2026: "It should show only
-  // those Cohorts to which the Facilitator has been assigned").
   const sessionsTaken = await withTenant(session.organisationId, (tx) =>
     tx.selectDistinct({ cohortId: cohortSessions.cohortId }).from(cohortSessions).where(eq(cohortSessions.facilitatorId, session.userId)),
   );
@@ -203,7 +201,16 @@ export async function facilitatorDashboard(session: AuthenticatedSession, { t, d
     sessionsTaken.some((one) => one.cohortId === row.id) ||
     facilitatorOf.some((one) => one.id === row.id) ||
     (courseLists.get(row.id) ?? []).some((courseId) => namedOn.has(courseId));
-  const scope = all.filter(isTheirs);
+  return all.filter(isTheirs);
+}
+
+export async function facilitatorDashboard(session: AuthenticatedSession, { t, day, now, light = false }: Kit): Promise<RoleDashboard> {
+  const today = iso(now);
+  const week = addDays(today, 7);
+  const fortnight = addDays(today, 14);
+
+  const scope = await facilitatorCohorts(session);
+  const running = scope.filter((row) => row.startDate <= today && (!row.endDate || row.endDate >= today));
   const ids = scope.map((row) => row.id);
   const nameOf = (cohortId: string) => scope.find((row) => row.id === cohortId)?.name ?? "";
 

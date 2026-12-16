@@ -279,7 +279,7 @@ export default async function SessionRegisterPage({
         </div>
       ) : null}
 
-      <div className="mt-6">
+      <div id="register" className="mt-6 scroll-mt-20">
         <Card title={t("register.title")} description={t("register.intro")}>
           {register.lines.some((line) => line.fromClassroom) ? (
             <p role="status" className="mb-4 rounded-md border border-[var(--warning)] bg-[var(--background)] p-3 text-sm">
@@ -292,7 +292,7 @@ export default async function SessionRegisterPage({
 
       {/* The facilitation plan (job sheet D20): the facilitator writes the
           agenda, resources and proceedings; the rest comes from the record. */}
-      <div className="mt-6">
+      <div id="plan" className="mt-6 scroll-mt-20">
         <Card title={t("plan.title")} description={t("plan.intro")}>
           <PlanNotes cohortId={id} sessionId={sessionId} agenda={notes?.agenda ?? null} resources={notes?.resources ?? null} proceedings={notes?.proceedings ?? null} />
         </Card>

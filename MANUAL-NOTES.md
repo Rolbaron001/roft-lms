@@ -2132,9 +2132,17 @@ read and the qualification is created in draft.
   - **Administrator:** acknowledge new appeals; notify learners on the LEISA;
     finish setting up cohorts; see that every class has a register; follow up
     work waiting for assessors, moderators and workplace coaches.
-  - **Facilitator:** take today's classes; mark the registers; check workbooks
-    handed in (left to the assessor's round where the facilitator also
-    assesses); follow up learners at risk or absent.
+  - **Facilitator:** since 16 December 2026 (D136) the facilitator's round is
+    replaced by **lecture by lecture** steps above it. Every lecture is five
+    steps: prepare the facilitation plan (agenda and resources), hold the
+    session, mark the register, write the proceedings, give assessment
+    feedback on the workbooks handed in. Each assigned cohort has a card with
+    the lecture it is on, lectures held of all lectures and the five steps,
+    each a link; the mascot names the most pressing step across all cohorts.
+    A lecture counts as finished only when its register, proceedings and
+    agenda are all in, because a QCTO monitoring visit asks to see the
+    facilitation plans and the attendance registers. Lectures and revision
+    sessions count; inductions, summatives and walk-ins do not.
   - **Assessor:** act on work moderation referred back; assess summatives;
     mark workbooks; arrange oral reassessments.
   - **Moderator:** moderate the sampled decisions; moderate assessment papers;

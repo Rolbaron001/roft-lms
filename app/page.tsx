@@ -25,9 +25,12 @@ import { displayRoles, roleLabelKey } from "@/lib/roles";
 import { combineDashboards, type RoleDashboard } from "@/lib/dashboard-kit";
 import { adminRound, roundFromDashboard, type DailyRound } from "@/lib/daily-round";
 import { DailyRoundGuide } from "@/components/daily-round";
+import { FacilitatorJourney } from "@/components/facilitator-journey";
+import { facilitatorJourneys } from "@/lib/facilitator-journey";
 import {
   assessorDashboard,
   coachDashboard,
+  facilitatorCohorts,
   facilitatorDashboard,
   learnerDashboard,
   managerDashboard,
@@ -199,13 +202,25 @@ export default async function HomePage() {
         })
       : null;
   const anyDashboard = Boolean(dashboard || staffDashboard || learnerView);
+  // The facilitator's lecture-by-lecture steps (D136), above the lists.
+  const journeys = roles.includes("instructor")
+    ? await facilitatorCohorts(session)
+        .then((rows) => facilitatorJourneys(session, rows, kit.now))
+        .catch((error: unknown) => {
+          console.error("The facilitator's steps could not be built", error);
+          return [];
+        })
+    : [];
 
   // Each role's daily round (D77), worked out from the dashboards just built.
   const roleName = (role: string) => maybe(t, `role.${role}`) ?? role;
   const rounds = [
     ...(dashboard ? [adminRound(dashboard, t, roleName("tenant_admin"))] : []),
     ...[...parts, ...(learnerView ? [learnerView] : [])].map((part) => roundFromDashboard(part, t, roleName(part.role), session.permissions)),
-  ].filter((round): round is DailyRound => round !== null);
+  ]
+    .filter((round): round is DailyRound => round !== null)
+    // The facilitator's journey (D136) says the facilitator's next step; one mascot, not two.
+    .filter((round) => !(journeys.length > 0 && round.role === "instructor"));
 
   return (
     <AppShell tenant={tenant} session={session}>
@@ -277,6 +292,9 @@ export default async function HomePage() {
             : undefined
         }
       />
+
+      {/* The facilitator's lecture-by-lecture steps (D136); its mascot only where no daily round shows one. */}
+      <FacilitatorJourney journeys={journeys} mascot={rounds.length === 0} />
 
       {/* What the day's routine is, what is done, and the one next thing (D77). */}
       <DailyRoundGuide rounds={rounds} />
