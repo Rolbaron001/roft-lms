@@ -17,6 +17,7 @@ export const af: Catalogue = {
   "shell.signature": "Jou handtekening",
   "shell.signOut": "Teken uit",
   "shell.menu": "Kieslys",
+  "shell.menuKey": "Kieslys (Ctrl+M maak dit van enige plek af oop)",
   "shell.closeMenu": "Maak toe",
   "shell.find": "Vind 'n bladsy",
   "shell.findHint": "Tik 'n paar letters van die bladsy wat jy soek",

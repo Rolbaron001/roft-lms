@@ -7,7 +7,7 @@ import { nextStudioStep, type StudioStep } from "./steps";
  * what to do now, one button goes straight to it, and the numbered steps show
  * where the project stands from start to end.
  */
-export function StudioGuide({ steps }: { steps: StudioStep[] }) {
+export function StudioGuide({ steps, actions }: { steps: StudioStep[]; actions?: Partial<Record<StudioStep["key"], React.ReactNode>> }) {
   const next = nextStudioStep(steps);
   const done = steps.filter((s) => s.done).length;
   return (
@@ -20,7 +20,10 @@ export function StudioGuide({ steps }: { steps: StudioStep[] }) {
           </p>
           <p className="mt-0.5 text-base font-bold">{next.label}</p>
           <p className="mt-1 max-w-3xl text-sm">{next.prompt}</p>
-          {next.button ? (
+          {/* The step done right here where it can be (approving), rather than a jump to it (17 December 2026). */}
+          {actions?.[next.key] ? (
+            <div className="mt-3">{actions[next.key]}</div>
+          ) : next.button ? (
             <Link href={next.href} className="mt-3 inline-block rounded-md bg-[var(--brand-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90">
               {next.button} →
             </Link>
@@ -45,7 +48,8 @@ export function StudioGuide({ steps }: { steps: StudioStep[] }) {
                   {s.label}
                 </Link>
               ) : (
-                <span className={s.done ? "text-[var(--muted)] line-through decoration-[var(--border)]" : "text-[var(--muted)]"}>{s.label}</span>
+                // Done is shown by the green tick alone: a line through it read as a printing fault (Heidi, 17 December 2026).
+                <span className="text-[var(--muted)]">{s.label}</span>
               )}
             </li>
           );

@@ -234,10 +234,13 @@ export function FindPage({ groups }: { groups: NavGroup[] }) {
 export function MobileMenu({
   groups,
   account,
+  buttonClassName = "",
 }: {
   groups: NavGroup[];
   /** The person's name and links, and the sign-out form, rendered by the shell. */
   account: React.ReactNode;
+  /** Hides the button where the full menu shows; Ctrl+M still opens the panel there. */
+  buttonClassName?: string;
 }) {
   const t = useT();
   const pathname = usePathname();
@@ -262,6 +265,20 @@ export function MobileMenu({
     };
   }, [open]);
 
+  // Ctrl+M opens the menu from anywhere, at any width and however far down the
+  // page (Roland, 17 December 2026: Heidi "regularly loses the menu").
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (!event.ctrlKey || event.altKey || event.metaKey || event.key.toLowerCase() !== "m") return;
+      event.preventDefault();
+      setRecent(readRecent(entries));
+      setUnfolded(null);
+      setOpenedOn((was) => (was === pathname ? null : pathname));
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [entries, pathname]);
+
   const here = groups.find((group) => group.label && group.items.some((item) => isCurrent(item.href, pathname)))?.label ?? null;
   const shown = unfolded ?? here;
 
@@ -275,7 +292,9 @@ export function MobileMenu({
           setOpenedOn(pathname);
         }}
         aria-expanded={open}
-        className="inline-flex items-center gap-2 rounded-md border border-white/30 px-3 py-1.5 text-sm transition hover:bg-white/10"
+        aria-keyshortcuts="Control+M"
+        title={t("shell.menuKey")}
+        className={`inline-flex items-center gap-2 rounded-md border border-white/30 px-3 py-1.5 text-sm transition hover:bg-white/10 ${buttonClassName}`}
       >
         <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M3 5h14M3 10h14M3 15h14" />

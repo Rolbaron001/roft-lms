@@ -189,9 +189,15 @@ export async function facilitatorCohorts(session: AuthenticatedSession) {
     tx.selectDistinct({ cohortId: cohortSessions.cohortId }).from(cohortSessions).where(eq(cohortSessions.facilitatorId, session.userId)),
   );
   const namedOn = await coursesOf(session, session.userId, "facilitator");
-  const facilitatorOf = await withTenant(session.organisationId, (tx) =>
-    tx.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.facilitatorId, session.userId)),
+  const named = await withTenant(session.organisationId, (tx) =>
+    tx.select({ id: cohorts.id, facilitatorId: cohorts.facilitatorId }).from(cohorts),
   );
+  const facilitatorOf = new Set(named.filter((one) => one.facilitatorId === session.userId).map((one) => one.id));
+  // A cohort that names its own facilitator is theirs alone; the programme's
+  // list of facilitators counts only where the cohort names nobody (Roland,
+  // 17 December 2026: Heidi, working as Facilitator, "should only have seen
+  // Cohorts to which she was assigned").
+  const namesSomeoneElse = new Set(named.filter((one) => one.facilitatorId && one.facilitatorId !== session.userId).map((one) => one.id));
   const courseLists = await withTenant(session.organisationId, async (tx) => {
     const map = new Map<string, string[]>();
     for (const row of all) map.set(row.id, await cohortCourseIds(tx, row));
@@ -199,8 +205,8 @@ export async function facilitatorCohorts(session: AuthenticatedSession) {
   });
   const isTheirs = (row: (typeof all)[number]) =>
     sessionsTaken.some((one) => one.cohortId === row.id) ||
-    facilitatorOf.some((one) => one.id === row.id) ||
-    (courseLists.get(row.id) ?? []).some((courseId) => namedOn.has(courseId));
+    facilitatorOf.has(row.id) ||
+    (!namesSomeoneElse.has(row.id) && (courseLists.get(row.id) ?? []).some((courseId) => namedOn.has(courseId)));
   return all.filter(isTheirs);
 }
 

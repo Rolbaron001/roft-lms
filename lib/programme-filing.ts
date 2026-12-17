@@ -65,6 +65,7 @@ export type FilingFolder = {
 
 const PROGRAMME = "Programme documents";
 const REGULATOR = "Regulator documents";
+const MODERATION = "Moderation";
 const SUB = ["Workbooks", "Summative assessments", "Handouts", "Facilitation plans", "Other documents"] as const;
 const PROGRAMME_ORDER = [/Study Unit Alignment/i, /Learning Programme Matrix/i, /Rollout Schedule\.docx$/i, /Rollout Schedule\.xlsx$/i, /Handbook/i, /Mock EISA/i, /Development Notes/i];
 
@@ -74,6 +75,8 @@ type Placed = { top: string; sub: (typeof SUB)[number] | null; label: string; gu
 export function place(entry: FilingEntry): Placed {
   const name = entry.path.split("/").pop() ?? entry.path;
   if (entry.kind === "source") return { top: REGULATOR, sub: null, label: name.replace(/\.(docx|pdf|xlsx)$/i, ""), guide: false, rank: 0 };
+  // The moderator's reports on the programme, together (17 December 2026).
+  if (entry.kind === "moderation_report") return { top: MODERATION, sub: null, label: name.replace(/\.(docx|pdf|xlsx)$/i, ""), guide: false, rank: 0 };
   const unitMatch = (entry.unit ?? "").match(/(\d+)\s*$/) ?? entry.path.match(/Study Unit\s*(\d+)/i) ?? name.match(/\bSU\s?(\d+)\b/i);
   const top = unitMatch ? `Study Unit ${Number(unitMatch[1])}` : entry.unit ? entry.unit : PROGRAMME;
   const guide = /\bAG\.docx$/i.test(name) || /assessor guide|memorandum/i.test(name);
@@ -95,7 +98,8 @@ export function place(entry: FilingEntry): Placed {
   return { top, sub: "Other documents", label: plain, guide, rank: 0 };
 }
 
-const topRank = (title: string) => (title === PROGRAMME ? -1 : title === REGULATOR ? 1e6 : Number(title.match(/(\d+)/)?.[1] ?? 1e5));
+const topRank = (title: string) =>
+  title === PROGRAMME ? -1 : title === REGULATOR ? 1e6 : title === MODERATION ? 1e6 + 1 : Number(title.match(/(\d+)/)?.[1] ?? 1e5);
 
 /** The programme's folders, in reading order, each document once. */
 export function fileTree(entries: FilingEntry[]): FilingFolder[] {

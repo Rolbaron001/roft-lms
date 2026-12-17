@@ -2151,6 +2151,38 @@ then from its name, so a provider's own naming works as long as each
 document was filed against its study unit when it was loaded. Who may use
 it: whoever may manage qualifications.
 
+**Moderation reports (17 December 2026, every provider).** A moderator's
+report on a programme (an internal fit-for-purpose report, or an external
+moderator's) is uploaded on the qualification's page, **Documents**, as the
+kind **Moderation report**. It is filed in the **Moderation** folder of
+Programme files, after the regulator's documents. Learners never see it; it is
+held back from them as marking memoranda are. A file whose name contains
+"moderation report", "moderator's report" or "fit for purpose" is recognised as
+one when a folder is uploaded. To send a programme to an external moderator,
+mark its documents and use **Download all (zip)** in Programme files.
+
+**From the studio to the LMS (17 December 2026; ROFT's own studio only).** A
+programme approved and built in the studio waits under **Qualifications**,
+**New qualification**, at the top, as "waiting to be uploaded". **Start the
+upload** hands it to the folder import with the regulator's documents first;
+you check what was read and the qualification is created in draft. An upload
+started and not finished shows **Continue the upload**.
+
+**The menu from anywhere (17 December 2026, every provider).** **Ctrl+M**
+opens the whole menu as a panel on the right, on any page, at any screen width
+and however far down the page. On a narrow screen, or a laptop zoomed in, the
+menu bar folds into one **Menu** button; Ctrl+M opens the same panel.
+
+**The facilitator's Home (17 December 2026, every provider).** The
+introduction lists the facilitator's work in lecture order, numbered: prepare
+the facilitation plan, hold the session, mark the register, write the
+proceedings, give assessment feedback; for a combined Facilitator / Assessor,
+assess and follow up learners held for review follow on as 6 and 7. Each goes
+straight to that step of the lecture in hand. The cohort cards below show only
+the cohorts the facilitator is assigned to: named as the cohort's facilitator,
+taking one of its sessions, or named on its programme where the cohort names no
+facilitator of its own. A facilitator assigned to none is told so on Home.
+
 ## 7a. Enrolling a list into a cohort (18 November 2026)
 
 - **Where:** a cohort's page, **Learners**, "Add learners from a spreadsheet";

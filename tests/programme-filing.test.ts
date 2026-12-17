@@ -59,4 +59,14 @@ describe("the programme's filing system", () => {
   it("files an LMS document by its name alone, with no folder in its path", () => {
     expect(folderOf(fileTree([{ id: "a", path: "CF 118706 SU3 SA3 V2 AG.docx" }]), "a")).toBe("Study Unit 3/Summative assessments");
   });
+
+  it("keeps moderation reports in their own folder, after the regulator's documents (17 December 2026)", () => {
+    const tree = fileTree([
+      { id: "r", path: "Internal moderation SU2.pdf", kind: "moderation_report", unit: "SU2" },
+      { id: "q", path: "118706 Curriculum.pdf", kind: "source" },
+      { id: "w", path: "CF 118706 SU1 WB1.docx" },
+    ]);
+    expect(folderOf(tree, "r")).toBe("Moderation");
+    expect(tree.map((f) => f.title)).toEqual(["Study Unit 1", "Regulator documents", "Moderation"]);
+  });
 });

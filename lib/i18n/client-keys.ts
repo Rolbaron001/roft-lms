@@ -2393,6 +2393,7 @@ export const CLIENT_KEYS: readonly string[] = [
   "shell.findNone",
   "shell.findShortcut",
   "shell.menu",
+  "shell.menuKey",
   "shell.recent",
   "shortcuts.recent",
   "shortcuts.title",

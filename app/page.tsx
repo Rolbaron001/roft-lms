@@ -25,7 +25,7 @@ import { displayRoles, roleLabelKey } from "@/lib/roles";
 import { besideAdministrator, combineDashboards, type RoleDashboard } from "@/lib/dashboard-kit";
 import { adminRound, roundFromDashboard, type DailyRound } from "@/lib/daily-round";
 import { DailyRoundGuide } from "@/components/daily-round";
-import { FacilitatorJourney } from "@/components/facilitator-journey";
+import { FacilitatorJourney, mostPressing } from "@/components/facilitator-journey";
 import { AssessorCohorts } from "@/components/assessor-cohorts";
 import { assessorCohorts } from "@/lib/assessor-cohorts";
 import { facilitatorJourneys } from "@/lib/facilitator-journey";
@@ -316,7 +316,18 @@ export default async function HomePage() {
             ? Object.fromEntries(held.map((role) => [introFor(role, combined), role]))
             : undefined
         }
+        shortcuts={journeyShortcuts(journeys)}
       />
+
+      {/* A facilitator named on no cohort is told so, and where that is done (17 December 2026). */}
+      {roles.includes("instructor") && journeys.length === 0 ? (
+        <p className="mb-6 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {t("intro.noCohorts")}{" "}
+          <Link href="/cohorts" className="font-medium underline underline-offset-2">
+            {t("intro.noCohortsLink")}
+          </Link>
+        </p>
+      ) : null}
 
       {/* The facilitator's lecture-by-lecture steps (D136); its mascot only where no daily round shows one. */}
       <FacilitatorJourney journeys={journeys} mascot={rounds.length === 0} />
@@ -709,4 +720,15 @@ export default async function HomePage() {
       </div>
     </AppShell>
   );
+}
+
+/**
+ * Where each numbered step of the facilitator's introduction goes: that step
+ * of the lecture in hand, taken from the cohort cards (17 December 2026).
+ * The most pressing cohort's, else the one whose lecture comes soonest.
+ */
+function journeyShortcuts(journeys: Awaited<ReturnType<typeof facilitatorJourneys>>) {
+  const pick = mostPressing(journeys) ?? [...journeys].filter((j) => j.session).sort((a, b) => a.session!.date.localeCompare(b.session!.date))[0];
+  if (!pick) return undefined;
+  return Object.fromEntries(pick.steps.filter((s) => s.key !== "schedule").map((s) => [s.key, s.href]));
 }

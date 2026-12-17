@@ -1055,6 +1055,9 @@ export const programmeDocumentKind = pgEnum("programme_document_kind", [
   "rollout_schedule",
   "induction",
   "learning_roadmap",
+  // The moderator's fit-for-purpose report on the programme, internal or
+  // external, kept with it (Heidi and Roland, 17 December 2026).
+  "moderation_report",
   "other",
 ]);
 

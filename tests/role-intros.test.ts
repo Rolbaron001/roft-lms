@@ -43,10 +43,26 @@ describe("the introductions", () => {
 
   it("lists only what the person can open", () => {
     const facilitator = itemsFor("facilitatorAssessor", permissionsFor({ roles: ["instructor"] })).map((one) => one.key);
-    expect(facilitator).toContain("classes");
+    expect(facilitator).toContain("register");
     expect(facilitator).not.toContain("assess");
     const both = itemsFor("facilitatorAssessor", permissionsFor({ roles: ["instructor", "assessor"] })).map((one) => one.key);
     expect(both).toContain("assess");
+  });
+
+  it("numbers the facilitator's work in lecture order, the assessor's following on (17 December 2026)", () => {
+    const both = itemsFor("facilitatorAssessor", permissionsFor({ roles: ["instructor", "assessor"] }));
+    expect(both.filter((one) => one.numbered).map((one) => one.key)).toEqual([
+      "plan",
+      "hold",
+      "register",
+      "proceedings",
+      "feedback",
+      "assess",
+      "heldForReview",
+    ]);
+    // Every numbered item comes before every unnumbered one.
+    const firstPlain = both.findIndex((one) => !one.numbered);
+    expect(both.slice(firstPlain).some((one) => one.numbered)).toBe(false);
   });
 });
 

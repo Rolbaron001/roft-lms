@@ -255,9 +255,8 @@ export async function AppShell({
             <div className="hidden xl:block">
               <AccountMenu name={`${session.firstName} ${session.lastName}`}>{account}</AccountMenu>
             </div>
-            <div className="xl:hidden">
-              <MobileMenu groups={sections} account={account} />
-            </div>
+            {/* Always mounted, so Ctrl+M opens the menu at any width (17 December 2026). */}
+            <MobileMenu groups={sections} account={account} buttonClassName="xl:hidden" />
           </div>
         </div>
 

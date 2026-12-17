@@ -239,6 +239,7 @@ const DOCUMENT_RULES: { match: RegExp; kind: string }[] = [
   { match: /rollout|roll.?out schedule/i, kind: "rollout_schedule" },
   { match: /induction/i, kind: "induction" },
   { match: /roadmap/i, kind: "learning_roadmap" },
+  { match: /moderat(ion|or'?s?) report|fit.for.purpose/i, kind: "moderation_report" },
   // Slides for a topic ("RPL KM1 KT1.pptx") are taught from, as a theory
   // guide is.
   { match: /\.pptx?$/i, kind: "theory_guide" },

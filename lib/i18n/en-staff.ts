@@ -2946,6 +2946,7 @@ export const staff = {
   "docKind.rollout_schedule": "Roll-out schedule",
   "docKind.induction": "Induction pack",
   "docKind.learning_roadmap": "Learning roadmap",
+  "docKind.moderation_report": "Moderation report",
   "docKind.other": "Other document",
 
   // One qualification

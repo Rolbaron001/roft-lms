@@ -30,6 +30,7 @@ const RESTRICTED_KINDS = new Set([
   "workbook_memorandum",
   "summative_memorandum",
   "summative_assessment",
+  "moderation_report",
 ]);
 
 export type PlanView = {

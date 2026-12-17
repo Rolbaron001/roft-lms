@@ -28,6 +28,8 @@ export function studioSteps(p: {
   working: boolean;
   ingestJobId: string | null;
   firstDocumentId: string | null;
+  /** The qualification the upload created, once it has. */
+  qualificationId?: string | null;
 }): StudioStep[] {
   const base = `/studio/${p.id}`;
   return [
@@ -73,21 +75,22 @@ export function studioSteps(p: {
       href: p.firstDocumentId ? `${base}/read/${p.firstDocumentId}` : `${base}#documents`,
       button: "Start reading",
     },
+    // Uploading starts in the LMS, under New qualification (Roland, 17 December 2026).
     {
       key: "send",
-      label: "Send the programme to the LMS",
+      label: "Start the upload under New qualification",
       done: !!p.ingestJobId,
-      prompt: "Press Send to the LMS. Everything goes to the folder import, where the qualification is created in draft.",
-      href: `${base}#send`,
-      button: "Go to Send",
+      prompt: "The programme is waiting under Qualifications, New qualification. Choose it there and press Start the upload: the regulator's documents go in first, then everything built.",
+      href: "/qualifications?view=add",
+      button: "Go to New qualification",
     },
     {
       key: "import",
-      label: "Check the import and create the qualification",
-      done: false,
-      prompt: "Open the folder import, answer anything it asks and create the qualification. It stays in draft until it is signed off.",
-      href: p.ingestJobId ? `/imports/${p.ingestJobId}` : `${base}#send`,
-      button: "Open the import",
+      label: "Check the upload and create the qualification",
+      done: !!p.qualificationId,
+      prompt: "Open the upload, answer anything it asks and create the qualification. It stays in draft until it is signed off.",
+      href: p.ingestJobId ? `/imports/${p.ingestJobId}` : "/qualifications?view=add",
+      button: "Open the upload",
     },
   ];
 }

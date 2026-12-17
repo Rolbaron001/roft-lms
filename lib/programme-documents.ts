@@ -76,6 +76,7 @@ export const DOCUMENT_KINDS = [
   "rollout_schedule",
   "induction",
   "learning_roadmap",
+  "moderation_report",
   "other",
 ] as const;
 
@@ -100,6 +101,7 @@ export const DOCUMENT_KIND_LABELS: Record<DocumentKind, string> = {
   rollout_schedule: "Roll-out schedule",
   induction: "Induction pack",
   learning_roadmap: "Learning roadmap",
+  moderation_report: "Moderation report",
   other: "Other document",
 };
 
@@ -139,6 +141,8 @@ export const TEACHING_KINDS = new Set<DocumentKind>([
 export const RESTRICTED_TO_ASSESSORS = new Set<DocumentKind>([
   "workbook_memorandum",
   "summative_memorandum",
+  // A moderator's report on the programme is for staff, never for learners.
+  "moderation_report",
   "summative_assessment",
 ]);
 

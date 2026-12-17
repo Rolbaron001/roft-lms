@@ -33,24 +33,51 @@ export type IntroKey =
   | "contact";
 
 /** What a person can do, as a link. Phrase key `intro.item.<key>`. */
-export type IntroItem = { key: string; href: string; anyPermission: Permission[] };
+export type IntroItem = {
+  key: string;
+  href: string;
+  anyPermission: Permission[];
+  /** Part of the role's numbered sequence of work, shown first and in order. */
+  numbered?: boolean;
+  /**
+   * The facilitator's lecture step this item is (lib/facilitator-journey-shape.ts),
+   * so Home can point it straight at that step of the current lecture.
+   */
+  step?: "prepare" | "hold" | "register" | "proceedings" | "feedback";
+};
 
 const item = (key: string, href: string, ...anyPermission: Permission[]): IntroItem => ({ key, href, anyPermission });
+const numbered = (one: IntroItem, step?: IntroItem["step"]): IntroItem => ({ ...one, numbered: true, step });
 
-const FACILITATOR_ITEMS = [
+/*
+ * The facilitator's work in lecture order, numbered, each a shortcut to that
+ * step (Roland and Heidi, 17 December 2026: the introduction's items "need
+ * proper numbering and shortcuts"); the same words as the cohort cards. The
+ * assessor's two follow on in the same numbering. Unnumbered items after.
+ */
+const FACILITATOR_STEPS = [
+  numbered(item("plan", "/cohorts", "attendance:record"), "prepare"),
+  numbered(item("hold", "/cohorts", "attendance:record"), "hold"),
+  numbered(item("register", "/cohorts", "attendance:record"), "register"),
+  numbered(item("proceedings", "/cohorts", "attendance:record"), "proceedings"),
+  numbered(item("feedback", "/cohorts", "attendance:record"), "feedback"),
+];
+
+const FACILITATOR_MORE = [
   item("cohorts", "/cohorts", "enrolment:read_all"),
-  item("classes", "/cohorts", "attendance:record"),
   item("discussions", "/discussions", "course:read"),
   item("material", "/material", "course:author"),
 ];
 
 const ASSESSOR_ITEMS = [
-  item("assess", "/assess", "assessment:assess"),
-  item("heldForReview", "/reassessments", "enrolment:read_all"),
+  numbered(item("assess", "/assess", "assessment:assess")),
+  numbered(item("heldForReview", "/reassessments", "enrolment:read_all")),
 ];
 
+const FACILITATOR_ITEMS = [...FACILITATOR_STEPS, ...FACILITATOR_MORE];
+
 export const INTRO_ITEMS: Record<IntroKey, IntroItem[]> = {
-  facilitatorAssessor: [...FACILITATOR_ITEMS, ...ASSESSOR_ITEMS],
+  facilitatorAssessor: [...FACILITATOR_STEPS, ...ASSESSOR_ITEMS, ...FACILITATOR_MORE],
   facilitator: FACILITATOR_ITEMS,
   assessor: ASSESSOR_ITEMS,
   moderator: [

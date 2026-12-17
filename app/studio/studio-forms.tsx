@@ -162,13 +162,18 @@ export function RewriteForm({ projectId, documents }: { projectId: string; docum
   );
 }
 
-export function SendForm({ projectId }: { projectId: string }) {
+export function SendForm({ projectId, label = "Start the upload", quiet = false }: { projectId: string; label?: string; quiet?: boolean }) {
   const [state, act, pending] = useActionState(sendAction, {});
   return (
     <form action={act} className="flex items-center gap-3">
       <input type="hidden" name="projectId" value={projectId} />
-      <button type="submit" disabled={pending} className={button} style={{ background: "var(--brand-primary)" }}>
-        {pending ? "Sending..." : "Send to the LMS"}
+      <button
+        type="submit"
+        disabled={pending}
+        className={quiet ? "rounded-md border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--border)]/40 disabled:opacity-60" : button}
+        style={quiet ? undefined : { background: "var(--brand-primary)" }}
+      >
+        {pending ? "Starting..." : label}
       </button>
       <Said state={state} />
     </form>

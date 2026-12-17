@@ -190,7 +190,9 @@ describe("choosing how to add a qualification", () => {
   });
 
   it("shows nothing but the choice until one is made", () => {
-    expect(page).toMatch(/how === null \? \(\s*<HowChooser/);
+    // The choice, with the studio's programmes waiting to be uploaded above it
+    // (a way in as well; Roland, 17 December 2026), and nothing else.
+    expect(page).toMatch(/how === null \? \(\s*<>\s*(\{\/\*[^]*?\*\/\}\s*)?<StudioWaiting session=\{session\} \/>\s*<HowChooser/);
   });
 
   it("opens one panel per choice, and only that one", () => {

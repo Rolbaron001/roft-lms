@@ -6,7 +6,7 @@ import { documentPlan, moduleByCode, type DocumentPlan } from "@/lib/studio/plan
 import type { ProgrammeSource, SourceModule } from "@/lib/studio/model";
 import { AppShell, Card } from "@/components/app-shell";
 import { fileTree } from "@/lib/programme-filing";
-import { ApproveForm, BuildForm, ProposeForm, RewriteForm, SendForm } from "../studio-forms";
+import { ApproveForm, BuildForm, ProposeForm, RewriteForm } from "../studio-forms";
 import { Refresh } from "../refresh";
 import { studioDocuments } from "../documents";
 import { STATUS } from "../status";
@@ -69,7 +69,9 @@ export default async function StudioProjectPage({ params, searchParams }: { para
           working,
           ingestJobId: project.ingestJobId,
           firstDocumentId: groups[0]?.documents[0]?.id ?? null,
+          qualificationId: found.qualificationId,
         })}
+        actions={plan && !project.approvedAt && !working ? { approve: <ApproveForm projectId={project.id} /> } : undefined}
       />
 
       <div className="space-y-6">
@@ -215,25 +217,37 @@ export default async function StudioProjectPage({ params, searchParams }: { para
 
         <div id="send" />
         {built.length && !working ? (
-          <Card title="4. Send to the LMS">
-            <p className="mb-3 text-sm text-[var(--muted)]">
-              Sends the regulator&apos;s documents and everything built to the folder import, as if the folder had been uploaded. You check what was read there, and the qualification is created in draft.
-              {project.ingestJobId ? " It was sent before; sending again starts a new import." : ""}
-            </p>
+          <Card title="4. To the LMS">
             {found.qualificationId ? (
-              <p className="mb-3 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-950">
+              <p className="rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-950">
                 In the LMS: its documents are read and corrected there, in the same folders.{" "}
                 <Link href={`/qualifications/${found.qualificationId}/files`} className="font-medium underline underline-offset-2">
                   Open its programme files
                 </Link>
               </p>
-            ) : null}
-            {project.approvedAt ? (
-              <SendForm projectId={project.id} />
+            ) : project.approvedAt ? (
+              <div className="space-y-2 text-sm">
+                <p className="text-[var(--muted)]">
+                  Approved and built, so it is waiting under Qualifications, New qualification. Start the upload there: the regulator&apos;s documents go in first, as on any new qualification, then everything built.
+                  {project.ingestJobId ? " The upload has been started and is not finished yet." : ""}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {project.ingestJobId ? (
+                    <Link href={`/imports/${project.ingestJobId}`} className="rounded-md bg-[var(--brand-primary)] px-3 py-1.5 font-medium text-white hover:opacity-90">
+                      Continue the upload →
+                    </Link>
+                  ) : null}
+                  <Link href="/qualifications?view=add" className={project.ingestJobId ? "rounded-md border border-[var(--border)] px-3 py-1.5 hover:bg-[var(--border)]/40" : "rounded-md bg-[var(--brand-primary)] px-3 py-1.5 font-medium text-white hover:opacity-90"}>
+                    Go to New qualification →
+                  </Link>
+                </div>
+              </div>
             ) : (
-              <p className="text-sm text-amber-800">
-                <a href="#study-units" className="underline">Approve the study units</a> first: they are the subject-matter sign-off.
-              </p>
+              // Approved here, not by a jump back to section 1 (Heidi, 17 December 2026).
+              <div className="space-y-2 text-sm">
+                <p className="text-amber-800">The study units are not approved yet. Approving them is the subject-matter sign-off; once approved, the programme waits under New qualification.</p>
+                <ApproveForm projectId={project.id} />
+              </div>
             )}
           </Card>
         ) : null}

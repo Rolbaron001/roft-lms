@@ -385,6 +385,29 @@ export async function studioZip(session: AuthenticatedSession, projectId: string
   return { name: `${found.project.saqaId ?? "programme"} ${found.project.title}.zip`, bytes: await zip.generateAsync({ type: "uint8array" }) };
 }
 
+export type WaitingProgramme = { id: string; title: string; saqaId: string | null; ingestJobId: string | null; documents: number; approvedAt: Date };
+
+/**
+ * Programmes approved and built in the studio that are not yet qualifications
+ * in the LMS (Roland, 17 December 2026: "There should be a list of
+ * qualifications that have moved from the Studio and are waiting for upload.
+ * I should be able to select from the available list and start the upload
+ * process"). Shown under New qualification; one already started shows its
+ * import to continue.
+ */
+export async function waitingForLms(session: AuthenticatedSession): Promise<WaitingProgramme[]> {
+  if (!hasStudio(session)) return [];
+  const projects = await listProjects(session);
+  const out: WaitingProgramme[] = [];
+  for (const p of projects) {
+    if (!p.approvedAt || p.status !== "built") continue;
+    const found = await getProject(session, p.id);
+    if (!found || found.qualificationId) continue;
+    out.push({ id: p.id, title: p.title, saqaId: p.saqaId, ingestJobId: p.ingestJobId, documents: found.files.filter((f) => f.kind === "built").length, approvedAt: p.approvedAt });
+  }
+  return out;
+}
+
 /** Hands the programme to the folder import, exactly as an uploaded folder. Returns the import's id. */
 export async function sendToLms(session: AuthenticatedSession, projectId: string): Promise<string> {
   assertStudio(session);

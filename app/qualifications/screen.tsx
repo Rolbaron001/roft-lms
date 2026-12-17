@@ -13,6 +13,7 @@ import { ViewTabs } from "@/components/view-tabs";
 import { ChooseDifferently, HowChooser, HOW_OPTIONS } from "./how-chooser";
 import { extensionOffered, extensionState } from "@/lib/extensions";
 import { AssignedNote } from "@/components/assigned-note";
+import { StudioWaiting } from "@/app/studio/waiting";
 
 /**
  * The list of qualifications or of skills programmes, and adding one.
@@ -101,7 +102,11 @@ export async function QualificationsScreen({
       {view === "add" ? (
         canManage ? (
           how === null ? (
-            <HowChooser basePath={basePath} only={[...offered]} programme={programme} />
+            <>
+              {/* Programmes approved in the studio, waiting to be uploaded (D139). */}
+              <StudioWaiting session={session} />
+              <HowChooser basePath={basePath} only={[...offered]} programme={programme} />
+            </>
           ) : (
             <>
               <ChooseDifferently basePath={basePath} />
