@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageLocale, requirePermission, requireTenant } from "@/lib/request";
 import { getProject, hasStudio, isRunning } from "@/lib/studio/projects";
-import { documentPlan, moduleByCode } from "@/lib/studio/plan";
-import type { ProgrammeSource } from "@/lib/studio/model";
+import { documentPlan, moduleByCode, type DocumentPlan } from "@/lib/studio/plan";
+import type { ProgrammeSource, SourceModule } from "@/lib/studio/model";
 import { AppShell, Card } from "@/components/app-shell";
+import { fileTree } from "@/lib/programme-filing";
 import { ApproveForm, BuildForm, ProposeForm, RewriteForm, SendForm } from "../studio-forms";
 import { Refresh } from "../refresh";
 import { studioDocuments } from "../documents";
@@ -13,8 +14,9 @@ import { StudioGuide } from "../guide";
 import { studioSteps } from "../steps";
 
 /** One programme in the studio: its study units, the build and what was built. */
-export default async function StudioProjectPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function StudioProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ module?: string }> }) {
   const { id } = await params;
+  const { module: openModule } = await searchParams;
   const tenant = await requireTenant();
   const session = await requirePermission("qualification:manage");
   if (!hasStudio(session)) notFound();
@@ -26,6 +28,10 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
   const working = isRunning(project.id);
   const built = files.filter((f) => f.kind === "built");
   const groups = studioDocuments(files);
+  // The programme's filing system (17 December 2026): the same folders as the reader's left panel.
+  const tree = fileTree(files.filter((f) => f.kind === "built").map((f) => ({ id: f.id, path: f.path, kind: f.kind })));
+  const marked = files.filter((f) => f.markedAt);
+  const markedIds = new Set(marked.map((f) => f.id));
   const docs = plan ? documentPlan(source, plan) : null;
   const rewritable = docs
     ? [
@@ -74,8 +80,9 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
               <ol className="space-y-3">
                 {plan.studyUnits.map((u) => {
                   const credits = u.primary.reduce((a, c) => a + (moduleByCode(source, c)?.credits ?? 0), 0);
+                  const shown = openModule && u.primary.includes(openModule) ? moduleByCode(source, openModule) : null;
                   return (
-                    <li key={u.number} className="overflow-hidden rounded-lg border border-[var(--border)] border-l-4 border-l-[var(--brand-primary)] bg-white">
+                    <li key={u.number} id={`unit-${u.number}`} className="scroll-mt-4 overflow-hidden rounded-lg border border-[var(--border)] border-l-4 border-l-[var(--brand-primary)] bg-white">
                       <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-3">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--brand-primary)]">
@@ -93,14 +100,23 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
                         {u.primary.map((c) => {
                           const m = moduleByCode(source, c);
                           const tone = c.startsWith("KM") ? "border-sky-200 bg-sky-50 text-sky-900" : c.startsWith("PM") ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900";
+                          const open = shown?.code === c;
                           return (
-                            <span key={c} title={m?.title} className={`rounded-md border px-2 py-0.5 text-xs font-medium ${tone}`}>
+                            <Link
+                              key={c}
+                              href={open ? `/studio/${project.id}#unit-${u.number}` : `/studio/${project.id}?module=${encodeURIComponent(c)}#unit-${u.number}`}
+                              scroll={false}
+                              title={open ? "Close" : `${m?.title ?? c}: its topics and documents`}
+                              aria-expanded={open}
+                              className={`rounded-md border px-2 py-0.5 text-xs font-medium transition hover:shadow-sm ${tone} ${open ? "ring-2 ring-[var(--brand-primary)] ring-offset-1" : ""}`}
+                            >
                               {c}
                               {m?.credits ? <span className="ml-1 font-normal opacity-70">{m.credits} cr</span> : null}
-                            </span>
+                            </Link>
                           );
                         })}
                       </div>
+                      {shown ? <ModulePanel projectId={project.id} module={shown} unit={u.number} files={files} docs={docs} /> : null}
                       <details className="group px-4 pb-3 pt-2">
                         <summary className="cursor-pointer select-none text-xs font-semibold text-[var(--muted)] hover:text-[var(--brand-primary)]">Why these modules</summary>
                         <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">{u.rationale}</p>
@@ -160,22 +176,36 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
                 <a href={`/studio/${project.id}/zip`} className="rounded-md border border-[var(--border)] px-3 py-1.5 hover:bg-[var(--border)]/40">Download all (zip)</a>
               </div>
             </div>
+            {marked.length ? (
+              <p className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-amber-400 align-middle" />
+                {marked.length} marked for editing. <Link href={`/studio/${project.id}/read/${marked[0].id}`} className="font-medium underline underline-offset-2">Open the holding folder</Link> beside any document to save them out and take them back.
+              </p>
+            ) : null}
             <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {groups.map((g) => (
-                <div key={g.title} className="rounded-lg border border-[var(--border)] border-t-4 border-t-[var(--brand-primary)] bg-white p-3">
+              {tree.map((folder) => (
+                <div key={folder.key} className="rounded-lg border border-[var(--border)] border-t-4 border-t-[var(--brand-primary)] bg-white p-3">
                   <div className="mb-1.5 flex items-baseline justify-between">
-                    <h3 className="text-sm font-bold">{g.title}</h3>
-                    <span className="text-xs text-[var(--muted)]">{g.documents.length}</span>
+                    <h3 className="text-sm font-bold">{folder.title}</h3>
+                    <span className="text-xs text-[var(--muted)]">{folder.documents.length + folder.folders.reduce((a, f) => a + f.documents.length, 0)}</span>
                   </div>
-                  <ul className="space-y-0.5 text-sm">
-                    {g.documents.map((d) => (
-                      <li key={d.id} className={d.guide ? "pl-3 text-xs" : ""}>
-                        <Link href={`/studio/${project.id}/read/${d.id}`} className={d.guide ? "text-[var(--muted)] hover:text-[var(--brand-primary)] hover:underline" : "text-[var(--brand-primary)] hover:underline"}>
-                          {d.guide ? "Assessor guide" : d.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+                  {[{ key: "", title: "", documents: folder.documents }, ...folder.folders].map((sub) =>
+                    sub.documents.length ? (
+                      <div key={sub.key} className="mb-1.5">
+                        {sub.title ? <div className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">{sub.title}</div> : null}
+                        <ul className="space-y-0.5 text-sm">
+                          {sub.documents.map((d) => (
+                            <li key={d.id} className={d.guide ? "pl-3 text-xs" : ""}>
+                              <Link href={`/studio/${project.id}/read/${d.id}`} className={d.guide ? "text-[var(--muted)] hover:text-[var(--brand-primary)] hover:underline" : "text-[var(--brand-primary)] hover:underline"}>
+                                {d.guide ? "Assessor guide" : d.label}
+                              </Link>
+                              {markedIds.has(d.id) ? <span title="Marked for editing" className="ml-1.5 inline-block h-2 w-2 rounded-full bg-amber-400 align-middle" /> : null}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null,
+                  )}
                 </div>
               ))}
             </div>
@@ -190,6 +220,14 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
               Sends the regulator&apos;s documents and everything built to the folder import, as if the folder had been uploaded. You check what was read there, and the qualification is created in draft.
               {project.ingestJobId ? " It was sent before; sending again starts a new import." : ""}
             </p>
+            {found.qualificationId ? (
+              <p className="mb-3 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-950">
+                In the LMS: its documents are read and corrected there, in the same folders.{" "}
+                <Link href={`/qualifications/${found.qualificationId}/files`} className="font-medium underline underline-offset-2">
+                  Open its programme files
+                </Link>
+              </p>
+            ) : null}
             {project.approvedAt ? (
               <SendForm projectId={project.id} />
             ) : (
@@ -201,5 +239,99 @@ export default async function StudioProjectPage({ params }: { params: Promise<{ 
         ) : null}
       </div>
     </AppShell>
+  );
+}
+
+/**
+ * One module, opened from its chip (Roland, 17 December 2026: "If it's listed
+ * or displayed, I must be able to use it ... click on the blue, yellow and
+ * green buttons and see applicable items"). What the curriculum says it
+ * covers, then every document built for it, each opening in the reader.
+ */
+function ModulePanel({
+  projectId,
+  module,
+  unit,
+  files,
+  docs,
+}: {
+  projectId: string;
+  module: SourceModule;
+  unit: number;
+  files: { id: string; path: string; kind: string; markedAt: Date | null }[];
+  docs: DocumentPlan | null;
+}) {
+  const built = files.filter((f) => f.kind === "built");
+  const named = (pattern: RegExp) => built.filter((f) => pattern.test(f.path.split("/").pop() ?? ""));
+  const workbooks = (docs?.workbooks ?? []).filter((w) => w.module === module.code);
+  const links: { label: string; note?: string; file: (typeof built)[number] | undefined }[] = [
+    ...workbooks.flatMap((w) => [
+      { label: `Workbook ${w.number}${w.parts > 1 ? ` (part ${w.part} of ${w.parts})` : ""}`, note: w.topics.join(", "), file: named(new RegExp(`\\bWB${w.number}\\.docx$`, "i"))[0] },
+      { label: `Workbook ${w.number}: assessor guide`, file: named(new RegExp(`\\bWB${w.number} AG\\.docx$`, "i"))[0] },
+    ]),
+    ...(module.component === "workplace"
+      ? []
+      : [1, 2].flatMap((v) => [
+          { label: `Summative ${unit}, Version ${v}`, note: "assesses the whole study unit", file: named(new RegExp(`\\bSA${unit} V${v}\\.docx$`, "i"))[0] },
+          { label: `Summative ${unit}, Version ${v}: assessor guide`, file: named(new RegExp(`\\bSA${unit} V${v} AG\\.docx$`, "i"))[0] },
+        ])),
+    ...(module.component === "knowledge" ? [{ label: "Handbook", note: `its ${module.code} sections`, file: named(/Handbook\.docx$/i)[0] }] : []),
+    { label: "Learning Programme Matrix", note: `where ${module.code} is delivered and assessed`, file: named(/Learning Programme Matrix\.docx$/i)[0] },
+  ];
+  const component = module.component === "knowledge" ? "Knowledge module" : module.component === "practical" ? "Practical skill module" : "Work experience module";
+  return (
+    <div className="mx-4 mt-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+            {component} · {module.fullCode}
+            {module.nqfLevel ? ` · NQF ${module.nqfLevel}` : ""}
+            {module.credits ? ` · ${module.credits} credits` : ""}
+          </div>
+          <h4 className="text-base font-bold">{module.title}</h4>
+        </div>
+        <Link href={`/studio/${projectId}#unit-${unit}`} scroll={false} className="text-xs text-[var(--muted)] hover:underline">
+          Close
+        </Link>
+      </div>
+      <div className="mt-3 grid gap-4 md:grid-cols-2">
+        <div>
+          <h5 className="mb-1 text-xs font-bold uppercase tracking-wide text-[var(--brand-primary)]">Topics ({module.topics.length})</h5>
+          <ul className="space-y-1 text-sm">
+            {module.topics.map((t) => (
+              <li key={t.code}>
+                <span className="font-mono text-xs text-[var(--muted)]">{t.code}</span> {t.title}
+                {t.weightPercent ? <span className="text-xs text-[var(--muted)]"> ({t.weightPercent}%)</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h5 className="mb-1 text-xs font-bold uppercase tracking-wide text-[var(--brand-primary)]">Its documents</h5>
+          {built.length ? (
+            <ul className="space-y-1 text-sm">
+              {links.map((l) => (
+                <li key={l.label} className={/assessor guide/.test(l.label) ? "pl-4 text-xs" : ""}>
+                  {l.file ? (
+                    <Link href={`/studio/${projectId}/read/${l.file.id}`} className="font-medium text-[var(--brand-primary)] hover:underline">
+                      {l.label}
+                    </Link>
+                  ) : (
+                    <span className="text-[var(--muted)]">{l.label} (not built yet)</span>
+                  )}
+                  {l.file?.markedAt ? <span title="Marked for editing" className="ml-1.5 inline-block h-2 w-2 rounded-full bg-amber-400 align-middle" /> : null}
+                  {l.note ? <span className="text-xs text-[var(--muted)]"> · {l.note}</span> : null}
+                </li>
+              ))}
+              {module.component === "workplace" ? <li className="text-xs text-[var(--muted)]">Work experience is done at the workplace and recorded in the logbook, not in workbooks.</li> : null}
+            </ul>
+          ) : (
+            <p className="text-sm text-[var(--muted)]">
+              Nothing is built yet. <a href="#build" className="underline underline-offset-2">Build the programme</a> once the study units are approved.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

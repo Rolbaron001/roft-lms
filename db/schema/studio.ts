@@ -66,6 +66,23 @@ export const studioFiles = pgTable(
     path: text("path").notNull(),
     storageKey: text("storage_key").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
+    /**
+     * Marked for editing while it was read (Roland, 17 December 2026: "whilst
+     * browsing if I see a mistake ... I want to be able to mark the
+     * document"). Cleared when the edited copy comes back.
+     */
+    markedAt: timestamp("marked_at", { withTimezone: true }),
+    markedById: uuid("marked_by_id").references(() => users.id, { onDelete: "set null" }),
+    /** Last saved to the holding folder for editing. */
+    outAt: timestamp("out_at", { withTimezone: true }),
+    /**
+     * Replaced by a copy edited by hand. A rebuild keeps this copy rather
+     * than overwrite somebody's corrections with the model's draft.
+     */
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    editedById: uuid("edited_by_id").references(() => users.id, { onDelete: "set null" }),
+    /** The copy it replaced, kept in storage so a bad upload can be undone. */
+    previousStorageKey: text("previous_storage_key"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("studio_files_project_idx").on(t.projectId)],

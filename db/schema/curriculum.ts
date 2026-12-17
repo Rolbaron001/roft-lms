@@ -1144,6 +1144,15 @@ export const programmeDocuments = pgTable(
     uploadedById: uuid("uploaded_by_id").references(() => users.id, {
       onDelete: "set null",
     }),
+    /**
+     * Marked for editing on the programme's files (Roland, 17 December 2026),
+     * to be saved to the holding folder with the others and taken back. The
+     * corrected version comes in as a new document, unmarked.
+     */
+    markedAt: timestamp("marked_at", { withTimezone: true }),
+    markedById: uuid("marked_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     supersedesId: uuid("supersedes_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

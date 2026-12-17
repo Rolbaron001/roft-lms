@@ -2099,6 +2099,58 @@ Any document can be written again with your instruction. **Send to the
 LMS** puts the whole set through the folder import, where you check what was
 read and the qualification is created in draft.
 
+**Reading, marking and correcting by hand (17 December 2026).**
+
+- **The filing system.** A programme's documents are filed by what they are,
+  never by where they were put: **Programme documents** (alignment, matrix,
+  roll-out schedule, handbook, Mock EISA), then each **Study Unit** with its
+  **Workbooks** (each with its assessor guide), **Summative assessments**
+  (each version with its guide), **Handouts**, **Facilitation plans** and
+  **Other documents**, then the **Regulator documents**. The folders come
+  from the file names, so a provider's files must keep the naming
+  convention: `SU<n>` for the study unit, `WB<n>`, `SA<n> V<n>`, `HO<n>`,
+  `FP<n>`, and `AG` at the end of an assessor guide. A file without them
+  goes to Programme documents or Other documents.
+- **Module chips.** On **1. Study units**, each module's chip opens it: its
+  topics and weights, and every document built for it (its workbooks and
+  guides, the study unit's summatives, the handbook for a knowledge module,
+  the matrix). Each opens in the reader.
+- **The reader** uses the whole width of the screen, so a page reads at 100%
+  to 120%. The folders are on the left, opened at the document you are on.
+- **Mark for editing.** Tick it on any document while you read. The marked
+  ones gather under **To edit** at the top left, with a dot in the folders.
+- **The holding folder.** In Edge or Chrome, **1. Save to holding folder**
+  writes the marked documents into a folder on your computer that you choose
+  the first time (remembered on that computer), inside a folder named after
+  the programme and in the same subfolders as on screen. Open them there in
+  Word, Excel or LibreOffice and save your changes under the **same name**.
+  **2. Take back the edited** reads them from the same places. In another
+  browser: **Download the marked (zip)**, unzip it, edit, then choose the
+  edited files to take back.
+- **What happens to a file taken back:** one that changed replaces the
+  document and loses its mark; one that did not change keeps its mark, so it
+  stays on the list; a file of another type (a PDF for a Word document) is
+  refused. The copy it replaced is kept in storage. A document corrected by
+  hand shows **edited**, and building the programme again keeps your copy
+  rather than write the model's draft over it.
+- **Once sent to the LMS** the programme's documents are the LMS's: the
+  studio says so and links to them, and stops taking corrections, so there
+  is only ever one copy to correct.
+
+**Programme files on a qualification (17 December 2026, every provider).**
+On a qualification's page, **Documents**, the **Programme files** button opens
+the same view for any programme in the LMS, built in the studio or not: its
+current documents in folders, read across the screen, with **Mark for
+editing** and the holding folder exactly as above. A file taken back comes in
+as a **corrected version** of its document (as **Upload a corrected version**
+does), so the earlier one stays in the record; select **Build again** on
+**Check and make live** for the programme to read it. The folders come first
+from what the LMS knows about each document (the study unit it is filed
+under, and its kind: workbook, memorandum, summative, facilitation plan),
+then from its name, so a provider's own naming works as long as each
+document was filed against its study unit when it was loaded. Who may use
+it: whoever may manage qualifications.
+
 ## 7a. Enrolling a list into a cohort (18 November 2026)
 
 - **Where:** a cohort's page, **Learners**, "Add learners from a spreadsheet";

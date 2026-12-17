@@ -925,6 +925,16 @@ export default async function QualificationPage({
               <span className="font-medium text-[var(--foreground)]">{t("qualPage.recordNotThing")}</span>{" "}
               {t("qualPage.recordWhy")}
             </p>
+            {/* The programme's filing system, to read and correct its documents in folders (D138). */}
+            {canManage && documents.length > 0 ? (
+              <Link
+                href={`/qualifications/${id}/files`}
+                className="mb-4 inline-flex items-center gap-2 rounded-md bg-[var(--brand-primary)] px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
+              >
+                {t("files.open")}
+                <span className="font-normal opacity-80">· {t("files.openNote", { count: documents.length })}</span>
+              </Link>
+            ) : null}
 
             {documents.length > 0 ? (
               <div className="mt-4 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)]">

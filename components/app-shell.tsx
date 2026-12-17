@@ -84,10 +84,17 @@ export async function AppShell({
   tenant,
   session,
   children,
+  wide = false,
 }: {
   tenant: TenantIdentity;
   session: AuthenticatedSession;
   children: React.ReactNode;
+  /**
+   * The whole width of the screen, for reading documents beside their list
+   * (Roland, 17 December 2026: "Give me space please"). No margin list then:
+   * there is no margin.
+   */
+  wide?: boolean;
 }) {
   // Read here rather than on each page, so every screen shows the same count
   // and no page can forget to.
@@ -299,9 +306,9 @@ export async function AppShell({
         url={tenant.illustrationUrl ?? platformIllustration()}
       >
         <I18nProvider messages={catalogueFor(locale)} dates={dateLocale(locale)} dateSettings={(await pageDates()).settings}>
-          <main className="mx-auto max-w-5xl px-6 py-8" data-view-only={viewOnly ? "" : undefined}>{children}</main>
+          <main className={`mx-auto px-6 py-8 ${wide ? "max-w-[112rem]" : "max-w-5xl"}`} data-view-only={viewOnly ? "" : undefined}>{children}</main>
           {/* What is on the page, down the left margin wherever the screen has one (3 December 2026). */}
-          <PageNav auto />
+          {wide ? null : <PageNav auto />}
           <SuggestionTab />
         </I18nProvider>
       </TenantIllustrationProvider>

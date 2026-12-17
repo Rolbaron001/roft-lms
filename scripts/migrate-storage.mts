@@ -86,6 +86,8 @@ const SOURCES: { table: string; column: string; archived?: boolean }[] = [
   { table: "statements_of_results", column: "signature_storage_key" },
   // The programme studio's source and built documents (D133, 15 December 2026).
   { table: "studio_files", column: "storage_key" },
+  // The copy a hand-corrected studio document replaced, kept to undo with (D138, 17 December 2026).
+  { table: "studio_files", column: "previous_storage_key" },
 ];
 
 async function main() {

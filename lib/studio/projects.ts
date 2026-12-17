@@ -1,13 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import JSZip from "jszip";
 import { withTenant } from "@/db/client";
-import { organisations, sessions, studioAnswers, studioFiles, studioProjects, users } from "@/db/schema";
+import { aiImportJobs, organisations, sessions, studioAnswers, studioFiles, studioProjects, users } from "@/db/schema";
 
 /** The approver's name, for "Approved by". */
 const approverName = sql<string | null>`${users.firstName} || ' ' || ${users.lastName}`;
-import { buildStorageKey, getObject, putObject } from "../storage";
+import { buildStorageKey, getObject, hashBytes, putObject } from "../storage";
 import { runExtension, extensionState } from "../extensions";
 import { holidayDates } from "../public-holidays";
 import { ingestUpload } from "../folder-import";
@@ -87,7 +87,12 @@ export async function getProject(session: AuthenticatedSession, id: string) {
     const files = await tx.select().from(studioFiles).where(eq(studioFiles.projectId, id)).orderBy(asc(studioFiles.path));
     const [units] = await tx.select().from(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, "study-units"))).limit(1);
     const plan = units ? studyUnitsSchema.safeParse(units.value) : null;
-    return { project, files, plan: plan?.success ? plan.data : null };
+    // Once sent and the import finished, the programme's files are the LMS's
+    // (D138): the studio points there rather than keep a second copy to correct.
+    const [sent] = project.ingestJobId
+      ? await tx.select({ qualificationId: aiImportJobs.qualificationId }).from(aiImportJobs).where(eq(aiImportJobs.id, project.ingestJobId)).limit(1)
+      : [];
+    return { project, files, plan: plan?.success ? plan.data : null, qualificationId: sent?.qualificationId ?? null };
   });
 }
 
@@ -263,8 +268,14 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
         },
       });
       await withTenant(session.organisationId, async (tx) => {
-        await tx.delete(studioFiles).where(and(eq(studioFiles.projectId, id), eq(studioFiles.kind, "built")));
+        // A document corrected by hand is kept: the rebuild must not put the
+        // model's draft back over somebody's corrections (17 December 2026).
+        const edited = new Set(
+          (await tx.select({ path: studioFiles.path }).from(studioFiles).where(and(eq(studioFiles.projectId, id), eq(studioFiles.kind, "built"), isNotNull(studioFiles.editedAt)))).map((f) => f.path),
+        );
+        await tx.delete(studioFiles).where(and(eq(studioFiles.projectId, id), eq(studioFiles.kind, "built"), isNull(studioFiles.editedAt)));
         for (const [path, bytes] of out.files) {
+          if (edited.has(path)) continue;
           const key = buildStorageKey(session.organisationId, `studio-${id}`, path, "programme");
           const stored = await putObject(key, bytes);
           await tx.insert(studioFiles).values({ organisationId: session.organisationId, projectId: id, kind: "built", path, storageKey: key, sizeBytes: stored.sizeBytes });
@@ -297,6 +308,71 @@ export async function studioFile(session: AuthenticatedSession, projectId: strin
   const file = found?.files.find((f) => f.id === fileId);
   if (!file) return null;
   return { name: file.path.split("/").pop() ?? file.path, bytes: await getObject(file.storageKey) };
+}
+
+/**
+ * Marks a document for editing, or takes the mark off (Roland, 17 December
+ * 2026: browse, mark the ones to fix, then take them all away together).
+ */
+export async function markForEditing(session: AuthenticatedSession, projectId: string, fileId: string, marked: boolean) {
+  assertStudio(session);
+  await withTenant(session.organisationId, (tx) =>
+    tx
+      .update(studioFiles)
+      .set(marked ? { markedAt: new Date(), markedById: session.userId } : { markedAt: null, markedById: null })
+      .where(and(eq(studioFiles.projectId, projectId), eq(studioFiles.id, fileId))),
+  );
+}
+
+/** Records that the marked documents were saved to the holding folder. */
+export async function markedOut(session: AuthenticatedSession, projectId: string, fileIds: string[]) {
+  assertStudio(session);
+  if (!fileIds.length) return;
+  await withTenant(session.organisationId, (tx) =>
+    tx
+      .update(studioFiles)
+      .set({ outAt: new Date() })
+      .where(and(eq(studioFiles.projectId, projectId), inArray(studioFiles.id, fileIds))),
+  );
+}
+
+export type EditedResult = { replaced: string[]; unchanged: string[]; refused: string[] };
+
+/**
+ * Takes edited copies back. Each replaces its document only if it differs;
+ * the copy it replaces stays in storage. A replaced document loses its mark,
+ * an unchanged one keeps it, so what is still to be done stays in the list.
+ * A file must keep its own type: a Word document cannot come back as a PDF.
+ */
+export async function takeBackEdited(session: AuthenticatedSession, projectId: string, uploads: { fileId: string; name: string; bytes: Uint8Array }[]): Promise<EditedResult> {
+  assertStudio(session);
+  const found = await getProject(session, projectId);
+  if (!found) throw new StudioError("That project was not found.");
+  if (found.qualificationId) throw new StudioError("This programme is in the LMS: correct its documents there.");
+  const result: EditedResult = { replaced: [], unchanged: [], refused: [] };
+  for (const upload of uploads) {
+    const file = found.files.find((f) => f.id === upload.fileId);
+    const name = file?.path.split("/").pop() ?? upload.name;
+    const extension = (n: string) => n.split(".").pop()?.toLowerCase();
+    if (!file || extension(upload.name) !== extension(name) || upload.bytes.byteLength === 0) {
+      result.refused.push(upload.name);
+      continue;
+    }
+    if (hashBytes(upload.bytes) === hashBytes(await getObject(file.storageKey))) {
+      result.unchanged.push(name);
+      continue;
+    }
+    const key = buildStorageKey(session.organisationId, `studio-${projectId}`, file.path, "programme");
+    const stored = await putObject(key, upload.bytes);
+    await withTenant(session.organisationId, (tx) =>
+      tx
+        .update(studioFiles)
+        .set({ storageKey: key, sizeBytes: stored.sizeBytes, previousStorageKey: file.storageKey, editedAt: new Date(), editedById: session.userId, markedAt: null, markedById: null })
+        .where(eq(studioFiles.id, file.id)),
+    );
+    result.replaced.push(name);
+  }
+  return result;
 }
 
 /** Every built document, as the folder it will be uploaded as. */
