@@ -2,6 +2,7 @@ import { pageLocale, requirePermission, requireTenant } from "@/lib/request";
 import { myChecklists } from "@/lib/cohort-checklist";
 import { AppShell } from "@/components/app-shell";
 import { ChecklistLines } from "./checklist-lines";
+import { ContactJourney } from "@/components/contact-journey";
 
 /**
  * The cohort contact's one page (D130): the checklist of each cohort they
@@ -32,6 +33,8 @@ export default async function ContactChecklistPage() {
               ? t("ckl.finalisedOn", { date: day(view.checklist.finalisedAt, { short: true }) })
               : t("ckl.contact.outstanding", { count: view.outstanding.contact })}
           </p>
+          {/* What to do now and how far along it is, numbered (D137). */}
+          <ContactJourney view={view} today={new Date().toISOString().slice(0, 10)} />
           <ChecklistLines view={view} as="contact" t={t} day={day} />
         </div>
       ))}

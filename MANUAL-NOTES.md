@@ -1807,6 +1807,16 @@ platform, through a link, and sees nothing else (job sheet D130).
   their own account.
 - They answer the employer and programme questions at the top. Saying the
   programme is not a learnership takes the learnership-only documents off.
+- Above the list (since 17 December 2026, D137) the contact sees **Your
+  checklist, step by step**: five numbered stages (the employer's details,
+  before the start, while it runs, at completion, the provider's final check)
+  with the mascot naming the one thing to do now and a button that goes to
+  that document's line. A document returned with a note always comes first.
+  Documents due while the cohort runs count as due from its start date, and
+  those due at completion once the cohort is marked finished, so keep the
+  cohort's dates and status current. **For providers:** set who provides each
+  document and when it is due on the checklist template; the stages are built
+  from those two settings.
 - Each upload is filed in the cohort's file, in the folder **Evidentiary
   Documents**, so it is in the cohort's zip and its archive.
 - Staff accept a document, return it with a note (the contact is emailed at

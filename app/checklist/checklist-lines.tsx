@@ -1,6 +1,7 @@
 import type { ChecklistLine, ChecklistView } from "@/lib/cohort-checklist";
 import type { Translate } from "@/lib/i18n";
 import type { DateWriter } from "@/lib/date-format";
+import { lineAnchor } from "@/lib/contact-journey-shape";
 import { HeaderForm, ProvideForm, RemoveFileForm, ReopenLineForm, ReviewForm } from "./checklist-forms";
 
 /**
@@ -45,7 +46,7 @@ export function ChecklistLines({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
+      <section id="details" className="scroll-mt-24 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">{t("ckl.header.title")}</h2>
         <p className="mt-1 text-sm text-[var(--muted)]">{t(as === "contact" ? "ckl.header.introContact" : "ckl.header.introStaff")}</p>
         <div className="mt-4">
@@ -70,6 +71,7 @@ export function ChecklistLines({
         </div>
       </section>
 
+      <span id="documents" className="block scroll-mt-24" />
       {sections.map((section) => (
         <section key={section.name || "none"} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
           {section.name ? <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">{section.name}</h2> : null}
@@ -78,7 +80,13 @@ export function ChecklistLines({
               const mine = as === "staff" ? line.providedBy === "provider" : line.providedBy === "contact";
               const canProvide = !locked && line.applies && line.status !== "accepted" && line.status !== "not_applicable" && (mine || as === "staff");
               return (
-                <li key={`${line.itemId}:${line.learnerId ?? ""}`} className={`py-3 ${line.applies ? "" : "opacity-60"}`}>
+                // Anchored, so the mascot's button lands on the line itself (D137); for the
+                // employer, the provider's own documents are shown quieter than theirs.
+                <li
+                  key={`${line.itemId}:${line.learnerId ?? ""}`}
+                  id={lineAnchor(line)}
+                  className={`scroll-mt-24 py-3 ${line.applies && (mine || as === "staff") ? "" : "opacity-60"} ${line.status === "returned" && mine ? "rounded-md bg-red-50/40 px-2" : ""}`}
+                >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="text-sm font-medium">
                       {line.title}
