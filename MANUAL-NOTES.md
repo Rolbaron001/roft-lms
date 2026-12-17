@@ -2271,7 +2271,38 @@ facilitator of its own. A facilitator assigned to none is told so on Home.
     its settled decisions, when each summative's results are released (they
     wait for your moderation) and a button to the oldest decision sampled.
   - **Learner:** attend today's class; supply missing documents; do what is
-    due this week; read feedback; fill in feedback forms.
+    due this week; carry on with your learning (since 17 December 2026: any
+    work open with no date this week, so the round never says nothing is
+    waiting while a workbook is open); read feedback; fill in feedback forms.
+    Below the round, since 17 December 2026 (D137), **Your programme, step
+    by step**: a card for each programme the learner is on, with its six
+    stages in order, each a link to where it is done:
+    1. Complete your enrolment form and documents (done when nothing is
+       outstanding on the form and every enrolment document is supplied).
+    2. Attend your induction (the cohort's induction session, or the
+       learner's own induction date for a late joiner; done once attended,
+       or once held with no register taken).
+    3. Work through your study units (the next open step of the unit in hand,
+       with a button straight to it).
+    4. Receive your Statement of Results (done once the whole programme's
+       statement is released, D108).
+    5. Sit the external assessment (EISA), or the final assessment (FISA) for
+       a skills programme: its date and the candidate number from the
+       cohort's EISA page (D124); done when the outcome is recorded.
+    6. Receive your certificate (done once the QCTO certificate is recorded,
+       with the handover date where it was recorded, D126).
+    A stage that waits on the provider or on a date says so and never holds
+    the learner back from work they can do now. The programme's own page
+    shows the same stages with the mascot and the button for the stage in
+    hand. **For providers:** the stages are only as good as the records
+    behind them: date the induction session, take its register, set the EISA
+    date and candidate numbers, release statements and record certificates.
+    Each learner's card then moves on by itself.
+  - **Learner, in a study unit:** at the top of each study unit's page the
+    mascot names the next step with its number ("Step 2 of 5: Workbook 1"),
+    its due date and a button straight to it; a finished unit points to the
+    next one. The workbooks and assessments are still listed in full below
+    the theory guide.
   - **Skills development facilitator** (since 16 December 2026, D137):
     notify learners on the LEISA; complete learners' statutory details; give
     learners an induction date.

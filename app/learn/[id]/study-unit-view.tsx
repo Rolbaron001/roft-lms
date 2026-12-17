@@ -63,7 +63,10 @@ export async function StudyUnitView({
   preview = null,
   chosenDoc = null,
   basePath = "",
+  nextStep = null,
 }: {
+  /** The mascot's next step in this unit, shown under the heading (D137). */
+  nextStep?: React.ReactNode;
   session: AuthenticatedSession;
   /** The learner's enrolment; empty in an administrator's preview. */
   enrolmentId: string;
@@ -163,6 +166,8 @@ export async function StudyUnitView({
           </div>
         ) : null}
       </div>
+
+      {waitingForCohort ? null : nextStep}
 
       {waitingForCohort ? (
         <div className="rounded-lg border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/5 px-5 py-4">

@@ -23,6 +23,7 @@ import { enrolmentReadiness } from "./enrolment-documents";
 import { feedbackOwedBy } from "./feedback";
 import { listInstruments } from "./fisa";
 import { learnerQualifications } from "./learner-qualification";
+import { stepHref } from "./learner-journey-shape";
 import { listTenants, platformHealth } from "./provisioning";
 import { listHeldAndAuthorised } from "./reassessment";
 import { unreadMailCount } from "./mailbox";
@@ -616,7 +617,8 @@ export async function learnerDashboard(session: AuthenticatedSession, { t, day, 
     }
     for (const step of steps) {
       if (!step.open || step.state === "done") continue;
-      const href = step.kind === "assessment" ? (step.hasPaper ? `/learn/${enrolment.enrolmentId}/paper/${step.targetId}` : `/learn/${enrolment.enrolmentId}/assessment/${step.targetId}`) : `/learn/${enrolment.enrolmentId}`;
+      // Straight to the step, not the top of its unit (D137).
+      const href = stepHref(enrolment.enrolmentId, step);
       const late = step.dueAt ? step.dueAt.getTime() < now.getTime() : false;
       open.push({
         primary: step.title,
@@ -641,6 +643,10 @@ export async function learnerDashboard(session: AuthenticatedSession, { t, day, 
   const tiles: DashTile[] = [];
   if (todays.length) tiles.push({ ...tile("classToday", todays.length, [t("rd.l.classToday"), t("rd.l.classesToday")], `${todays[0].startTime ?? ""} ${sessionName(t, todays[0])}`.trim(), [todays[0].join ? t("dash.join") : t("rd.openOne"), t("rd.l.openClasses")], classHref(todays[0]), "warning") });
   if (dueSoon.length) tiles.push(tile("dueSoon", dueSoon.length, [t("rd.l.dueOne"), t("rd.l.due")], dueSoon[0].right ?? "", [t("rd.openOne"), t("rd.l.openDue")], dueSoon.length === 1 ? dueSoon[0].href : "#due-next", dueSoon.some((row) => row.tone === "danger") ? "danger" : "warning"));
+  // Work open with no date this week: the round's "carry on" step, so it never
+  // says nothing is waiting while a workbook is open (D137).
+  const later = open.filter((row) => !dueSoon.includes(row));
+  if (later.length) tiles.push(tile("continue", later.length, [t("rd.l.continueOne"), t("rd.l.continue")], later[0].primary, [t("rd.l.carryOn"), t("rd.l.carryOn")], later[0].href, "plain"));
   if (data.returned.length) tiles.push(tile("feedbackBack", data.returned.length, [t("rd.l.feedbackOne"), t("rd.l.feedback")], data.returned[0].title, [t("rd.l.read"), t("rd.l.openFeedback")], data.returned.length === 1 ? resultHref(data.returned[0]) : "#results", "plain"));
   if (owed.length) tiles.push(tile("forms", owed.length, [t("rd.l.formOne"), t("rd.l.forms")], owed[0].assessmentTitle ?? owed[0].cohortName, [t("rd.l.fillIn"), t("rd.l.openForms")], `/feedback/${owed[0].id}`, "warning"));
   if (missing.length) tiles.push(tile("documents", missing.length, [t("rd.l.documentOne"), t("rd.l.documents")], missing.map((row) => row.label).join(", "), [t("rd.l.supply"), t("rd.l.supply")], "/enrolment-form", "danger"));

@@ -81,6 +81,8 @@ const PLANS: Record<string, Plan> = {
     { key: "classToday", title: "round.learner.classToday", home: "/", clear: "round.noClass" },
     { key: "documents", title: "round.learner.documents", home: "/enrolment-form" },
     { key: "dueSoon", title: "round.learner.dueSoon", home: "/#due-next" },
+    // Open work with no date this week (D137), so the round never reads as done while there is some.
+    { key: "continue", title: "round.learner.continue", home: "/#journey" },
     { key: "feedbackBack", title: "round.learner.feedbackBack", home: "/#results" },
     { key: "forms", title: "round.learner.forms", home: "/" },
   ],

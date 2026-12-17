@@ -29,6 +29,8 @@ import { FacilitatorJourney, mostPressing } from "@/components/facilitator-journ
 import { AssessorCohorts } from "@/components/assessor-cohorts";
 import { assessorCohorts } from "@/lib/assessor-cohorts";
 import { facilitatorJourneys } from "@/lib/facilitator-journey";
+import { learnerJourneys } from "@/lib/learner-journey";
+import { LearnerJourneyCards } from "@/components/learner-journey";
 import {
   assessorDashboard,
   coachDashboard,
@@ -206,6 +208,14 @@ export default async function HomePage() {
         })
       : null;
   const anyDashboard = Boolean(dashboard || staffDashboard || learnerView);
+  // Each programme from enrolment to certificate, numbered (D137).
+  const programmes = learnerView
+    ? await learnerJourneys(session, myQualifications, kit.now).catch((error: unknown) => {
+        console.error("The learner's programmes could not be built", error);
+        return [];
+      })
+    : [];
+  const shownAsJourney = new Set(programmes.map((one) => one.qualificationId));
   // The facilitator's lecture-by-lecture steps (D136), above the lists.
   const journeys = roles.includes("instructor")
     ? await facilitatorCohorts(session)
@@ -335,6 +345,13 @@ export default async function HomePage() {
       {/* What the day's routine is, what is done, and the one next thing (D77). */}
       <DailyRoundGuide rounds={rounds} />
 
+      {/* The learner's programmes, enrolment to certificate (D137); the round above carries the mascot. */}
+      {programmes.length ? (
+        <div id="journey" className="scroll-mt-24">
+          <LearnerJourneyCards journeys={programmes} />
+        </div>
+      ) : null}
+
       {/* The assessor's cohorts: settled decisions, releases and the oldest work waiting (D137). */}
       <AssessorCohorts cohorts={assessorCards} />
       {/* The same for a moderator, unless the assessor's cards already show these cohorts. */}
@@ -398,7 +415,8 @@ export default async function HomePage() {
           </Card>
         ) : null}
 
-        {owed.length > 0 ? (
+        {/* A learner's forms are on the round and in To do now already. */}
+        {owed.length > 0 && !learnerView ? (
           <Card
             title={owed.length === 1 ? t("home.feedbackOne") : t("home.feedbackMany")}
             description={t("home.feedbackIntro")}
@@ -532,7 +550,7 @@ export default async function HomePage() {
           </Card>
         ))}
 
-        {myQualifications.map((qualification) => {
+        {myQualifications.filter((one) => !shownAsJourney.has(one.id)).map((qualification) => {
           const completed = qualification.units.filter((unit) => unit.state === "completed").length;
           const next = qualification.units.find((unit) => unit.state === "in_progress" || unit.state === "open");
           return (
@@ -659,6 +677,7 @@ export default async function HomePage() {
 
         {statements.length > 0 ? (
           <Card
+            section={{ id: "statements", label: t("home.statements") }}
             title={t("home.statements")}
             description={t("home.statementsIntro")}
           >

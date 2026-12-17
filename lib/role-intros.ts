@@ -110,8 +110,13 @@ export const INTRO_ITEMS: Record<IntroKey, IntroItem[]> = {
     item("people", "/people", "user:invite"),
     item("seeCohorts", "/cohorts", "enrolment:read_all"),
   ],
+  // The learner's way through a programme in order, numbered, each a shortcut
+  // (D137, 17 December 2026); the same order as the programme card on Home.
   learner: [
-    item("toDo", "/", "report:own"),
+    numbered(item("enrolForm", "/enrolment-form", "enrolment:read_own")),
+    numbered(item("myCalendar", "/my-calendar", "enrolment:read_own")),
+    numbered(item("studyUnits", "/#journey", "enrolment:read_own")),
+    numbered(item("results", "/#results", "enrolment:read_own")),
     item("discussions", "/discussions", "course:read"),
     item("badges", "/badges", "course:read"),
     item("myAppeals", "/my-appeals", "appeal:lodge"),

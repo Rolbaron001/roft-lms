@@ -8,6 +8,8 @@ import { ProgrammeHandbooks } from "@/components/programme-handbooks";
 import { myClassNotes } from "@/lib/classroom-record";
 import { maybe } from "@/lib/i18n/maybe";
 import { AppShell } from "@/components/app-shell";
+import { learnerJourneys } from "@/lib/learner-journey";
+import { LearnerJourneyCards } from "@/components/learner-journey";
 
 /**
  * A learner's qualification: an introduction, then every study unit they
@@ -26,6 +28,10 @@ export default async function LearnerQualificationPage({ params }: { params: Pro
   const handbooks = await programmeHandbooks(session, id);
   const classNotes = await myClassNotes(session, id);
   const { day } = await pageDates();
+  const journey = await learnerJourneys(session, [qualification], new Date()).catch((error: unknown) => {
+    console.error("The learner's programme could not be built", error);
+    return [];
+  });
 
   const completed = qualification.units.filter((unit) => unit.state === "completed").length;
   const facts = [
@@ -52,6 +58,9 @@ export default async function LearnerQualificationPage({ params }: { params: Pro
           <p className="mt-2 text-sm opacity-90">{t("learnQual.unitsDone", { done: completed, total: qualification.units.length })}</p>
         </div>
       </section>
+
+      {/* Where the learner is, enrolment to certificate, with the mascot and the next button (D137). */}
+      <LearnerJourneyCards journeys={journey} mascot />
 
       <ProgrammeHandbooks qualificationId={id} items={handbooks.items} open={handbooks.open} t={t} />
 

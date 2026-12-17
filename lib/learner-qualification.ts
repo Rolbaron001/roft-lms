@@ -102,7 +102,8 @@ export async function learnerQualifications(session: AuthenticatedSession, userI
             ? "in_progress"
             : anyOpen || steps.length === 0
               ? "open"
-              : firstBlocked && /placed in a cohort/.test(firstBlocked)
+              : // By the hold's code, not its first sentence: a checklist reason can come first (D137).
+                steps.some((step) => step.heldBy.includes("cohort"))
                 ? "waiting_cohort"
                 : "waiting_release";
       units.push({

@@ -11,6 +11,8 @@ import { CoursePlayer } from "./course-player";
 import { StepList } from "./step-list";
 import { StudyUnitView } from "./study-unit-view";
 import { stepsForLearner } from "@/lib/spine";
+import { learnerQualifications } from "@/lib/learner-qualification";
+import { UnitNextStep } from "@/components/learner-journey";
 
 export default async function LearnPage({
   params,
@@ -62,6 +64,17 @@ export default async function LearnPage({
   if (delivery.course.studyUnitId) {
     // The pre-assessment checklist, where the provider has it on (D32).
     const checklist = await unitChecklist(session, delivery.course.id, delivery.enrolment.userId);
+    // The next study unit, for when this one is finished (D137).
+    let nextUnit: { code: string; href: string } | null = null;
+    let programmeHref = "/";
+    if (delivery.isOwn) {
+      const held = (await learnerQualifications(session).catch(() => [])).find((one) => one.enrolmentIds.includes(id));
+      if (held) {
+        programmeHref = `/learn/qualification/${held.id}`;
+        const following = held.units.find((unit) => unit.enrolmentId && unit.enrolmentId !== id && unit.state !== "completed");
+        if (following?.enrolmentId) nextUnit = { code: following.code, href: `/learn/${following.enrolmentId}` };
+      }
+    }
     return (
       <AppShell tenant={tenant} session={session}>
         {!delivery.isOwn ? (
@@ -89,6 +102,7 @@ export default async function LearnPage({
           dateLocale={locale}
           chosenDoc={doc ?? null}
           basePath={`/learn/${id}`}
+          nextStep={delivery.isOwn ? <UnitNextStep steps={steps} enrolmentId={id} nextUnit={nextUnit} programmeHref={programmeHref} /> : null}
         />
       </AppShell>
     );
