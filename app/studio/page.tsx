@@ -5,7 +5,7 @@ import { hasStudio, listProjects } from "@/lib/studio/projects";
 import { AppShell, Card } from "@/components/app-shell";
 import { Guide } from "@/components/ui";
 import { NewProjectForm } from "./studio-forms";
-import { STATUS, nextAction } from "./status";
+import { isTransferred, nextAction, statusLabel } from "./status";
 import { AttentionMascot } from "@/components/tenant-illustration";
 
 /**
@@ -19,8 +19,8 @@ export default async function StudioPage() {
   if (!hasStudio(session)) notFound();
   const { day } = await pageLocale();
   const projects = await listProjects(session);
-  // The most recent programme not yet sent is the one to carry on with.
-  const first = projects.find((p) => !p.ingestJobId) ?? null;
+  // The most recent programme not yet transferred to the LMS is the one to carry on with.
+  const first = projects.find((p) => !isTransferred(p)) ?? null;
   const firstNext = first ? nextAction(first.status, false, !!first.approvedAt) : null;
 
   return (
@@ -28,7 +28,7 @@ export default async function StudioPage() {
       <div className="mb-6">
         <h1 className="text-xl font-semibold">Programme studio</h1>
         <p className="mt-1 max-w-3xl text-sm text-[var(--muted)]">
-          Builds a whole learning programme from the regulator&apos;s documents: the study units, the roll-out schedule, the handbook, the workbooks and summative assessments with their assessor guides and the learning programme matrix. You approve the study units; the rest is written through your AI extension, and you send the finished programme to the LMS as a draft qualification.
+          Builds a whole learning programme from the regulator&apos;s documents: the study units, the roll-out schedule, the handbook, the workbooks and summative assessments with their assessor guides and the learning programme matrix. You approve the study units; the rest is written through your AI extension. Once approved and built, the programme is transferred to the LMS, where its upload creates a draft qualification.
         </p>
       </div>
       <section aria-label="Your next step" className="mb-6 flex gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
@@ -47,7 +47,7 @@ export default async function StudioPage() {
             </>
           ) : (
             <>
-              <p className="text-base font-bold">Start your first programme</p>
+              <p className="text-base font-bold">{projects.length ? "Every programme has been transferred to the LMS. Start the next one" : "Start your first programme"}</p>
               <p className="mt-1 text-sm">Upload the qualification document, the curriculum and the assessment specification under Start a programme. They are read at once.</p>
               <a href="#start" className="mt-3 inline-block rounded-md bg-[var(--brand-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90">
                 Start a programme →
@@ -63,7 +63,7 @@ export default async function StudioPage() {
           ) : (
             <ul className="divide-y divide-[var(--border)] text-sm">
               {projects.map((p) => {
-                const next = nextAction(p.status, !!p.ingestJobId, !!p.approvedAt);
+                const next = nextAction(p.status, isTransferred(p), !!p.approvedAt);
                 return (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
@@ -72,7 +72,7 @@ export default async function StudioPage() {
                         {p.title}
                       </Link>
                       <p className="text-xs text-[var(--muted)]">
-                        {STATUS[p.status] ?? p.status}
+                        {statusLabel(p)}
                         {p.approvedBy ? ` · study units approved by ${p.approvedBy}` : ""} · started {day(p.createdAt, { short: true })}
                       </p>
                     </div>
@@ -95,7 +95,7 @@ export default async function StudioPage() {
                 "Upload the three documents. They are read at once, without AI.",
                 "Switch on your AI extension and propose the study units; approve them or ask again.",
                 "Build. It takes a few hours for a full qualification; you can leave the page and come back.",
-                "Check the documents, write any of them again with your instruction, then send the programme to the LMS.",
+                "Once approved and built, the programme is transferred to the LMS. Start its upload under New qualification; its documents are checked and corrected there. Until the qualification is created you can recall it to change the study units and build again.",
               ]}
             />
           }

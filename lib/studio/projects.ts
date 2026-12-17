@@ -11,6 +11,7 @@ import { buildStorageKey, getObject, hashBytes, putObject } from "../storage";
 import { runExtension, extensionState } from "../extensions";
 import { holidayDates } from "../public-holidays";
 import { ingestUpload } from "../folder-import";
+import { recordAudit } from "../audit";
 import type { AuthenticatedSession } from "../session";
 import { buildProgramme, studyUnitsFor, type Ask, type Store } from "./build";
 import { readProgrammeSources } from "./sources";
@@ -90,9 +91,9 @@ export async function getProject(session: AuthenticatedSession, id: string) {
     // Once sent and the import finished, the programme's files are the LMS's
     // (D138): the studio points there rather than keep a second copy to correct.
     const [sent] = project.ingestJobId
-      ? await tx.select({ qualificationId: aiImportJobs.qualificationId }).from(aiImportJobs).where(eq(aiImportJobs.id, project.ingestJobId)).limit(1)
+      ? await tx.select({ qualificationId: aiImportJobs.qualificationId, status: aiImportJobs.status }).from(aiImportJobs).where(eq(aiImportJobs.id, project.ingestJobId)).limit(1)
       : [];
-    return { project, files, plan: plan?.success ? plan.data : null, qualificationId: sent?.qualificationId ?? null };
+    return { project, files, plan: plan?.success ? plan.data : null, qualificationId: sent?.qualificationId ?? null, importStatus: sent?.status ?? null };
   });
 }
 
@@ -297,8 +298,88 @@ export async function approveStudyUnits(session: AuthenticatedSession, id: strin
   if (!found?.plan) throw new StudioError("There are no study units to approve yet.");
   const problems = checkStudyUnits(found.project.source as ProgrammeSource, found.plan);
   if (problems.length) throw new StudioError(problems.join(" "));
+  // After a recall the programme is built again (Roland, 17 December 2026).
+  // Workbooks and summatives are numbered by study unit, so if the units
+  // changed, their saved text belongs to the old ones and is written afresh;
+  // the handbook is by curriculum topic and is kept.
+  const recalled = await withTenant(session.organisationId, async (tx) => {
+    const [before] = await tx.select().from(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, RECALLED))).limit(1);
+    if (!before) return false;
+    // Compared by content: the database returns the fields in its own order.
+    if (!sameUnits(before.value, found.plan)) {
+      await tx.delete(studioAnswers).where(and(eq(studioAnswers.projectId, id), sql`(${studioAnswers.key} like 'wb-%' or ${studioAnswers.key} like 'sa-%' or ${studioAnswers.key} like 'hb-front%')`));
+    }
+    await tx.delete(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, RECALLED)));
+    return true;
+  });
   // A programme already built keeps that status: the sign-off can come after the build.
-  await setStatus(session, id, { status: found.project.status === "built" ? "built" : "approved", approvedAt: new Date(), approvedById: session.userId, message: null });
+  // A recalled one is built again first.
+  await setStatus(session, id, { status: found.project.status === "built" && !recalled ? "built" : "approved", approvedAt: new Date(), approvedById: session.userId, message: null });
+}
+
+/** The study units as they were approved before a recall. */
+const RECALLED = "recalled-units";
+
+/** Whether two sets of study units say the same, whatever order their fields come in. */
+export function sameUnits(a: unknown, b: unknown): boolean {
+  const canonical = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(canonical)
+      : value && typeof value === "object"
+        ? Object.fromEntries(
+            Object.keys(value as Record<string, unknown>)
+              .sort()
+              .map((key) => [key, canonical((value as Record<string, unknown>)[key])]),
+          )
+        : value;
+  return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+}
+
+/**
+ * Takes a programme back from the LMS (Roland, 17 December 2026: "an option
+ * to recall it (only available as long as the upload process in the LMS is
+ * still outstanding). If a recall is selected the process steps must go back
+ * to step 3 for approval and 4 re-build"). The approval is withdrawn, so it
+ * leaves New qualification at once; an upload already started is discarded.
+ * Refused once the upload has created the qualification: from then on the
+ * programme is corrected in the LMS.
+ */
+export async function recallFromLms(session: AuthenticatedSession, id: string) {
+  assertStudio(session);
+  const found = await getProject(session, id);
+  if (!found) throw new StudioError("That project was not found.");
+  if (found.qualificationId) throw new StudioError("The upload has already created the qualification, so the programme can no longer be recalled. Correct it in the LMS, in its Programme files.");
+  if (running.has(id)) throw new StudioError("The programme is being written; it can be recalled once that is finished.");
+  if (!found.project.approvedAt || found.project.status !== "built") throw new StudioError("The programme has not been transferred to the LMS, so there is nothing to recall.");
+  const job = found.project.ingestJobId && found.importStatus !== "discarded" ? found.project.ingestJobId : null;
+  if (job && found.importStatus === "reading") throw new StudioError("The LMS is still reading the upload. Recall it once the reading is finished.");
+  await withTenant(session.organisationId, async (tx) => {
+    if (job) await tx.update(aiImportJobs).set({ status: "discarded" }).where(eq(aiImportJobs.id, job));
+    await tx
+      .insert(studioAnswers)
+      .values({ organisationId: session.organisationId, projectId: id, key: RECALLED, value: found.plan as object })
+      .onConflictDoUpdate({ target: [studioAnswers.projectId, studioAnswers.key], set: { value: found.plan as object, updatedAt: new Date() } });
+    await tx
+      .update(studioProjects)
+      .set({
+        status: "units",
+        approvedAt: null,
+        approvedById: null,
+        ingestJobId: null,
+        message: "Recalled from the LMS. Change the study units if needed and approve them, then build the programme again.",
+        updatedAt: new Date(),
+      })
+      .where(eq(studioProjects.id, id));
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      actorRole: session.roles[0],
+      action: "studio.recalled_from_lms",
+      entityType: "studio_project",
+      entityId: id,
+      after: { uploadDiscarded: job },
+    });
+  });
 }
 
 /** One file, for download. */
@@ -403,7 +484,8 @@ export async function waitingForLms(session: AuthenticatedSession): Promise<Wait
     if (!p.approvedAt || p.status !== "built") continue;
     const found = await getProject(session, p.id);
     if (!found || found.qualificationId) continue;
-    out.push({ id: p.id, title: p.title, saqaId: p.saqaId, ingestJobId: p.ingestJobId, documents: found.files.filter((f) => f.kind === "built").length, approvedAt: p.approvedAt });
+    // An upload discarded in the LMS leaves the programme waiting, not half uploaded.
+    out.push({ id: p.id, title: p.title, saqaId: p.saqaId, ingestJobId: found.importStatus === "discarded" ? null : p.ingestJobId, documents: found.files.filter((f) => f.kind === "built").length, approvedAt: p.approvedAt });
   }
   return out;
 }

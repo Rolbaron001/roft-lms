@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/request";
-import { approveStudyUnits, createProject, sendToLms, startStudio, StudioAccessError, StudioError, type StudioSettings } from "@/lib/studio/projects";
+import { approveStudyUnits, createProject, recallFromLms, sendToLms, startStudio, StudioAccessError, StudioError, type StudioSettings } from "@/lib/studio/projects";
 import { StudioSourceError } from "@/lib/studio/sources";
 import { IngestError } from "@/lib/folder-import";
 import { PermissionDeniedError } from "@/lib/rbac";
@@ -111,6 +111,20 @@ export async function rewriteAction(_: StudioActionState, formData: FormData): P
   }
   revalidatePath(`/studio/${id}`);
   return { done: "Writing it again. The documents are rebuilt when it is done." };
+}
+
+export async function recallAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const session = await requireSession();
+  const id = text(formData, "projectId");
+  try {
+    await recallFromLms(session, id);
+  } catch (error) {
+    return failed(error);
+  }
+  revalidatePath(`/studio/${id}`);
+  revalidatePath("/studio");
+  revalidatePath("/qualifications");
+  return { done: "Recalled. Approve the study units again, then build." };
 }
 
 export async function sendAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {

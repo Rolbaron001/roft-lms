@@ -6,12 +6,12 @@ import { documentPlan, moduleByCode, type DocumentPlan } from "@/lib/studio/plan
 import type { ProgrammeSource, SourceModule } from "@/lib/studio/model";
 import { AppShell, Card } from "@/components/app-shell";
 import { fileTree } from "@/lib/programme-filing";
-import { ApproveForm, BuildForm, ProposeForm, RewriteForm } from "../studio-forms";
+import { ApproveForm, BuildForm, ProposeForm, RecallForm, RewriteForm } from "../studio-forms";
 import { Refresh } from "../refresh";
 import { studioDocuments } from "../documents";
 import { STATUS } from "../status";
 import { StudioGuide } from "../guide";
-import { studioSteps } from "../steps";
+import { canRecall, handover, handoverStatus, studioSteps } from "../steps";
 
 /** One programme in the studio: its study units, the build and what was built. */
 export default async function StudioProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ module?: string }> }) {
@@ -33,6 +33,20 @@ export default async function StudioProjectPage({ params, searchParams }: { para
   const marked = files.filter((f) => f.markedAt);
   const markedIds = new Set(marked.map((f) => f.id));
   const docs = plan ? documentPlan(source, plan) : null;
+  // Where the hand-over to the LMS stands (17 December 2026).
+  const facts = {
+    status: project.status,
+    approvedAt: project.approvedAt,
+    builtCount: built.length,
+    working,
+    ingestJobId: project.ingestJobId,
+    importStatus: found.importStatus,
+    qualificationId: found.qualificationId,
+  };
+  const state = handover(facts);
+  const recall = canRecall(facts) ? <RecallForm projectId={project.id} uploadStarted={state === "uploading"} /> : null;
+  const steps = studioSteps({ ...facts, id: project.id, hasPlan: !!plan, unitCount: plan?.studyUnits.length ?? 0 });
+  const last = steps[steps.length - 1];
   const rewritable = docs
     ? [
         { key: "hb-front", label: "Handbook: introduction and conclusion" },
@@ -52,7 +66,7 @@ export default async function StudioProjectPage({ params, searchParams }: { para
           {project.title}
         </h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          {working ? "Working" : (STATUS[project.status] ?? project.status)}
+          {working ? "Working" : (handoverStatus(state) ?? STATUS[project.status] ?? project.status)}
           {project.status === "building" || working ? ` · ${project.done} of ${project.total} documents` : ""}
           {` · ${source.modules.length} modules, ${source.exitLevelOutcomes.length} exit level outcomes`}
         </p>
@@ -60,18 +74,24 @@ export default async function StudioProjectPage({ params, searchParams }: { para
       </div>
 
       <StudioGuide
-        steps={studioSteps({
-          id: project.id,
-          hasPlan: !!plan,
-          unitCount: plan?.studyUnits.length ?? 0,
-          approvedAt: project.approvedAt,
-          builtCount: built.length,
-          working,
-          ingestJobId: project.ingestJobId,
-          firstDocumentId: groups[0]?.documents[0]?.id ?? null,
-          qualificationId: found.qualificationId,
-        })}
-        actions={plan && !project.approvedAt && !working ? { approve: <ApproveForm projectId={project.id} /> } : undefined}
+        steps={steps}
+        actions={
+          plan && !project.approvedAt && !working
+            ? { approve: <ApproveForm projectId={project.id} /> }
+            : state !== "not_yet"
+              ? {
+                  // The hand-over's own button, with the recall beside it while the LMS has not made the qualification.
+                  lms: (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Link href={last.href} className="inline-block rounded-md bg-[var(--brand-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+                        {last.button} →
+                      </Link>
+                      {recall}
+                    </div>
+                  ),
+                }
+              : undefined
+        }
       />
 
       <div className="space-y-6">
@@ -166,9 +186,13 @@ export default async function StudioProjectPage({ params, searchParams }: { para
 
         <div id="documents" />
         {built.length ? (
-          <Card title="3. Check the documents">
+          <Card title="3. The documents">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-[var(--muted)]">Open any document to read it here, then move through the rest with Next.</p>
+              <p className="max-w-3xl text-sm text-[var(--muted)]">
+                {state === "not_yet"
+                  ? "Open any document to read it here, then move through the rest with Next."
+                  : "Open any document to read it here. They are checked and corrected in the LMS once the upload has created the qualification; to change the study units first, recall the programme."}
+              </p>
               <div className="flex gap-2 text-sm">
                 {groups[0]?.documents[0] ? (
                   <Link href={`/studio/${project.id}/read/${groups[0].documents[0].id}`} className="rounded-md bg-[var(--brand-primary)] px-3 py-1.5 font-medium text-white hover:opacity-90">
@@ -211,41 +235,42 @@ export default async function StudioProjectPage({ params, searchParams }: { para
                 </div>
               ))}
             </div>
-            {!working ? <RewriteForm projectId={project.id} documents={rewritable} /> : null}
+            {/* Written again only before the hand-over: after it, the LMS's copy is the one corrected. */}
+            {!working && state === "not_yet" ? <RewriteForm projectId={project.id} documents={rewritable} /> : null}
           </Card>
         ) : null}
 
         <div id="send" />
+        <div id="lms" />
         {built.length && !working ? (
           <Card title="4. To the LMS">
-            {found.qualificationId ? (
+            {state === "created" ? (
               <p className="rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-950">
-                In the LMS: its documents are read and corrected there, in the same folders.{" "}
+                In the LMS as a draft qualification: its documents are read and corrected there, in the same folders.{" "}
                 <Link href={`/qualifications/${found.qualificationId}/files`} className="font-medium underline underline-offset-2">
                   Open its programme files
                 </Link>
               </p>
-            ) : project.approvedAt ? (
-              <div className="space-y-2 text-sm">
-                <p className="text-[var(--muted)]">
-                  Approved and built, so it is waiting under Qualifications, New qualification. Start the upload there: the regulator&apos;s documents go in first, as on any new qualification, then everything built.
-                  {project.ingestJobId ? " The upload has been started and is not finished yet." : ""}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {project.ingestJobId ? (
-                    <Link href={`/imports/${project.ingestJobId}`} className="rounded-md bg-[var(--brand-primary)] px-3 py-1.5 font-medium text-white hover:opacity-90">
-                      Continue the upload →
-                    </Link>
-                  ) : null}
-                  <Link href="/qualifications?view=add" className={project.ingestJobId ? "rounded-md border border-[var(--border)] px-3 py-1.5 hover:bg-[var(--border)]/40" : "rounded-md bg-[var(--brand-primary)] px-3 py-1.5 font-medium text-white hover:opacity-90"}>
-                    Go to New qualification →
+            ) : state !== "not_yet" ? (
+              <div className="space-y-3 text-sm">
+                <p className="font-semibold">The programme has been transferred to the LMS.</p>
+                <p className="max-w-3xl text-[var(--muted)]">{last.prompt}</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link href={last.href} className="rounded-md bg-[var(--brand-primary)] px-3 py-1.5 font-medium text-white hover:opacity-90">
+                    {last.button} →
                   </Link>
+                  {recall}
                 </div>
               </div>
+            ) : project.approvedAt ? (
+              // Approved but not finished building: the hand-over follows the build.
+              <p className="text-sm text-[var(--muted)]">It is transferred to the LMS once the build has finished without a document missing.</p>
             ) : (
               // Approved here, not by a jump back to section 1 (Heidi, 17 December 2026).
               <div className="space-y-2 text-sm">
-                <p className="text-amber-800">The study units are not approved yet. Approving them is the subject-matter sign-off; once approved, the programme waits under New qualification.</p>
+                <p className="text-amber-800">
+                  The study units are not approved yet. Approving them is the subject-matter sign-off; once approved{project.status === "built" ? "" : " and built"}, the programme is transferred to the LMS and waits under New qualification.
+                </p>
                 <ApproveForm projectId={project.id} />
               </div>
             )}

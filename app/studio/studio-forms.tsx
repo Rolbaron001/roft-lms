@@ -6,6 +6,7 @@ import {
   buildAction,
   createProjectAction,
   proposeUnitsAction,
+  recallAction,
   rewriteAction,
   sendAction,
   type StudioActionState,
@@ -158,6 +159,32 @@ export function RewriteForm({ projectId, documents }: { projectId: string; docum
         <button type="submit" disabled={pending} className={quiet}>Write it again</button>
         <Said state={state} />
       </div>
+    </form>
+  );
+}
+
+/**
+ * Takes the programme back from the LMS (17 December 2026). Asked once,
+ * because an upload already started there is discarded.
+ */
+export function RecallForm({ projectId, uploadStarted }: { projectId: string; uploadStarted: boolean }) {
+  const [state, act, pending] = useActionState(recallAction, {});
+  const warning = uploadStarted
+    ? "Recall the programme from the LMS? The upload started under New qualification is discarded. The study units go back to be approved and the programme built again."
+    : "Recall the programme from the LMS? It leaves New qualification. The study units go back to be approved and the programme built again.";
+  return (
+    <form
+      action={act}
+      onSubmit={(event) => {
+        if (!window.confirm(warning)) event.preventDefault();
+      }}
+      className="flex flex-wrap items-center gap-3"
+    >
+      <input type="hidden" name="projectId" value={projectId} />
+      <button type="submit" disabled={pending} className="rounded-md border border-[var(--border)] px-4 py-2 text-sm font-medium hover:bg-[var(--border)]/40 disabled:opacity-60">
+        {pending ? "Recalling..." : "Recall from the LMS"}
+      </button>
+      <Said state={state} />
     </form>
   );
 }

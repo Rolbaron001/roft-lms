@@ -2097,17 +2097,17 @@ Matrix`):
 - the studio says what to do next (16 December 2026, the pattern of the
   cohort pages): on its front page the mascot names the next step of the
   programme being worked on, with a button to it, and every programme has
-  its own button; on a programme, seven numbered steps from the
-  regulator's documents to the draft qualification, the current one
-  explained with a button straight to it. A set that was built before its
-  study units were approved still asks for the approval first;
+  its own button; on a programme, five numbered steps (the regulator's
+  documents, the study units proposed, approved, the programme built, then
+  transferred to the LMS), the current one explained with a button straight
+  to it. A set that was built before its study units were approved still
+  asks for the approval first;
 - the roll-out schedule has one **Assessment feedback** column, for workbooks
   and summatives alike (meeting of 15 December 2026); results follow 21 days
   of moderation by default.
 
-Any document can be written again with your instruction. **Send to the
-LMS** puts the whole set through the folder import, where you check what was
-read and the qualification is created in draft.
+Any document can be written again with your instruction until the programme
+is transferred to the LMS.
 
 **Reading, marking and correcting by hand (17 December 2026).**
 
@@ -2177,6 +2177,21 @@ programme approved and built in the studio waits under **Qualifications**,
 upload** hands it to the folder import with the regulator's documents first;
 you check what was read and the qualification is created in draft. An upload
 started and not finished shows **Continue the upload**.
+
+**Transferred and recalled (17 December 2026).** Once its study units are
+approved and it is built, the studio shows the programme as **transferred to
+the LMS**: reading and correcting its documents happen there, under the
+qualification's Programme files, not in the studio. Until the upload has
+created the qualification, **Recall from the LMS** takes it back. It asks
+once, then withdraws the approval, takes the programme off New qualification
+and discards an upload already started; the steps return to approving the
+study units and building the programme again. If the study units are changed
+before they are approved again, the workbooks and summative assessments are
+written afresh, since they are numbered by study unit; the handbook is written
+by curriculum topic and is kept, as is any document corrected by hand. If the
+study units come back unchanged, everything written is kept. A recall is not
+offered while the LMS is still reading the upload, nor once the qualification
+exists. Each recall is recorded in the audit trail.
 
 **The menu from anywhere (17 December 2026, every provider).** **Ctrl+M**
 opens the whole menu as a panel on the right, on any page, at any screen width
