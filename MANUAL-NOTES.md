@@ -2255,6 +2255,44 @@ the file's own properties). Curiosa's documents moved from Calibri to Open Sans
 this way, except those Heidi created, which keep her Calibri. Uploads still
 change serif fonts only.
 
+**Three kinds of programme (D144, 18 December 2026).** The studio builds a
+full qualification, a part qualification and a skills programme, each from the
+regulator's own documents, and tells them apart by reading them:
+
+- *A full qualification:* the qualification document, the curriculum and the
+  assessment specification (EISA). Every module in the curriculum is built.
+  The programme ends with a Mock EISA.
+- *A part qualification:* its own qualification document, the curriculum of the
+  whole qualification and the assessment specification. Only the modules the
+  part's own document lists are built (118710 takes 9 of the curriculum's 22);
+  the development notes name those left out.
+- *A skills programme:* its Skills Programme Document and its curriculum, two
+  documents. There is no EISA. The programme ends in a **FISA** (final
+  integrated supervised assessment) that the provider sets, conducts and
+  moderates. The FISA's time, total marks and pass mark come from the "Format of
+  FISA" section of the Skills Programme Document; where it asks for a practical
+  as well as a written assessment, both are built. Where the document is silent
+  the studio uses 3 hours, 100 marks and 60% and says so in the development
+  notes. The summatives of a skills programme pass at the FISA's pass mark.
+
+The FISA follows Heidi's examples (the Skills Development Facilitation
+Practitioner FISA, December 2026): a cover with the programme's facts, the
+candidate's details ending in Competent / Not Yet Competent, a score grid for
+the assessor and the moderator, the general FISA rules and the candidate's
+declaration; then one scenario for every section, each question part naming the
+criterion it tests. Part 2, the practical, has a brief, tasks with deliverables,
+an appendix of material to analyse, at least five probing questions (why, what
+if, when or result, how, embedded knowledge), the C / NYC rubric, compulsory
+sections marked * and the final decision with signatures. Version 2 of each part
+is the alternative instrument for re-assessment. The assessor guide's table is
+Question, Answer, Mark Allocation, Criteria Met. The look is the provider's own.
+
+File names: `{prefix} {SP number} FISA V{1|2} Part {1|2}`, with ` AG` for the
+assessor guide, e.g. `CF SP-220320 FISA V1 Part 1 AG.docx`. The LMS files a
+FISA's AG as an assessor guide, kept from learners, and shows the FISA with the
+programme documents. Documents of a skills programme name it by its SP number,
+never "SAQA ID".
+
 ## 7a. Enrolling a list into a cohort (18 November 2026)
 
 - **Where:** a cohort's page, **Learners**, "Add learners from a spreadsheet";

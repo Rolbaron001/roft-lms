@@ -67,7 +67,7 @@ const PROGRAMME = "Programme documents";
 const REGULATOR = "Regulator documents";
 const MODERATION = "Moderation";
 const SUB = ["Workbooks", "Summative assessments", "Handouts", "Facilitation plans", "Other documents"] as const;
-const PROGRAMME_ORDER = [/Study Unit Alignment/i, /Learning Programme Matrix/i, /Rollout Schedule\.docx$/i, /Rollout Schedule\.xlsx$/i, /Handbook/i, /Mock EISA/i, /Development Notes/i];
+const PROGRAMME_ORDER = [/Study Unit Alignment/i, /Learning Programme Matrix/i, /Rollout Schedule\.docx$/i, /Rollout Schedule\.xlsx$/i, /Handbook/i, /Mock EISA/i, /\bFISA\b/i, /Development Notes/i];
 
 type Placed = { top: string; sub: (typeof SUB)[number] | null; label: string; guide: boolean; rank: number };
 
@@ -88,7 +88,13 @@ export function place(entry: FilingEntry): Placed {
   if (ho) return { top, sub: "Handouts", label: `Handout ${Number(ho[1])}`, guide: false, rank: Number(ho[1]) };
   const fp = name.match(/\bFP\s?(\d+)\b/i);
   if (fp) return { top, sub: "Facilitation plans", label: `Facilitation plan, lecture ${Number(fp[1])}`, guide: false, rank: Number(fp[1]) };
-  const plain = name.replace(/^[A-Z]{1,4}\s+\d{4,6}\s+/, "").replace(/\.docx$/i, "").replace(/\.pdf$/i, " (PDF)").replace(/\.xlsx$/i, " (Excel)").replace(/\.pptx$/i, " (slides)").replace(/_/g, " ");
+  // A skills programme's FISA (D144): "CF SP-220320 FISA V1 Part 1 AG", with the programme documents.
+  const fisa = name.match(/\bFISA\s+V(\d+)\s+Part\s+(\d)\b/i);
+  if (fisa && top === PROGRAMME) {
+    const rank = PROGRAMME_ORDER.findIndex((r) => r.test(name));
+    return { top, sub: null, label: `FISA Version ${Number(fisa[1])}, Part ${fisa[2]} (${fisa[2] === "1" ? "written" : "practical"})${guide ? ": assessor guide" : ""}`, guide, rank: rank * 2 + (guide ? 1 : 0) };
+  }
+  const plain = name.replace(/^[A-Z]{1,4}\s+(?:SP-?)?\d{4,6}\s+/, "").replace(/\.docx$/i, "").replace(/\.pdf$/i, " (PDF)").replace(/\.xlsx$/i, " (Excel)").replace(/\.pptx$/i, " (slides)").replace(/_/g, " ");
   const byKind = entry.kind ? BY_KIND[entry.kind] : undefined;
   if (byKind && top !== PROGRAMME) return { top, sub: byKind.sub, label: plain, guide: byKind.guide, rank: 0 };
   if (top === PROGRAMME) {

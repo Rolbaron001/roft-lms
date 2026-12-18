@@ -130,6 +130,13 @@ export const names = {
    * programmes' mock papers never share a name in the library.
    */
   mockEisa: (n: Naming, guide = false) => `${n.provider} ${n.programme} Mock EISA${guide ? " AG" : ""}`,
+  /**
+   * A skills programme's FISA, as Heidi names hers ("Curiosa SDF FISA V1 Part
+   * 1"), with the studio's AG for the assessor guide (her answer of 18
+   * December 2026). Part 1 is the written component, Part 2 the practical;
+   * Version 2 is the re-assessment instrument.
+   */
+  fisa: (n: Naming, version: number, part: 1 | 2, guide = false) => `${n.provider} ${n.programme} FISA V${version} Part ${part}${guide ? " AG" : ""}`,
 };
 
 /* ------------------------------------------------------------------ */
@@ -161,7 +168,7 @@ export type ScheduleRow = {
   lecture: number | null;
   date: string;
   time: string;
-  kind: "induction" | "lecture" | "summative" | "moderation" | "revision" | "mock_eisa";
+  kind: "induction" | "lecture" | "summative" | "moderation" | "revision" | "mock_eisa" | "fisa";
   studyUnit: number | null;
   content: string;
   /**
@@ -196,10 +203,12 @@ export function* lectureDates(rules: ScheduleRules): Generator<string> {
   }
 }
 
-export function buildSchedule(source: ProgrammeSource, plan: StudyUnitPlan, docs: DocumentPlan, rules: ScheduleRules): Schedule {
+export function buildSchedule(source: ProgrammeSource, plan: StudyUnitPlan, docs: DocumentPlan, rules: ScheduleRules, fisa?: { practical: boolean }): Schedule {
   const rows: ScheduleRow[] = [];
   const dates = lectureDates(rules);
   const notes: string[] = [];
+  // A skills programme ends in the provider's own FISA, not an external EISA.
+  const skills = source.kind === "skills_programme";
   const first = parse(rules.induction);
   const monthOf = (date: string) => {
     const d = parse(date);
@@ -208,7 +217,9 @@ export function buildSchedule(source: ProgrammeSource, plan: StudyUnitPlan, docs
   const time = (a: string, b: string) => `${a} to ${b}`;
   rows.push({
     month: 1, lecture: null, date: rules.induction, time: time(rules.inductionStart, rules.inductionEnd), kind: "induction", studyUnit: null,
-    content: `Cohort induction and programme orientation: the qualification, study units 1 to ${plan.studyUnits.length} and the rules of the external assessment`,
+    content: skills
+      ? `Cohort induction and programme orientation: the skills programme, study units 1 to ${plan.studyUnits.length} and the rules of the final integrated supervised assessment (FISA)`
+      : `Cohort induction and programme orientation: the qualification, study units 1 to ${plan.studyUnits.length} and the rules of the external assessment`,
     workplace: "", handout: [], submission: [], workbookFeedback: [], assessmentFeedback: "",
   });
 
@@ -272,11 +283,26 @@ export function buildSchedule(source: ProgrammeSource, plan: StudyUnitPlan, docs
     pendingResults.push({ from: iso(ready), label: `Summative Assessment ${unit.number} feedback; Statement of Results and learner evaluation form issued` });
   }
 
-  for (let i = 0; i < rules.eisaPreparation; i += 1) {
-    const row = next();
-    row.kind = i === rules.eisaPreparation - 1 ? "mock_eisa" : "revision";
-    if (row.kind === "mock_eisa") row.time = time(rules.lectureStart, rules.summativeEnd);
-    row.content = row.kind === "mock_eisa" ? "Mock EISA under examination conditions" : `EISA preparation ${i + 1}: integrated revision across all exit level outcomes`;
+  if (skills) {
+    // Preparation, then the FISA itself; the provider sets the date, so it is
+    // on the schedule rather than left to a quality partner.
+    const preparation = Math.max(0, rules.eisaPreparation - 1);
+    for (let i = 0; i < preparation; i += 1) {
+      const row = next();
+      row.kind = "revision";
+      row.content = `FISA preparation ${i + 1}: integrated revision across all exit level outcomes`;
+    }
+    const sitting = next();
+    sitting.kind = "fisa";
+    sitting.time = time(rules.lectureStart, rules.summativeEnd);
+    sitting.content = `Final Integrated Supervised Assessment (FISA), Version 1: Part 1 (written)${fisa?.practical ? " and Part 2 (practical)" : ""}, supervised; Version 2 for re-assessment`;
+  } else {
+    for (let i = 0; i < rules.eisaPreparation; i += 1) {
+      const row = next();
+      row.kind = i === rules.eisaPreparation - 1 ? "mock_eisa" : "revision";
+      if (row.kind === "mock_eisa") row.time = time(rules.lectureStart, rules.summativeEnd);
+      row.content = row.kind === "mock_eisa" ? "Mock EISA under examination conditions" : `EISA preparation ${i + 1}: integrated revision across all exit level outcomes`;
+    }
   }
   while (pendingResults.length) {
     const p = pendingResults.shift()!;
@@ -285,7 +311,11 @@ export function buildSchedule(source: ProgrammeSource, plan: StudyUnitPlan, docs
     row.assessmentFeedback = p.label;
   }
 
-  notes.push("The external integrated summative assessment (EISA) is scheduled by the quality partner; candidates are registered once every internal requirement and the work experience are complete.");
+  notes.push(
+    skills
+      ? "The final integrated supervised assessment (FISA) is set, moderated and conducted by the provider under supervision; candidates sit it once every summative assessment is passed. The results go to the QCTO as the skills programme document requires."
+      : "The external integrated summative assessment (EISA) is scheduled by the quality partner; candidates are registered once every internal requirement and the work experience are complete.",
+  );
   notes.push(`No lectures on South African public holidays; a lecture that falls on one is not moved.`);
   const lastRow = rows[rows.length - 1];
   return { rows, months: lastRow ? monthOf(lastRow.date) : 0, lectures: lecture, notes };

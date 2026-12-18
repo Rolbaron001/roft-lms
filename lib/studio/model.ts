@@ -51,6 +51,25 @@ export type ProgrammeSource = {
   text: { curriculum: string; qualification: string; assessment: string };
 };
 
+/**
+ * How a programme names itself on every document: a qualification or part
+ * qualification by its SAQA ID, a skills programme by its SP number, which
+ * says what it is ("SP-220320").
+ */
+export function programmeId(source: Pick<ProgrammeSource, "kind" | "saqaId">): string {
+  return source.kind === "skills_programme" ? source.saqaId : `SAQA ID ${source.saqaId}`;
+}
+
+/** "qualification", "part qualification" or "skills programme", for sentences. */
+export function programmeKind(source: Pick<ProgrammeSource, "kind">): string {
+  return source.kind === "skills_programme" ? "skills programme" : source.kind === "part" ? "part qualification" : "qualification";
+}
+
+/** The label of the line that names the programme on a document's details table. */
+export function programmeLabel(source: Pick<ProgrammeSource, "kind">): string {
+  return source.kind === "skills_programme" ? "Skills Programme Title & ID" : "Qualification Title & SAQA ID";
+}
+
 /* ------------------------------------------------------------------ */
 /* Study units: the first thing a model is asked, and a person approves */
 
@@ -160,6 +179,102 @@ export const summativeSchema = z.object({
     .min(3),
 });
 export type SummativeContent = z.infer<typeof summativeSchema>;
+
+/* ------------------------------------------------------------------ */
+/* The FISA: a skills programme's final integrated supervised assessment */
+
+/**
+ * The written component, in the shape of Heidi's SDF examples (SP-220321,
+ * December 2026): one scenario for the whole paper, sections with a
+ * recommended time, questions numbered through the paper with their parts
+ * (1.1, 1.2), and under each part the assessment criterion or required
+ * knowledge it tests, in the skills programme document's own words. Each part
+ * carries its model answer and the points that earn its marks, which is the
+ * assessor guide's table.
+ */
+export const fisaWrittenSchema = z.object({
+  scenario: z.object({ title: z.string().min(3), paragraphs: z.array(z.string()).min(1) }),
+  sections: z
+    .array(
+      z.object({
+        title: z.string().min(3),
+        /** Recommended time for the section, in minutes. */
+        minutes: z.number().int().min(5),
+        questions: z
+          .array(
+            z.object({
+              title: z.string().min(3),
+              parts: z
+                .array(
+                  z.object({
+                    prompt: z.string().min(2),
+                    marks: z.number().int().min(1),
+                    /** "Assessment Criterion: ..." or "Required Knowledge: ...", from the skills programme document. */
+                    basis: z.string().min(3),
+                    /** "ELO 1", "ELO 1 AAC 2", "KM-01 KT0102". */
+                    criteria: z.array(z.string()).default([]),
+                    /** Wrong here would affect the safety of the candidate or others (the document's own test). */
+                    compulsory: z.boolean().default(false),
+                    answer: z.string().min(1),
+                    markPoints: z.array(z.object({ point: z.string().min(1), marks: z.number().min(0) })).min(1),
+                  }),
+                )
+                .min(1),
+            }),
+          )
+          .min(1),
+      }),
+    )
+    .min(1),
+});
+export type FisaWrittenContent = z.infer<typeof fisaWrittenSchema>;
+
+export const PROBING_CATEGORIES = ["why", "what_if", "when_result", "how", "embedded"] as const;
+export const PROBING_LABELS: Record<(typeof PROBING_CATEGORIES)[number], string> = {
+  why: "Why? (Justification)",
+  what_if: "What if? (Consequence)",
+  when_result: "When / Result? (Process and outcome)",
+  how: "How? (Problem-solving)",
+  embedded: "Embedded knowledge",
+};
+
+/**
+ * The practical component: a brief or job card, tasks the candidate performs
+ * or products they make, given material where a task needs something to work
+ * on (Heidi's WSP extract with five planted errors), and the assessor's
+ * probing questions by category. Judged Competent or Not Yet Competent;
+ * tasks marked compulsory must be Competent for the whole to be.
+ */
+export const fisaPracticalSchema = z.object({
+  title: z.string().min(3),
+  scenario: z.object({ title: z.string().min(3), paragraphs: z.array(z.string()).min(1) }),
+  /** What the candidate is asked to do, as a brief. */
+  brief: z.array(z.string()).min(1),
+  tasks: z
+    .array(
+      z.object({
+        title: z.string().min(3),
+        instructions: z.string().min(3),
+        deliverables: z.array(z.string()).min(1),
+        criteria: z.array(z.string()).default([]),
+        compulsory: z.boolean().default(false),
+        /** What the assessor expects to see: the model product, or what the candidate must find. */
+        expected: z.string().min(3),
+        competent: z.string().min(3),
+        notYetCompetent: z.string().min(3),
+      }),
+    )
+    .min(2),
+  appendix: z
+    .object({
+      title: z.string().min(3),
+      paragraphs: z.array(z.string()).default([]),
+      table: z.object({ header: z.array(z.string()).min(2), rows: z.array(z.array(z.string())).min(1) }).optional(),
+    })
+    .optional(),
+  questions: z.array(z.object({ category: z.enum(PROBING_CATEGORIES), question: z.string().min(5), modelAnswer: z.string().min(5) })).min(5),
+});
+export type FisaPracticalContent = z.infer<typeof fisaPracticalSchema>;
 
 /* ------------------------------------------------------------------ */
 /* The handbook, written one topic or practical skill at a time         */

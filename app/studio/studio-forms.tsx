@@ -37,7 +37,7 @@ export function NewProjectForm({ prefix }: { prefix: string }) {
   return (
     <form action={act} className="grid gap-4 sm:grid-cols-2">
       <div className="sm:col-span-2">
-        <Field label="The regulator's documents" hint="The qualification document, the curriculum document and the assessment specification (EISA), as PDFs. For a skills programme, its two documents.">
+        <Field label="The regulator's documents" hint="The qualification document, the curriculum document and the assessment specification (EISA), as PDFs; a part qualification's the same. For a skills programme, its Skills Programme Document and its curriculum: it ends in a FISA, not an EISA.">
           <input type="file" name="documents" multiple required accept=".pdf,.docx" className={input} />
         </Field>
       </div>
@@ -76,7 +76,7 @@ export function NewProjectForm({ prefix }: { prefix: string }) {
       <Field label="Days for marking and internal moderation" hint="Before summative results, the Statement of Results and the evaluation form go back to learners.">
         <input type="number" name="moderationDays" min={7} max={42} defaultValue={21} className={input} />
       </Field>
-      <Field label="EISA preparation lectures">
+      <Field label="Preparation lectures before the EISA or FISA">
         <input type="number" name="eisaPreparation" min={0} max={6} defaultValue={3} className={input} />
       </Field>
       <Field label="Year on the documents">

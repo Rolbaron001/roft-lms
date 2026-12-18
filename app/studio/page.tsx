@@ -48,7 +48,7 @@ export default async function StudioPage() {
           ) : (
             <>
               <p className="text-base font-bold">{projects.length ? "Every programme has been transferred to the LMS. Start the next one" : "Start your first programme"}</p>
-              <p className="mt-1 text-sm">Upload the qualification document, the curriculum and the assessment specification under Start a programme. They are read at once.</p>
+              <p className="mt-1 text-sm">Upload the qualification document, the curriculum and the assessment specification under Start a programme; for a skills programme, its Skills Programme Document and curriculum. They are read at once.</p>
               <a href="#start" className="mt-3 inline-block rounded-md bg-[var(--brand-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90">
                 Start a programme →
               </a>
@@ -92,7 +92,7 @@ export default async function StudioPage() {
             <Guide
               label="How it works"
               points={[
-                "Upload the three documents. They are read at once, without AI.",
+                "Upload the regulator's documents: three for a qualification or part qualification, two for a skills programme. They are read at once, without AI.",
                 "Switch on your AI extension and propose the study units; approve them or ask again.",
                 "Build. It takes a few hours for a full qualification; you can leave the page and come back.",
                 "Once approved and built, the programme is transferred to the LMS. Start its upload under New qualification; its documents are checked and corrected there. Until the qualification is created you can recall it to change the study units and build again.",

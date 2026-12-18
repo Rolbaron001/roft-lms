@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-assign-module-variable -- "module" here is a curriculum module in a local variable, never Node's module object. */
 import { box, details, grid, h1, h2, h3, p, writeDocx, hex, type Block, type Cell, type Look, type Table } from "./ooxml";
-import type { Activity, CheckedReading, FacilitationPlanContent, HandbookFront, HandbookPart, JobAidsContent, ProgrammeSource, SourceModule, StudyUnitPlan, SummativeContent, WorkbookContent } from "./model";
+import { programmeId, programmeKind, programmeLabel, type Activity, type CheckedReading, type FacilitationPlanContent, type HandbookFront, type HandbookPart, type JobAidsContent, type ProgrammeSource, type SourceModule, type StudyUnitPlan, type SummativeContent, type WorkbookContent } from "./model";
 import { moduleByCode, topicByCode, type DocumentPlan, type Schedule, type WorkbookPlan } from "./plan";
 import { SUMMATIVE } from "./prompts";
 
@@ -26,19 +26,19 @@ export type Context = {
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const days = (credits: number | null) => (credits ? `${(credits * 1.25).toFixed(2).replace(/\.?0+$/, "")} days` : "as stated in the curriculum");
 
-function footer(ctx: Context) {
+export function footer(ctx: Context) {
   return `© ${ctx.year} ${ctx.look.providerName}`;
 }
 
-function qualificationLine(ctx: Context) {
-  return `${ctx.source.title} (SAQA ID: ${ctx.source.saqaId})`;
+export function qualificationLine(ctx: Context) {
+  return ctx.source.kind === "skills_programme" ? `${ctx.source.title} (${ctx.source.saqaId})` : `${ctx.source.title} (SAQA ID: ${ctx.source.saqaId})`;
 }
 
-function curriculumLine(ctx: Context) {
+export function curriculumLine(ctx: Context) {
   return `${ctx.source.curriculumCode ?? "As stated"}  |  ${ctx.qualityPartner}`;
 }
 
-function titleBlock(ctx: Context, title: string, subtitle: string, small?: string): Block[] {
+export function titleBlock(ctx: Context, title: string, subtitle: string, small?: string): Block[] {
   const out: Block[] = [
     p(ctx.source.title.toUpperCase(), { style: "Small", bold: true, colour: hex(ctx.look.accent), after: 2 }),
     { kind: "p", style: "Title", runs: [{ text: title }] },
@@ -48,7 +48,7 @@ function titleBlock(ctx: Context, title: string, subtitle: string, small?: strin
   return out;
 }
 
-function blankForm(labels: string[][], look: Look): Table {
+export function blankForm(labels: string[][], look: Look): Table {
   return {
     kind: "table",
     widths: [20, 30, 20, 30],
@@ -59,7 +59,7 @@ function blankForm(labels: string[][], look: Look): Table {
   };
 }
 
-function writingSpace(lines = 3): Table {
+export function writingSpace(lines = 3): Table {
   return { kind: "table", widths: [100], rows: [{ cells: [{ blocks: Array.from({ length: lines }, () => p("", { after: 6 })) }] }] };
 }
 
@@ -112,7 +112,7 @@ function workbookHeader(ctx: Context, wb: WorkbookPlan, module: SourceModule, co
     ),
     details(
       [
-        ["Qualification Title & SAQA ID", qualificationLine(ctx)],
+        [programmeLabel(ctx.source), qualificationLine(ctx)],
         ["Curriculum Code & Quality Partner", curriculumLine(ctx)],
         [module.component === "practical" ? "Practical Skill Module" : "Knowledge Module", `${module.fullCode}: ${module.title} (NQF Level ${module.nqfLevel ?? ""}, Credits: ${module.credits ?? ""})`],
         ["Module Focus & Contact Time", `${content.focus} (minimum ${days(module.credits)})`],
@@ -179,7 +179,7 @@ function learnerItems(a: Activity, look: Look): Block[] {
 export async function renderWorkbook(ctx: Context, wb: WorkbookPlan, content: WorkbookContent): Promise<{ learner: Uint8Array; guide: Uint8Array }> {
   const module = moduleByCode(ctx.source, wb.module)!;
   const groups = numberActivities(content, wb);
-  const header = `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Workbook ${wb.number} (${module.code})`;
+  const header = `${programmeId(ctx.source)} | ${ctx.source.title}: Workbook ${wb.number} (${module.code})`;
 
   // The learner's workbook.
   const learner: Block[] = [
@@ -187,7 +187,7 @@ export async function renderWorkbook(ctx: Context, wb: WorkbookPlan, content: Wo
     h2("Learner and Assessment Administration Details"),
     blankForm([["Learner full name", "Learner contact details"], ["Training provider", "Facilitator / Assessor"], ["Date issued", "Date submitted"], ["Learner signature", "Assessor verification and date"]], ctx.look),
     h2("Learner Authenticity Declaration"),
-    box([`I declare that all responses in this formative workbook are my own original work, completed in accordance with the assessment guidelines of SAQA ID ${ctx.source.saqaId} (${module.code}).`, "Learner signature: ____________________     Date: ____________"], ctx.look),
+    box([`I declare that all responses in this formative workbook are my own original work, completed in accordance with the assessment guidelines of ${programmeId(ctx.source)} (${module.code}).`, "Learner signature: ____________________     Date: ____________"], ctx.look),
     h2("Curriculum Coverage and Workbook Activity Map"),
     coverageTable(ctx, wb, module, groups),
   ];
@@ -278,14 +278,16 @@ export async function renderSummative(
   content: SummativeContent,
   /** The Mock EISA: the same paper and guide, across every study unit. */
   mock?: { passPercent: number; minutes: number },
+  /** A study unit's own pass mark and time where they are not the provider's usual (a skills programme's). */
+  own?: { passPercent: number; minutes: number },
 ): Promise<{ script: Uint8Array; guide: Uint8Array }> {
   const su = ctx.plan.studyUnits.find((u) => u.number === unit);
-  const rules = mock ?? SUMMATIVE;
+  const rules = mock ?? own ?? SUMMATIVE;
   const label = mock ? "Mock EISA" : `Summative Assessment ${unit}`;
   const modules = [...new Set(content.sections.flatMap((s) => s.modules))].map((c) => moduleByCode(ctx.source, c)).filter((m): m is SourceModule => !!m);
   const total = content.sections.reduce((a, s) => a + sectionMarks(s), 0);
   const pass = Math.round((rules.passPercent / 100) * total);
-  const header = `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: ${label}${mock ? "" : `, Version ${version}`}`;
+  const header = `${programmeId(ctx.source)} | ${ctx.source.title}: ${label}${mock ? "" : `, Version ${version}`}`;
   const purpose = mock
     ? "A rehearsal of the external integrated summative assessment, under examination conditions, once every study unit is complete"
     : version === 1
@@ -295,7 +297,7 @@ export async function renderSummative(
     ...titleBlock(ctx, `${guide ? "Assessor Guide: " : ""}${label}${mock ? "" : `: Version ${version}`}`, mock ? "All study units" : `Study Unit ${unit}: ${su?.title ?? ""}`),
     details(
       [
-        ["Qualification Title & SAQA ID", qualificationLine(ctx)],
+        [programmeLabel(ctx.source), qualificationLine(ctx)],
         ["Curriculum Code & Quality Partner", curriculumLine(ctx)],
         [mock ? "Purpose" : "Version & Purpose", mock ? purpose : `Version ${version}: ${purpose}`],
         ["Modules Assessed", modules.map((m) => `• ${m.fullCode}: ${m.title} (NQF Level ${m.nqfLevel ?? ""}, Credits: ${m.credits ?? ""})`).join("\n")],
@@ -316,7 +318,7 @@ export async function renderSummative(
       [
         `You have ${rules.minutes / 60} hours (${rules.minutes} minutes) to answer every question in all ${content.sections.length} sections (${total} marks). You need ${pass} marks (${rules.passPercent}%) to ${mock ? "pass" : "be judged competent"}.`,
         "Answer in the spaces provided. Apply South African workplace practice and law to each scenario. No notes, devices or other help may be used unless the invigilator says so.",
-        `Declaration: I declare that all answers in this assessment are my own unaided work, completed under assessment conditions in accordance with the assessment guidelines of SAQA ID ${ctx.source.saqaId}.`,
+        `Declaration: I declare that all answers in this assessment are my own unaided work, completed under assessment conditions in accordance with the assessment guidelines of ${programmeId(ctx.source)}.`,
         "Learner signature: ____________________     Date: ____________",
       ],
       ctx.look,
@@ -405,7 +407,7 @@ export async function renderHandbook(ctx: Context, front: HandbookFront, parts: 
     p("", { after: 60 }),
     { kind: "p", style: "Title", align: "center", runs: [{ text: ctx.source.title }] },
     { kind: "p", style: "Subtitle", align: "center", runs: [{ text: "Learner Handbook" }] },
-    p(`SAQA ID ${ctx.source.saqaId}  |  NQF Level ${ctx.source.nqfLevel ?? ""}  |  ${ctx.source.totalCredits ?? ""} Credits`, { align: "center" }),
+    p(`${programmeId(ctx.source)}  |  NQF Level ${ctx.source.nqfLevel ?? ""}  |  ${ctx.source.totalCredits ?? ""} Credits`, { align: "center" }),
     p(`Curriculum ${ctx.source.curriculumCode ?? ""}`, { align: "center", style: "Small" }),
     p("", { after: 120 }),
     p(look.providerName, { align: "center", bold: true, colour: hex(look.primary) }),
@@ -490,7 +492,7 @@ export async function renderHandbook(ctx: Context, front: HandbookFront, parts: 
   }
   blocks.push(h1("Conclusion", true), ...front.conclusion.map((t) => p(t)));
 
-  return writeDocx({ look, title: `${ctx.source.title} Handbook`, headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Learner Handbook`, footerText: footer(ctx), blocks });
+  return writeDocx({ look, title: `${ctx.source.title} Handbook`, headerText: `${programmeId(ctx.source)} | ${ctx.source.title}: Learner Handbook`, footerText: footer(ctx), blocks });
 }
 
 /* ------------------------------------------------------------------ */
@@ -504,17 +506,21 @@ export async function renderAlignment(ctx: Context, docs: DocumentPlan, external
     ...titleBlock(ctx, "Study Unit Alignment", "Curriculum modules aligned to the exit level outcomes"),
     details(
       [
-        ["Qualification", qualificationLine(ctx)],
+        [s.kind === "skills_programme" ? "Skills Programme" : "Qualification", qualificationLine(ctx)],
         ["Curriculum Code", s.curriculumCode ?? ""],
         ["NQF Level & Credits", `NQF Level ${s.nqfLevel ?? ""}  |  ${s.totalCredits ?? ""} credits (${(s.totalCredits ?? 0) * 10} notional hours)`],
         ["Quality Partner", ctx.qualityPartner],
-        ["External Assessment", externalAssessment],
-        ["Structure", `${ctx.plan.studyUnits.length} study units anchored to the exit level outcomes`],
+        [s.kind === "skills_programme" ? "Final Assessment (FISA)" : "External Assessment", externalAssessment],
+        ["Structure", `${ctx.plan.studyUnits.length} study units ${s.kind === "skills_programme" ? "serving" : "anchored to"} the exit level outcomes`],
       ],
       look,
     ),
     h1("1. Method"),
-    p("Each exit level outcome of the qualification anchors one study unit. Every knowledge, practical skill and work experience module is assigned to one primary study unit, so that every credit is counted once. Where a module also serves another study unit, the link is recorded as supporting."),
+    p(
+      s.kind === "skills_programme"
+        ? "The skills programme document requires a formal summative assessment at the end of each module, so each study unit carries one module or two closely related ones and ends in its summative. Every knowledge, practical skill and work experience module is assigned to one primary study unit, so that every credit is counted once. The final integrated supervised assessment (FISA) follows the last study unit and covers every exit level outcome."
+        : `Each exit level outcome of the ${programmeKind(s)} anchors one study unit. Every knowledge, practical skill and work experience module is assigned to one primary study unit, so that every credit is counted once. Where a module also serves another study unit, the link is recorded as supporting.`,
+    ),
     h1("2. Study Units"),
     grid(
       [12, 22, 28, 24, 14],
@@ -555,7 +561,7 @@ export async function renderAlignment(ctx: Context, docs: DocumentPlan, external
     ),
   ];
   if (s.notes.length) blocks.push(h1("7. Notes on the Source Documents"), ...s.notes.map((n) => p(`•  ${n}`, { indent: 0.5 })));
-  return writeDocx({ look, title: "Study Unit Alignment", headerText: `SAQA ID ${s.saqaId} | ${s.title}: Study Unit Alignment`, footerText: footer(ctx), landscape: true, blocks });
+  return writeDocx({ look, title: "Study Unit Alignment", headerText: `${programmeId(s)} | ${s.title}: Study Unit Alignment`, footerText: footer(ctx), landscape: true, blocks });
 }
 
 export async function renderMatrix(ctx: Context, docs: DocumentPlan, n: { workbook: (w: WorkbookPlan) => string; summative: (u: number, v: number) => string; handbook: string }): Promise<Uint8Array> {
@@ -581,10 +587,15 @@ export async function renderMatrix(ctx: Context, docs: DocumentPlan, n: { workbo
     p("For the instructional designer and practitioners. It shows, for every module, the study unit that carries it, the handbook part that teaches it, the workbooks that practise it and the summative assessments that assess it."),
     grid([9, 25, 20, 14, 16, 16], ["Study Unit", "Module", "Topics / skills", "Handbook", "Workbooks", "Summative"], rows, look),
     h2("Further resources"),
-    p("•  The QCTO curriculum document, qualification document and external assessment specification for this qualification.", { indent: 0.5 }),
+    p(
+      ctx.source.kind === "skills_programme"
+        ? "•  The Skills Programme Document and the curriculum document for this skills programme."
+        : `•  The QCTO curriculum document, qualification document and external assessment specification for this ${programmeKind(ctx.source)}.`,
+      { indent: 0.5 },
+    ),
     p("•  The Acts and regulations named in the handbook, in their current published form.", { indent: 0.5 }),
   ];
-  return writeDocx({ look, title: "Learning Programme Matrix", headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Learning Programme Matrix`, footerText: footer(ctx), landscape: true, blocks });
+  return writeDocx({ look, title: "Learning Programme Matrix", headerText: `${programmeId(ctx.source)} | ${ctx.source.title}: Learning Programme Matrix`, footerText: footer(ctx), landscape: true, blocks });
 }
 
 const fmt = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
@@ -597,7 +608,7 @@ export async function renderSchedule(ctx: Context, schedule: Schedule, cohortNam
     ...titleBlock(ctx, `Training Roll-Out Schedule ${first?.slice(0, 4)} to ${last?.slice(0, 4)}`, `${ctx.source.title}, NQF Level ${ctx.source.nqfLevel ?? ""}, ${ctx.source.totalCredits ?? ""} credits`),
     details(
       [
-        ["Qualification", `${qualificationLine(ctx)}, curriculum ${ctx.source.curriculumCode ?? ""}`],
+        [ctx.source.kind === "skills_programme" ? "Skills Programme" : "Qualification", `${qualificationLine(ctx)}, curriculum ${ctx.source.curriculumCode ?? ""}`],
         ["Cohort", cohortName],
         ["Lectures", `${schedule.lectures} lectures over ${schedule.months} months, with the induction`],
         ["Facilitator / Assessor / Moderator", "To be confirmed"],
@@ -613,7 +624,7 @@ export async function renderSchedule(ctx: Context, schedule: Schedule, cohortNam
         // One feedback column, for workbooks and summatives alike (meeting of 15 December 2026).
         { header: true, cells: ["Mth", "No.", "Date", "Time", "Lecture and curriculum alignment", "Workplace experience", "WB handout", "WB submission", "Assessment feedback"].map((h) => ({ fill: hex(look.primary), header: true, blocks: [p(h, { bold: true, colour: "FFFFFF", after: 0, size: 16 })] })) },
         ...schedule.rows.map((r) => {
-          const fill = r.kind === "summative" || r.kind === "mock_eisa" ? hex(look.soft) : r.kind === "moderation" ? "F3F4F6" : undefined;
+          const fill = r.kind === "summative" || r.kind === "mock_eisa" || r.kind === "fisa" ? hex(look.soft) : r.kind === "moderation" ? "F3F4F6" : undefined;
           const cell = (t: string) => ({ fill, blocks: [p(t, { after: 0, size: 16 })] });
           return {
             cantSplit: true,
@@ -633,7 +644,7 @@ export async function renderSchedule(ctx: Context, schedule: Schedule, cohortNam
       ],
     },
   ];
-  return writeDocx({ look, title: "Roll-Out Schedule", headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Roll-Out Schedule`, footerText: footer(ctx), landscape: true, blocks });
+  return writeDocx({ look, title: "Roll-Out Schedule", headerText: `${programmeId(ctx.source)} | ${ctx.source.title}: Roll-Out Schedule`, footerText: footer(ctx), landscape: true, blocks });
 }
 
 /** Workbook and summative feedback in one column, as the meeting of 15 December 2026 asked. */
@@ -670,7 +681,7 @@ export async function renderNotes(ctx: Context, sections: { title: string; lines
     if (!s.lines.length) blocks.push(p("Nothing to report."));
     for (const l of s.lines) blocks.push(p(`•  ${l}`, { indent: 0.5, after: 2 }));
   }
-  return writeDocx({ look: ctx.look, title: "Development Notes", headerText: `SAQA ID ${ctx.source.saqaId} | Development Notes`, footerText: footer(ctx), blocks });
+  return writeDocx({ look: ctx.look, title: "Development Notes", headerText: `${programmeId(ctx.source)} | Development Notes`, footerText: footer(ctx), blocks });
 }
 
 /* ------------------------------------------------------------------ */
@@ -739,7 +750,7 @@ export async function renderFacilitationPlan(ctx: Context, lecture: LectureInfo,
     if (s.question) blocks.push(box([`**Question:** ${s.question.prompt}`, `**Answer:** ${s.question.answer}`], look));
   });
   blocks.push(h3("Wrap-up"), p(content.wrapUp));
-  return writeDocx({ look, title: `Facilitation Plan: Lecture ${lecture.number}`, headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Facilitation Plan, Lecture ${lecture.number}`, footerText: footer(ctx), blocks });
+  return writeDocx({ look, title: `Facilitation Plan: Lecture ${lecture.number}`, headerText: `${programmeId(ctx.source)} | ${ctx.source.title}: Facilitation Plan, Lecture ${lecture.number}`, footerText: footer(ctx), blocks });
 }
 
 /* ------------------------------------------------------------------ */
@@ -759,7 +770,7 @@ export async function renderJobAid(ctx: Context, unit: number, number: number, a
     for (const t of b.checklist) blocks.push(p(`☐  ${t}`, { indent: 0.5, after: 4 }));
     if (b.table) blocks.push(grid(b.table.header.map(() => 1), b.table.header, b.table.rows.map((r) => b.table!.header.map((_, i) => r[i] ?? "")), look));
   }
-  return writeDocx({ look, title: `Handout ${number}: ${aid.title}`, headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Study Unit ${unit}, Handout ${number}`, footerText: footer(ctx), blocks });
+  return writeDocx({ look, title: `Handout ${number}: ${aid.title}`, headerText: `${programmeId(ctx.source)} | ${ctx.source.title}: Study Unit ${unit}, Handout ${number}`, footerText: footer(ctx), blocks });
 }
 
 const READING_KIND_LABELS: Record<string, string> = { legislation: "Legislation", book: "Book", web: "Web page", standard: "Standard", article: "Article" };
@@ -785,7 +796,7 @@ export async function renderReadingList(ctx: Context, unit: number, number: numb
     ),
     p(`Every entry was checked when this list was written. Each link was opened and matched to its title; each book was found in the Open Library catalogue. Links move; if one no longer opens, tell your facilitator.`, { italic: true, style: "Small" }),
   ];
-  return writeDocx({ look, title: `Reading List: Study Unit ${unit}`, headerText: `SAQA ID ${ctx.source.saqaId} | ${ctx.source.title}: Study Unit ${unit}, Reading List`, footerText: footer(ctx), blocks });
+  return writeDocx({ look, title: `Reading List: Study Unit ${unit}`, headerText: `${programmeId(ctx.source)} | ${ctx.source.title}: Study Unit ${unit}, Reading List`, footerText: footer(ctx), blocks });
 }
 
 export { topicByCode };

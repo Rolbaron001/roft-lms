@@ -16,6 +16,9 @@ import {
 import { buildSchedule, checkStudyUnits, documentPlan, moduleByCode, names, type DocumentPlan, type Naming, type ScheduleRules, type WorkbookPlan } from "./plan";
 import {
   facilitationPlanPrompt,
+  fisaAvoid,
+  fisaPracticalPrompt,
+  fisaWrittenPrompt,
   handbookDigest,
   handbookExtraPrompt,
   handbookFrontPrompt,
@@ -25,11 +28,15 @@ import {
   readingListPrompt,
   studyUnitsPrompt,
   summativePrompt,
+  summativeRules,
   systemPrompt,
   workbookExtraPrompt,
   workbookPrompt,
   SUMMATIVE,
 } from "./prompts";
+import { fisaRules, type FisaRules } from "./fisa";
+import { fisaPracticalSchema, fisaWrittenSchema, PROBING_CATEGORIES, PROBING_LABELS, type FisaPracticalContent, type FisaWrittenContent } from "./model";
+import { fisaWrittenTotal, renderFisaPractical, renderFisaWritten } from "./render-fisa";
 import { z } from "zod";
 import { activitySchema, facilitationPlanSchema, jobAidsSchema, readingListSchema, type CheckedReading } from "./model";
 import { checkReadingList } from "./reading-check";
@@ -261,6 +268,37 @@ function summativeGaps(source: ProgrammeSource, modules: string[], content: Summ
   return gaps;
 }
 
+/** What a written FISA must have that this one does not. */
+export function fisaWrittenGaps(source: ProgrammeSource, rules: FisaRules, content: FisaWrittenContent): string[] {
+  const gaps: string[] = [];
+  const total = fisaWrittenTotal(content);
+  if (total !== rules.written.marks) gaps.push(`The marks total ${total}; they must total exactly ${rules.written.marks}.`);
+  const minutes = content.sections.reduce((a, s) => a + s.minutes, 0);
+  if (minutes > rules.written.minutes) gaps.push(`The sections' recommended times add up to ${minutes} minutes; the document allows ${rules.written.minutes}.`);
+  const parts = content.sections.flatMap((s) => s.questions.flatMap((q) => q.parts));
+  for (const part of parts) {
+    const points = part.markPoints.reduce((a, m) => a + m.marks, 0);
+    if (points !== part.marks) gaps.push(`"${part.prompt.slice(0, 60)}": its mark points add up to ${points}, not its ${part.marks} marks.`);
+  }
+  const named = parts.flatMap((part) => part.criteria).join(" | ").toUpperCase().replace(/\s+/g, " ");
+  for (const e of source.exitLevelOutcomes) {
+    if (!new RegExp(`ELO ${e.number}\\b`).test(named)) gaps.push(`ELO ${e.number} is not tested by any part.`);
+    else e.criteria.forEach((_, i) => {
+      if (!new RegExp(`ELO ${e.number} AAC ${i + 1}\\b`).test(named)) gaps.push(`ELO ${e.number} AAC ${i + 1} is not tested by any part.`);
+    });
+  }
+  return gaps;
+}
+
+/** What a practical FISA must have that this one does not. */
+export function fisaPracticalGaps(source: ProgrammeSource, content: FisaPracticalContent): string[] {
+  const gaps: string[] = [];
+  for (const c of PROBING_CATEGORIES) if (!content.questions.some((q) => q.category === c)) gaps.push(`No probing question of the kind "${PROBING_LABELS[c]}".`);
+  const named = content.tasks.flatMap((t) => t.criteria).join(" | ").toUpperCase();
+  for (const e of source.exitLevelOutcomes) if (!new RegExp(`ELO ${e.number}\\b`).test(named)) gaps.push(`ELO ${e.number} is not covered by any task.`);
+  return gaps;
+}
+
 const COVERAGE = /is not covered by any activity|^No activity covers/;
 
 const workbookExtraSchema = z.object({
@@ -386,6 +424,10 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   const style: string[] = [];
   const failures: string[] = [];
   const concurrency = input.concurrency ?? 2;
+  // A skills programme ends in its own FISA, and its summatives pass at the mark its document sets.
+  const skills = source.kind === "skills_programme";
+  const fisa = skills ? fisaRules(source) : null;
+  const saRules = summativeRules(source, fisa);
 
   // Workbooks.
   log(`${docs.workbooks.length} workbooks`);
@@ -405,12 +447,12 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   log(`${docs.summatives.length} summative assessments, two versions each`);
   failures.push(
     ...(await pool(docs.summatives, concurrency, async (sa) => {
-      const v1 = await askFor(input, `sa-${sa.studyUnit}-v1`, summativeSchema, summativePrompt(source, plan, sa.studyUnit, sa.modules, 1, []), (c) => summativeGaps(source, sa.modules, c));
+      const v1 = await askFor(input, `sa-${sa.studyUnit}-v1`, summativeSchema, summativePrompt(source, plan, sa.studyUnit, sa.modules, 1, [], saRules), (c) => summativeGaps(source, sa.modules, c));
       const avoid = v1.sections.flatMap((s) => [s.scenario ?? "", ...s.questions.map((q) => q.prompt)]).filter(Boolean);
-      const v2 = await askFor(input, `sa-${sa.studyUnit}-v2`, summativeSchema, summativePrompt(source, plan, sa.studyUnit, sa.modules, 2, avoid), (c) => summativeGaps(source, sa.modules, c));
+      const v2 = await askFor(input, `sa-${sa.studyUnit}-v2`, summativeSchema, summativePrompt(source, plan, sa.studyUnit, sa.modules, 2, avoid, saRules), (c) => summativeGaps(source, sa.modules, c));
       for (const [version, content] of [[1, v1], [2, v2]] as const) {
         style.push(...styleFindings(content, names.summative(n, sa.studyUnit, version)));
-        const out = await renderSummative(ctx, sa.studyUnit, version, content);
+        const out = await renderSummative(ctx, sa.studyUnit, version, content, undefined, skills ? saRules : undefined);
         files.set(`Study Unit ${sa.studyUnit}/${names.summative(n, sa.studyUnit, version)}.docx`, out.script);
         files.set(`Study Unit ${sa.studyUnit}/${names.summative(n, sa.studyUnit, version, true)}.docx`, out.guide);
       }
@@ -440,7 +482,7 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   );
 
   // What rules build without a model.
-  const schedule = buildSchedule(source, plan, docs, input.rules);
+  const schedule = buildSchedule(source, plan, docs, input.rules, fisa ? { practical: !!fisa.practical } : undefined);
   files.set(`${names.rollout(n)}.docx`, await renderSchedule(ctx, schedule, input.cohortName));
   const { writeXlsx } = await import("../xlsx-write");
   files.set(`${names.rollout(n)}.xlsx`, await writeXlsx([scheduleSheet(schedule)]));
@@ -467,7 +509,7 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
         },
       );
       style.push(...styleFindings(content, `Facilitation plan ${row.lecture}`));
-      const next = schedule.rows.find((r) => r.date > row.date && (r.kind === "lecture" || r.kind === "summative" || r.kind === "revision" || r.kind === "mock_eisa"));
+      const next = schedule.rows.find((r) => r.date > row.date && (r.kind === "lecture" || r.kind === "summative" || r.kind === "revision" || r.kind === "mock_eisa" || r.kind === "fisa"));
       const info: LectureInfo = {
         number: row.lecture!,
         studyUnit: row.studyUnit!,
@@ -505,8 +547,40 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
     })),
   );
 
-  // The Mock EISA: one integrated paper across every study unit.
-  failures.push(
+  // A skills programme's FISA: Part 1 written, Part 2 practical where its
+  // document asks for one; Version 2 written knowing Version 1, for re-assessment.
+  if (fisa) {
+    log(`FISA: two versions, ${fisa.practical ? "written and practical" : "written"}`);
+    failures.push(
+      ...(await pool(["fisa-written", ...(fisa.practical ? ["fisa-practical"] : [])], 1, async (component) => {
+        if (component === "fisa-written") {
+          const v1 = await askFor(input, "fisa-v1-written", fisaWrittenSchema, fisaWrittenPrompt(source, plan, fisa, 1, []), (c) => fisaWrittenGaps(source, fisa, c));
+          const v2 = await askFor(input, "fisa-v2-written", fisaWrittenSchema, fisaWrittenPrompt(source, plan, fisa, 2, fisaAvoid(v1)), (c) => fisaWrittenGaps(source, fisa, c));
+          for (const [version, content] of [[1, v1], [2, v2]] as const) {
+            style.push(...styleFindings(content, names.fisa(n, version, 1)));
+            const out = await renderFisaWritten(ctx, version, fisa, content);
+            files.set(`${names.fisa(n, version, 1)}.docx`, out.script);
+            files.set(`${names.fisa(n, version, 1, true)}.docx`, out.guide);
+          }
+        } else {
+          const v1 = await askFor(input, "fisa-v1-practical", fisaPracticalSchema, fisaPracticalPrompt(source, plan, fisa, 1, []), (c) => fisaPracticalGaps(source, c));
+          const avoid = [v1.scenario.title, ...v1.tasks.map((t) => t.title)];
+          const v2 = await askFor(input, "fisa-v2-practical", fisaPracticalSchema, fisaPracticalPrompt(source, plan, fisa, 2, avoid), (c) => fisaPracticalGaps(source, c));
+          for (const [version, content] of [[1, v1], [2, v2]] as const) {
+            style.push(...styleFindings(content, names.fisa(n, version, 2)));
+            const out = await renderFisaPractical(ctx, version, fisa, content);
+            files.set(`${names.fisa(n, version, 2)}.docx`, out.script);
+            files.set(`${names.fisa(n, version, 2, true)}.docx`, out.guide);
+          }
+        }
+        log(`  done: ${component}`);
+      })),
+    );
+  }
+
+  // The Mock EISA: one integrated paper across every study unit. Not for a
+  // skills programme, which has no EISA.
+  if (!skills) failures.push(
     ...(await pool(["mock-eisa"], 1, async () => {
       const mock = await askFor(input, "mock-eisa", summativeSchema, mockEisaPrompt(source, plan), (c) => {
         const total = c.sections.reduce((a, s) => a + s.questions.reduce((b, q) => b + q.marks, 0), 0);
@@ -522,12 +596,17 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   );
 
   const gaps: string[] = [];
-  const keys = [...docs.workbooks.map((w) => `wb-${w.number}`), ...docs.summatives.flatMap((s) => [`sa-${s.studyUnit}-v1`, `sa-${s.studyUnit}-v2`]), ...topics.map((t) => `hb-${t.code}`)];
+  const keys = [
+    ...docs.workbooks.map((w) => `wb-${w.number}`),
+    ...docs.summatives.flatMap((s) => [`sa-${s.studyUnit}-v1`, `sa-${s.studyUnit}-v2`]),
+    ...topics.map((t) => `hb-${t.code}`),
+    ...(fisa ? ["fisa-v1-written", "fisa-v2-written", ...(fisa.practical ? ["fisa-v1-practical", "fisa-v2-practical"] : [])] : []),
+  ];
   for (const key of keys) {
     const found = (await input.store.read(`${key}.gaps`)) as string[] | null;
     if (found?.length) gaps.push(...found.map((g) => `${key}: ${g}`));
   }
-  notes.push({ title: "Source documents", lines: source.notes });
+  notes.push({ title: "Source documents", lines: [...source.notes, ...(fisa?.notes ?? [])] });
   notes.push({ title: "Coverage still to check", lines: gaps });
   notes.push({ title: "Documents not built", lines: failures });
   notes.push({ title: "Reading lists: sources removed by the check", lines: readingNotes });
@@ -535,7 +614,7 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   notes.push({
     title: "What was built",
     lines: [
-      `${plan.studyUnits.length} study units; ${docs.workbooks.length} workbooks with assessor guides; ${docs.summatives.length} summative assessments in two versions with assessor guides; the handbook (${parts.size} of ${topics.length} parts); the roll-out schedule (Word and Excel); the study unit alignment; the learning programme matrix.`,
+      `${plan.studyUnits.length} study units; ${docs.workbooks.length} workbooks with assessor guides; ${docs.summatives.length} summative assessments in two versions with assessor guides; the handbook (${parts.size} of ${topics.length} parts); the roll-out schedule (Word and Excel); the study unit alignment; the learning programme matrix; ${fisa ? `the FISA in two versions (${fisa.practical ? "Part 1 written and Part 2 practical" : "written"}, ${fisa.written.passPercent}% to pass, ${fisa.written.minutes / 60} hours), with assessor guides` : "the Mock EISA with its assessor guide"}.`,
       "Work experience modules have no workbook: they are completed and signed off in the workplace.",
       "Word searches and crosswords are not used: workbooks are answered online.",
     ],

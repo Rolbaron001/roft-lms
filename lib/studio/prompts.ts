@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-assign-module-variable -- "module" here is a curriculum module in a local variable, never Node's module object. */
-import type { HandbookPart, ProgrammeSource, SourceModule, SourceTopic, StudyUnitPlan } from "./model";
+import { programmeId, programmeKind, type FisaWrittenContent, type HandbookPart, type ProgrammeSource, type SourceModule, type SourceTopic, type StudyUnitPlan } from "./model";
 import { moduleByCode, topicByCode, type WorkbookPlan } from "./plan";
+import type { FisaRules } from "./fisa";
 
 /**
  * What each model is asked.
@@ -21,7 +22,7 @@ import { moduleByCode, topicByCode, type WorkbookPlan } from "./plan";
 
 export function systemPrompt(source: ProgrammeSource, provider: string): string {
   return [
-    `You are an experienced South African occupational instructional designer and assessment developer. You write learning material for ${provider}, a skills development provider accredited by the QCTO, for the ${source.title} (SAQA ID ${source.saqaId}, NQF Level ${source.nqfLevel ?? "as stated"}).`,
+    `You are an experienced South African occupational instructional designer and assessment developer. You write learning material for ${provider}, a skills development provider accredited by the QCTO, for the ${source.title}, a ${programmeKind(source)} (${programmeId(source)}, NQF Level ${source.nqfLevel ?? "as stated"}).`,
     "Write for adult learners at that NQF level: clear, practical, workplace-based and accurate.",
     "Language rules, which are absolute:",
     "- British English throughout: organise, programme, colour, behaviour, analyse, centre, enrol, enrolment, judgement, labelled, catalogue, licence (noun). Never American spellings or idioms.",
@@ -87,6 +88,38 @@ export function studyUnitsPrompt(source: ProgrammeSource): string {
   const modules = source.modules
     .map((m) => `${m.code}: ${m.title} (${m.component}, ${m.credits ?? "?"} credits). Topics: ${m.topics.map((t) => `${t.code} ${t.title}`).join("; ")}`)
     .join("\n");
+  if (source.kind === "skills_programme") {
+    /*
+     * A skills programme has few outcomes (SP-220320 has one) and its document
+     * requires "formal summative assessments ... at the end of each
+     * module/topic". Curiosa's own SP-220320 and SP-260508 are taught in study
+     * units of one or two modules each, every unit ending in its summative.
+     */
+    return [
+      "Task: group the curriculum modules of this skills programme into study units.",
+      "",
+      "Exit level outcomes and associated assessment criteria (from the Skills Programme Document):",
+      outcomes,
+      "",
+      "Curriculum modules:",
+      modules,
+      "",
+      "The Skills Programme Document on assessment (extract):",
+      source.text.assessment.slice(0, 9000),
+      "",
+      "Rules:",
+      "- The document requires a formal summative assessment at the end of each module or topic, and each study unit ends in one summative assessment. So a study unit carries one module, or two closely related modules where their credits are small.",
+      "- Knowledge modules come first. A practical module and the work experience module that applies it belong in the same study unit.",
+      "- Every module (knowledge, practical and work experience) is the primary module of exactly one study unit, so all credits are counted once.",
+      "- Each study unit names the exit level outcome(s) it serves; with one outcome, every unit names it.",
+      "- Supporting links name a module (or one of its topics) that also serves the unit, with a short note.",
+      "- \"externalAssessment\" says in two or three sentences how the document's final integrated supervised assessment (FISA) is run: its parts, duration and pass mark. \"external\" says how the FISA draws on this unit, for example \"FISA: written scenario\" or \"FISA: written and practical\".",
+      "- \"qualityPartner\" is the quality partner the document names, or \"QCTO\" where it names none.",
+      "- Titles are short and descriptive in sentence case.",
+      "",
+      'Answer with one JSON object: {"externalAssessment": string, "qualityPartner": string, "studyUnits": [{"number": 1, "title": string, "outcomes": ["1"], "primary": ["KM-01", ...], "supporting": [{"code": "KM-01-KT01", "note": string}], "external": string, "rationale": string}]}',
+    ].join("\n");
+  }
   return [
     "Task: align the curriculum modules to the exit level outcomes to decide the study units of this qualification.",
     "",
@@ -201,7 +234,17 @@ export function handbookExtraPrompt(source: ProgrammeSource, module: SourceModul
 
 export const SUMMATIVE = { minutes: 180, marks: 100, passPercent: 75 };
 
-export function summativePrompt(source: ProgrammeSource, plan: StudyUnitPlan, unitNumber: number, modules: string[], version: number, avoid: string[]): string {
+/**
+ * A study unit's summative. A skills programme's are passed at the pass mark
+ * its own document sets for the FISA (60% for SP-220320, as Curiosa's own
+ * summatives for it are; 75% for SP-260508); a qualification's at the
+ * provider's 75%.
+ */
+export function summativeRules(source: ProgrammeSource, fisa: FisaRules | null): typeof SUMMATIVE {
+  return source.kind === "skills_programme" && fisa ? { ...SUMMATIVE, passPercent: fisa.written.passPercent } : SUMMATIVE;
+}
+
+export function summativePrompt(source: ProgrammeSource, plan: StudyUnitPlan, unitNumber: number, modules: string[], version: number, avoid: string[], rules: typeof SUMMATIVE = SUMMATIVE): string {
   const unit = plan.studyUnits.find((u) => u.number === unitNumber)!;
   const blocks = modules.map((c) => moduleBlock(moduleByCode(source, c)!)).join("\n\n");
   return [
@@ -209,7 +252,7 @@ export function summativePrompt(source: ProgrammeSource, plan: StudyUnitPlan, un
     version === 2
       ? "Version 2 is the alternative instrument used for re-assessment. It follows the same blueprint as Version 1 with entirely different scenarios, questions and correct answers."
       : "Version 1 is the instrument for the first attempt.",
-    `It is a supervised written assessment of ${SUMMATIVE.minutes / 60} hours (${SUMMATIVE.minutes} minutes) for ${SUMMATIVE.marks} marks; the pass mark is ${SUMMATIVE.passPercent}%.`,
+    `It is a supervised written assessment of ${rules.minutes / 60} hours (${rules.minutes} minutes) for ${rules.marks} marks; the pass mark is ${rules.passPercent}%.`,
     "",
     "It assesses these modules, through their topics, elements and internal assessment criteria:",
     blocks,
@@ -218,8 +261,8 @@ export function summativePrompt(source: ProgrammeSource, plan: StudyUnitPlan, un
     "1. Multiple choice (about 20 to 25 marks): 1-mark single-answer questions, 2-mark \"Select TWO answers\" questions (\"multi_select\") and 2 to 3 mark hybrid questions where the learner selects and justifies (\"short\" with options).",
     "2. True or false with rationale (about 10 to 15 marks): each statement 3 marks, 1 for the verdict and 2 for the rationale.",
     "3. Match the column (one item, 3 or 4 marks): realistic workplace situations in column A matched to the right responses in column B.",
-    "4. Scenario-based short questions (about 25 to 30 marks): one or two realistic South African business scenarios (retail, FMCG, an agency, B2B or a service business) with company policies, a brief or a table of figures; 2 to 6 mark questions that apply and analyse. Include two structured workplace templates of 5 marks each that the learner completes.",
-    "5. Scenario-based long questions (about 30 to 40 marks): an integrated case study with at least two evolving sub-scenarios (for example a mid-campaign performance review or a supplier dispute) that test monitoring and corrective action; questions that evaluate and recommend. Questions of 5 marks or more include \"Your response must:\" followed by the points required.",
+    `4. Scenario-based short questions (about 25 to 30 marks): one or two realistic South African workplace scenarios from the occupation this ${programmeKind(source)} prepares for (${source.title}), with workplace policies, a brief or a table of figures; 2 to 6 mark questions that apply and analyse. Include two structured workplace templates of 5 marks each that the learner completes.`,
+    "5. Scenario-based long questions (about 30 to 40 marks): an integrated case study from the same occupation with at least two evolving sub-scenarios (for example a problem that arises part-way through the work, or a dispute with a client, colleague or supplier) that test monitoring and corrective action; questions that evaluate and recommend. Questions of 5 marks or more include \"Your response must:\" followed by the points required.",
     "Within each section the questions move from lower to higher cognitive levels. Every internal assessment criterion of every module above is assessed by at least one question; each question names its Bloom's level and the criteria it assesses, written as \"KM-01 IAC0101\" (module, then criterion).",
     "Each question's answer gives the full model answer; \"markingGuide\" shows exactly how each mark is earned (one line per mark point, or a rubric with levels for open questions).",
     avoid.length ? `\nVersion 1 used these questions; do not reuse their scenarios, wording or answers:\n${avoid.map((a) => `- ${a.slice(0, 160)}`).join("\n")}` : "",
@@ -386,13 +429,113 @@ export function mockEisaPrompt(source: ProgrammeSource, plan: StudyUnitPlan): st
 }
 
 export function handbookFrontPrompt(source: ProgrammeSource, plan: StudyUnitPlan): string {
+  const skills = source.kind === "skills_programme";
+  const kind = programmeKind(source);
   return [
-    `Task: write the introduction, the "how to use this handbook" page and the conclusion of the learner handbook for the ${source.title}.`,
+    `Task: write the introduction, the "how to use this handbook" page and the conclusion of the learner handbook for the ${source.title}, a ${kind}.`,
     "Study units:",
     ...plan.studyUnits.map((u) => `- Study Unit ${u.number}: ${u.title} (modules ${u.primary.join(", ")})`),
-    `External assessment: ${source.text.assessment.slice(0, 2500)}`,
+    `${skills ? "Final integrated supervised assessment (FISA), from the Skills Programme Document" : "External assessment"}: ${source.text.assessment.slice(0, 2500)}`,
     "",
-    "Requirements: the introduction (4 to 6 paragraphs) explains the occupation, the qualification and how it is structured and assessed; \"how to use\" (3 to 5 paragraphs) explains how the handbook relates to the workbooks, summative assessments and the workplace; the conclusion (3 to 4 paragraphs) looks ahead to the external assessment and the learner's career.",
+    `Requirements: the introduction (4 to 6 paragraphs) explains the occupation, the ${kind} and how it is structured and assessed; "how to use" (3 to 5 paragraphs) explains how the handbook relates to the workbooks, summative assessments and the workplace; the conclusion (3 to 4 paragraphs) looks ahead to ${skills ? "the final integrated supervised assessment (FISA) that the provider conducts once every summative assessment is passed" : "the external assessment"} and the learner's career.`,
     'Answer with one JSON object: {"introduction": [string], "howToUse": [string], "conclusion": [string]}',
+  ].join("\n");
+}
+
+/* ------------------------------------------------------------------ */
+/* The FISA                                                            */
+
+function outcomesBlock(source: ProgrammeSource): string {
+  return source.exitLevelOutcomes.map((e) => `ELO ${e.number}: ${e.description}\n${e.criteria.map((c, i) => `  AAC ${i + 1}: ${c}`).join("\n")}`).join("\n");
+}
+
+function modulesOutline(source: ProgrammeSource): string {
+  return source.modules.map((m) => `${m.fullCode}: ${m.title} (${m.component}, ${m.credits ?? "?"} credits). ${m.topics.map((t) => `${t.code} ${t.title}`).join("; ")}`).join("\n");
+}
+
+/** What Version 2 must not repeat: Version 1's scenario and questions. */
+export function fisaAvoid(v1: FisaWrittenContent): string[] {
+  return [v1.scenario.title, ...v1.sections.flatMap((s) => s.questions.flatMap((q) => q.parts.map((p) => p.prompt)))];
+}
+
+const VERSION_TEXT = (version: number) =>
+  version === 2
+    ? "This is Version 2, the alternative instrument for re-assessment of candidates judged Not Yet Competent on Version 1. It follows the same blueprint with an entirely different scenario, questions and answers: the document forbids using a FISA instrument verbatim for re-assessment."
+    : "This is Version 1, the instrument for the first sitting.";
+
+/**
+ * The written component, after Heidi's SDF example (Part 1, Knowledge): one
+ * scenario for every section, a recommended time per section, questions with
+ * parts, and under each part the criterion it tests in the document's words.
+ */
+export function fisaWrittenPrompt(source: ProgrammeSource, plan: StudyUnitPlan, rules: FisaRules, version: number, avoid: string[]): string {
+  const w = rules.written;
+  return [
+    `Task: write Part 1, the written component of the Final Integrated Supervised Assessment (FISA), Version ${version}, with its assessor guide, for the ${source.title} (${programmeId(source)}).`,
+    VERSION_TEXT(version),
+    "",
+    "What the Skills Programme Document says about the FISA. Follow it exactly: its format, the tasks it prescribes, its duration and its pass mark:",
+    source.text.assessment.slice(0, 14000),
+    "",
+    "Exit level outcomes and associated assessment criteria:",
+    outcomesBlock(source),
+    "",
+    "Study units (taught before the FISA):",
+    ...plan.studyUnits.map((u) => `- Study Unit ${u.number}: ${u.title} (${u.primary.join(", ")})`),
+    "",
+    "Modules and topics:",
+    modulesOutline(source),
+    "",
+    "Requirements:",
+    `- A supervised written assessment of at most ${w.minutes / 60} hours (${w.minutes} minutes) for exactly ${w.marks} marks; ${w.passPercent}% is competent.`,
+    "- Integrated: ONE realistic South African workplace scenario of 250 to 450 words, from the occupation this skills programme prepares for, used for every section. Its business and people are fictional; it states the facts, figures and problems the questions draw on.",
+    "- Where the document prescribes what the candidate must produce (for example an assessment plan, an instrument, a marking guide and a developer's report), the paper is made of exactly those tasks, in the document's order, each a question with its parts.",
+    "- Otherwise two to four sections, each with a recommended time in minutes (together within the time allowed), and questions numbered through the paper, each with two to five parts. Questions move from analysis to planning to evaluation; recall alone is not enough at this level.",
+    "- Every exit level outcome and every associated assessment criterion is tested by at least one part. Each part names in \"criteria\" what it tests, written \"ELO 1 AAC 2\", and gives in \"basis\" the criterion in the document's own words, beginning \"Assessment Criterion: \" or \"Required Knowledge: \".",
+    "- Do not reuse anything the summative assessments or workbooks would contain: the FISA may not contain any assessment used in continuous assessment.",
+    "- \"compulsory\" is true only for a part where a wrong answer would affect the safety of the candidate or others, as the document defines compulsory sections; otherwise false.",
+    "- Each part's \"answer\" is the full model answer. \"markPoints\" lists the points that earn its marks, one point per line with its marks; they add up to exactly the part's marks.",
+    "- Do not number questions or parts yourself; the document is numbered when it is written.",
+    avoid.length ? `\nVersion 1 used this scenario and these questions; do not reuse them, their wording or their answers:\n${avoid.map((a) => `- ${a.slice(0, 160)}`).join("\n")}` : "",
+    "",
+    'Answer with one JSON object: {"scenario": {"title": string, "paragraphs": [string]}, "sections": [{"title": string, "minutes": number, "questions": [{"title": string, "parts": [{"prompt": string, "marks": number, "basis": string, "criteria": ["ELO 1 AAC 2"], "compulsory": false, "answer": string, "markPoints": [{"point": string, "marks": number}]}]}]}]}',
+  ].join("\n");
+}
+
+/**
+ * The practical component, after Heidi's SDF example (Part 2) and the
+ * SP-260508 document: a brief or job card, tasks with what the candidate
+ * produces, given material to work on where a task needs it, the assessor's
+ * probing questions by category, Competent or Not Yet Competent.
+ */
+export function fisaPracticalPrompt(source: ProgrammeSource, plan: StudyUnitPlan, rules: FisaRules, version: number, avoid: string[]): string {
+  const minutes = rules.practical?.minutes ?? 180;
+  return [
+    `Task: write Part 2, the practical component of the Final Integrated Supervised Assessment (FISA), Version ${version}, with its assessor guide, for the ${source.title} (${programmeId(source)}).`,
+    VERSION_TEXT(version),
+    "",
+    "What the Skills Programme Document says about the FISA. Follow its standards for the practical exactly:",
+    source.text.assessment.slice(0, 14000),
+    "",
+    "Exit level outcomes and associated assessment criteria:",
+    outcomesBlock(source),
+    "",
+    "Study units:",
+    ...plan.studyUnits.map((u) => `- Study Unit ${u.number}: ${u.title} (${u.primary.join(", ")})`),
+    "",
+    "Modules and topics:",
+    modulesOutline(source),
+    "",
+    "Requirements:",
+    `- A supervised practical of ${minutes / 60} hours (${minutes} minutes), judged Competent or Not Yet Competent. No marks.`,
+    "- A realistic South African workplace scenario from the occupation (fictional business and people) and a brief or job card telling the candidate what to show, do or produce and to what standard.",
+    "- Two to five tasks. Together they cover everything the document says candidates must be able to do in the practical, and every exit level outcome; each names in \"criteria\" what it covers (\"ELO 1 AAC 2\"), lists its deliverables, and says in \"expected\" exactly what the assessor looks for (the model product, or the errors the candidate must find and the correction for each).",
+    "- Where a task needs something to work on (for example a draft plan with deliberate errors to find and correct, or a sample portfolio of evidence to audit), put that material in \"appendix\", as paragraphs and at most one table, written so the planted errors are there to be found. \"expected\" names each one.",
+    "- \"compulsory\" is true for a task the candidate must pass to be Competent overall: where doing it wrongly would affect the safety of the candidate or others, as the document defines compulsory sections. At least one task is compulsory only if the work genuinely involves safety; otherwise none.",
+    "- \"competent\" and \"notYetCompetent\" describe in observable terms what each judgement looks like for the task.",
+    "- Probing questions for the assessor to ask during or after the task: at least five, with at least one of each category: \"why\" (justification), \"what_if\" (consequence), \"when_result\" (process and outcome), \"how\" (problem-solving) and \"embedded\" (the knowledge behind the work). Each has a model answer.",
+    avoid.length ? `\nVersion 1 used this scenario and these tasks; do not reuse them:\n${avoid.map((a) => `- ${a.slice(0, 160)}`).join("\n")}` : "",
+    "",
+    'Answer with one JSON object: {"title": string, "scenario": {"title": string, "paragraphs": [string]}, "brief": [string], "tasks": [{"title": string, "instructions": string, "deliverables": [string], "criteria": ["ELO 1 AAC 2"], "compulsory": false, "expected": string, "competent": string, "notYetCompetent": string}], "appendix"?: {"title": string, "paragraphs": [string], "table"?: {"header": [string], "rows": [[string]]}}, "questions": [{"category": "why"|"what_if"|"when_result"|"how"|"embedded", "question": string, "modelAnswer": string}]}',
   ].join("\n");
 }

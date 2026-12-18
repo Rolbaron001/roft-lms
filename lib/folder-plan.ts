@@ -201,6 +201,10 @@ const DOCUMENT_RULES: { match: RegExp; kind: string }[] = [
    * learners keep (job aids and reading lists), taught from as a guide is.
    */
   { match: /\bmock\s*EISA\b[^/]*\b(AG|memo)\b/i, kind: "summative_memorandum" },
+  // A skills programme's FISA from the studio (D144, 18 December 2026):
+  // "CF SP-220320 FISA V1 Part 1 AG" is the assessor guide, withheld; without
+  // this the later FISA rule filed it as the candidate's paper.
+  { match: /\bFISA\b[^/]*\b(AG|memo)\b/i, kind: "summative_memorandum" },
   { match: /\bmock\s*EISA\b/i, kind: "summative_assessment" },
   { match: /\bFP\s?\d+\b|\bFP template\b/i, kind: "facilitation_plan" },
   { match: /\bHO\s?\d+\b/i, kind: "theory_guide" },
