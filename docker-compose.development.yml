@@ -32,6 +32,15 @@
 
 name: roft-lms-dev
 
+# Container logs, capped, as on live: see the note in
+# docker-compose.production.yml. The development application takes it at its
+# next deploy; its database at the next time it is recreated.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   # Named app-dev, never app. Compose gives every service its own name on
   # every network it joins, and this one joins live's `edge` network, where
@@ -45,6 +54,7 @@ services:
     # written into this project's .env by scripts/deploy-development.sh.
     image: ghcr.io/rolbaron001/roft-lms-app:${IMAGE_TAG:?set by scripts/deploy-development.sh}
     restart: unless-stopped
+    logging: *logging
     environment:
       NODE_ENV: production
       DATABASE_URL: postgres://roft_app:${ROFT_APP_DB_PASSWORD:?}@db:5432/${POSTGRES_DB:-roft_lms}
@@ -118,6 +128,7 @@ services:
   db:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
@@ -143,6 +154,7 @@ services:
   tools:
     image: ghcr.io/rolbaron001/roft-lms-tools:${IMAGE_TAG:?set by scripts/deploy-development.sh}
     profiles: ["tools"]
+    logging: *logging
     environment:
       NODE_ENV: production
       DATABASE_URL: postgres://roft_app:${ROFT_APP_DB_PASSWORD:?}@db:5432/${POSTGRES_DB:-roft_lms}

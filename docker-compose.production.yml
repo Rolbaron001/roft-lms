@@ -16,10 +16,23 @@
 
 name: roft-lms
 
+# Container logs, capped. Docker's default keeps every line a container ever
+# writes, in one file that grows until the disk is full: no rotation was set
+# here or in the server's own Docker settings (found 18 December 2026, risk
+# register R20). Three files of 10 MB each per container, oldest dropped first,
+# which is weeks of ordinary running. Takes effect when a container is
+# recreated, which every release does.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *logging
     ports:
       - "80:80"
       - "443:443"
@@ -51,6 +64,7 @@ services:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
+    logging: *logging
     environment:
       NODE_ENV: production
       # The application role: bound by row-level security.
@@ -184,6 +198,7 @@ services:
       dockerfile: Dockerfile
       target: tools
     profiles: ["tools"]
+    logging: *logging
     environment:
       NODE_ENV: production
       DATABASE_URL: postgres://roft_app:${ROFT_APP_DB_PASSWORD:?}@db:5432/${POSTGRES_DB:-roft_lms}
@@ -280,6 +295,7 @@ services:
       dockerfile: Dockerfile
       target: tools
     restart: unless-stopped
+    logging: *logging
     command: ["npx", "tsx", "scripts/mail-receiver.mts"]
 
     # Off by default, and no longer listening on the internet.
@@ -339,6 +355,7 @@ services:
   db:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}

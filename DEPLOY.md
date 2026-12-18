@@ -345,6 +345,14 @@ worse than one who was never sent it.
 
 ## Everyday operations
 
+### Container logs are capped
+
+Every container keeps at most three log files of 10 MB each; the oldest is
+dropped first (the `x-logging` block in both compose files, since 18 December
+2026). Nothing needs setting on the server. Older lines are gone once a file
+rotates, so read a fault's log the day it happens:
+`docker compose -f docker-compose.production.yml logs --tail=200 app`.
+
 ### A development site beside live
 
 **On Curiosa's server since 24 September 2026.** Changes no longer go straight
