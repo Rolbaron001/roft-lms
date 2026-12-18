@@ -154,6 +154,26 @@ describe("the documents", () => {
     expect(await zip.file("word/footer1.xml")!.async("string")).toContain("NUMPAGES");
   });
 
+  it("gives every table 0.20 cm cell margins by default and lets nothing float (Roland, 18 December)", async () => {
+    const logo = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 200, 0, 0, 0, 100]);
+    const bytes = await writeDocx({
+      look: { ...LOOK, logoPng: logo, logoAspect: 2 },
+      title: "T",
+      headerText: "H",
+      footerText: "F",
+      blocks: [{ kind: "logo", widthCm: 6 }, p("Hello"), grid([1, 1], ["A", "B"], [["1", "2"]], LOOK)],
+    });
+    const zip = await JSZip.loadAsync(bytes);
+    const styles = await zip.file("word/styles.xml")!.async("string");
+    const defaultTable = /w:styleId="TableNormal"[\s\S]*?<\/w:style>/.exec(styles)![0];
+    for (const side of ["top", "left", "bottom", "right"]) expect(defaultTable).toContain(`<w:${side} w:w="113" w:type="dxa"/>`);
+    for (const part of ["word/document.xml", "word/header1.xml"]) {
+      const xml = await zip.file(part)!.async("string");
+      expect(xml).toContain("wp:inline");
+      for (const floating of ["wp:anchor", "w:framePr", "w:tblpPr", "txbx", "w:pict"]) expect(xml).not.toContain(floating);
+    }
+  });
+
   it("labels a workbook and a summative the way the platform captures them", async () => {
     const plan = documentPlan(source, HEIDI);
     const wb = plan.workbooks[0];

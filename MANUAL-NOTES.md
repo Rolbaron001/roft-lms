@@ -2208,6 +2208,53 @@ the cohorts the facilitator is assigned to: named as the cohort's facilitator,
 taking one of its sessions, or named on its programme where the cohort names no
 facilitator of its own. A facilitator assigned to none is told so on Home.
 
+**Fonts in uploaded documents (18 December 2026, providers with their own
+typeface).** A provider that sets its own typeface under **Settings, Branding**
+gets its Word and PowerPoint files in that typeface's faces as they are
+uploaded, through Programme files or a folder upload (including the studio's
+hand-over). Every serif font a file names (Times New Roman, Cambria, Georgia and
+the like) becomes the text face; a serif heading font in the file's theme
+becomes the heading face. For the Montserrat and Open Sans typeface these are
+Open Sans and Montserrat. Sans-serif fonts such as Calibri or Arial are kept as
+the author set them; symbol and monospaced fonts are never changed; text,
+layout, colours and pictures are untouched. A provider without its own
+typeface gets its files exactly as uploaded. Learners' evidence is never
+changed. What a provider needs: anyone opening a downloaded file in Word should
+have the typeface's fonts installed (Open Sans and Montserrat are free from
+Google Fonts), or Word substitutes its own.
+
+**Fonts in the document reader (18 December 2026, every provider).** A Word
+file is drawn with the fonts it names. Where a device lacks one, the reader
+uses a face this site serves (Carlito for Calibri, which has the same letter
+widths; Open Sans; Montserrat) and then the font's own family, so a sans-serif
+document never falls back to the browser's serif.
+
+**Layout of programme documents (18 December 2026).** Two rules hold for every
+document a provider uploads, and the studio writes its own documents to them:
+nothing floats (headings are paragraphs, never text boxes or frames; the logo
+and pictures sit in line with text; tables are never positioned), and table
+cells have margins of 0.20 cm on all four sides, set as the document's default.
+A floating heading is not read as a heading and shows out of place in the
+reader. For Curiosa the full rules (A4, 2.0 cm margins, colours, fonts,
+numbering, tables, header and footer, file names, and the look of the
+screens) are in **Curious Clara**, the style guide Heidi refers to by that
+name: `Design/Curious Clara - Style Guide.docx`, built by
+`scripts/curious-clara.mts` with the studio's own writer. It guides Curious
+Callum, Curiosa's name for the LMS and the Studio. Another provider would set
+its own.
+
+**Making a provider's documents to its style (18 December 2026).** Roland:
+every Curiosa document is made to one standard from now on, the way the Studio
+makes programme documents. `scripts/curiosa-doc.mts` turns a plain marked-up
+text into a Word file with the Studio's own writer, in the Curiosa Foundation
+look; the `curiosa-documents` skill (`.claude/skills/curiosa-documents/`)
+describes how. For a provider's older documents, `scripts/document-fonts.mts`
+can also move one named font to the provider's face (`--provider`, `--also`)
+while leaving the files a named person created (`--keep-creator`, read from
+the file's own properties). Curiosa's documents moved from Calibri to Open Sans
+this way, except those Heidi created, which keep her Calibri. Uploads still
+change serif fonts only.
+
 ## 7a. Enrolling a list into a cohort (18 November 2026)
 
 - **Where:** a cohort's page, **Learners**, "Add learners from a spreadsheet";

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/i18n";
+import { readerFontFamily, readerStylesheet } from "@/lib/document-fonts-shape";
 
 /**
  * A document read as its pages (Roland, 19 November 2026): "I just want a
@@ -58,6 +59,13 @@ export function PageReader({ src, downloadHref, kind }: { src: string; downloadH
             renderFootnotes: true,
             useBase64URL: true,
           });
+          // Fonts a device may not have: see lib/document-fonts-shape.ts.
+          for (const sheet of Array.from(target.querySelectorAll("style"))) {
+            sheet.textContent = readerStylesheet(sheet.textContent ?? "");
+          }
+          for (const element of Array.from(target.querySelectorAll<HTMLElement>("[style*='font-family']"))) {
+            element.style.fontFamily = readerFontFamily(element.style.fontFamily);
+          }
           const sections = Array.from(target.querySelectorAll<HTMLElement>("section.docx"));
           for (const section of sections) {
             section.style.margin = "0 auto 16px";

@@ -549,6 +549,7 @@ export const server = {
   "said.document-correction.073b0f24": "That document was not found.",
   "said.document-correction.5ccd7f8c": "That document is not filed with anything that can take a corrected version.",
   "said.document-correction.6aaad3a4": "A later version of this document has already been uploaded. Correct that one instead.",
+  "said.document-fonts.94c29409": "Open Sans",
   "said.document-linking.a7bf7d0d": "Its name matches the paper's.",
   "said.document-linking.aaa8ee24": "It answers {answered} of the paper's {paperHeadingsCount} question headings under the same words.",
   "said.document-removal.20550b04": "It is a step on the learners' path in {units}. Take that step off the study unit first, then remove it.",

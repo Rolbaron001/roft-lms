@@ -182,6 +182,11 @@ async function lookFor(session: AuthenticatedSession): Promise<Look> {
     soft: org?.backgroundColour ?? "#F4F1EC",
     headingFont: montserrat ? "Montserrat" : "Calibri",
     bodyFont: montserrat ? "Open Sans" : "Calibri",
+    // The Foundation's Brown for sub-clause headings and Charcoal for text
+    // (Curious Clara, the Curiosa style guide, 18 December 2026). The studio is
+    // Roland's and Heidi's only, so the Foundation typeface stands for the
+    // Foundation look; any other provider keeps its accent and near-black.
+    ...(montserrat ? { secondary: "#74423F", text: "#1C1C1C" } : {}),
     logoPng: isPng ? logoPng : null,
     logoAspect: view ? view.getUint32(16) / view.getUint32(20) : 1,
   };

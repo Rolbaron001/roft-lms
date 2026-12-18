@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { detectMedia, describeSize, SIZE_LIMITS } from "./media";
 import { buildStorageKey, getObject, putObject } from "./storage";
+import { inProviderFonts } from "./document-fonts";
 import {
   readDocxText,
   readPdfText,
@@ -266,6 +267,10 @@ export async function uploadProgrammeDocument(
       "rejected",
     );
   }
+
+  // In the provider's own faces before anything else: serif fonts out (Heidi,
+  // 18 December 2026; lib/document-fonts.ts). Checked, hashed and filed as converted.
+  file = { ...file, bytes: (await inProviderFonts(session.organisationId, file.filename, file.bytes)).bytes };
 
   const detected = detectMedia(file.bytes, file.filename);
   if (!detected.ok) {

@@ -60,6 +60,8 @@ const look = {
   soft: "#FBF3F2",
   headingFont: "Montserrat",
   bodyFont: "Open Sans",
+  secondary: "#74423F",
+  text: "#1C1C1C",
   logoPng,
   logoAspect: aspect,
 };

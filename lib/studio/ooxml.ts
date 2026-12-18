@@ -13,6 +13,17 @@ import JSZip from "jszip";
  * Numbering is written into the text ("1.", "A.") rather than left to Word's
  * automatic lists, because the platform captures a paper by reading its text
  * (MANUAL-NOTES section 3.4): an automatic number is not in the text at all.
+ *
+ * Two rules from Roland, 18 December 2026, for every Curiosa document
+ * (Curious Clara, the Curiosa style guide: `Design/Curious Clara - Style Guide.docx`):
+ *  - **Nothing floats.** Headings are paragraphs, never text boxes, frames or
+ *    shapes; the logo in the page header and any picture in the body sit in
+ *    the line of text (`wp:inline`, never `wp:anchor`); tables are never
+ *    positioned (`w:tblpPr`). A floating object moves when the text before it
+ *    changes, and the reader and the capture of a paper cannot follow it.
+ *  - **Table cell margins of 0.20 cm all round, by default.** Set on Word's
+ *    default table style as well as the studio's own, so a table somebody adds
+ *    in Word afterwards has them too.
  */
 
 export type Look = {
@@ -23,12 +34,19 @@ export type Look = {
   accent: string;
   /** A pale tint for label cells. Never used for alternate rows. */
   soft: string;
+  /** Sub-clause headings (1.1.1); the accent where a provider has none. */
+  secondary?: string;
+  /** Body text; a near-black where a provider has none. */
+  text?: string;
   headingFont: string;
   bodyFont: string;
   /** PNG bytes of the provider's logo, shown in the header. */
   logoPng?: Uint8Array | null;
   /** Width / height of the logo, to keep its proportions. */
   logoAspect?: number;
+  /** PNG bytes of the full seal, for a cover; the logo is used where there is none. */
+  sealPng?: Uint8Array | null;
+  sealAspect?: number;
 };
 
 export type Run = {
@@ -57,6 +75,8 @@ export type Cell = {
   blocks: (Para | Table)[];
   fill?: string;
   span?: number;
+  /** A thick line down the cell's left side, for a callout. */
+  bar?: string;
   /** Text colour default for the cell. */
   header?: boolean;
 };
@@ -70,7 +90,7 @@ export type Table = {
   rows: Row[];
 };
 
-export type Block = Para | Table | { kind: "pageBreak" } | { kind: "toc"; title: string } | { kind: "logo"; widthCm: number };
+export type Block = Para | Table | { kind: "pageBreak" } | { kind: "toc"; title: string } | { kind: "logo"; widthCm: number; seal?: boolean };
 
 export type DocumentSpec = {
   look: Look;
@@ -169,12 +189,12 @@ export function details(pairs: [string, string][], look: Look, widths: [number, 
   };
 }
 
-/** A single shaded box, for notes and instructions. */
+/** A single shaded box with a line in the accent down its left side, for notes and instructions. */
 export function box(lines: string[], look: Look): Table {
   return {
     kind: "table",
     widths: [100],
-    rows: [{ cells: [{ fill: hex(look.soft), blocks: lines.map((l) => p(l, { after: 2 })) }] }],
+    rows: [{ cells: [{ fill: hex(look.soft), bar: hex(look.accent), blocks: lines.map((l) => p(l, { after: 2 })) }] }],
   };
 }
 
@@ -221,6 +241,7 @@ function tableXml(table: Table, look: Look, textWidth: number): string {
           const tcPr = [
             `<w:tcW w:w="${width}" w:type="dxa"/>`,
             span > 1 ? `<w:gridSpan w:val="${span}"/>` : "",
+            cell.bar ? `<w:tcBorders><w:left w:val="single" w:sz="24" w:space="0" w:color="${hex(cell.bar)}"/></w:tcBorders>` : "",
             cell.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${hex(cell.fill)}"/>` : "",
           ].join("");
           const body = cell.blocks.length
@@ -252,6 +273,7 @@ function blockXml(block: Block, look: Look, textWidth: number): string {
         `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`
       );
     case "logo":
+      if (block.seal && look.sealPng?.length) return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${drawing("rIdSealBody", block.widthCm, look.sealAspect ?? 1, 3)}</w:p>`;
       return look.logoPng ? `<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${drawing("rIdLogoBody", block.widthCm, look.logoAspect ?? 1, 2)}</w:p>` : "";
   }
 }
@@ -269,21 +291,25 @@ function stylesXml(look: Look): string {
   const body = esc(look.bodyFont);
   const head = esc(look.headingFont);
   const primary = hex(look.primary);
-  const accent = hex(look.accent);
+  const secondary = hex(look.secondary ?? look.accent);
+  const text = hex(look.text ?? "1F2933");
   const border = `w:val="single" w:sz="4" w:space="0" w:color="BFC5CE"`;
+  // The major heading's box is the paragraph's own shading, padded by a border
+  // in the same colour: a heading, never a text box or shape (nothing floats).
+  const box = `w:val="single" w:sz="4" w:color="${primary}"`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles ${NS}>
-<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${body}" w:hAnsi="${body}" w:cs="${body}" w:eastAsia="${body}"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:color w:val="1F2933"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="100" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${body}" w:hAnsi="${body}" w:cs="${body}" w:eastAsia="${body}"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:color w:val="${text}"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
 <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="${primary}"/><w:sz w:val="40"/><w:szCs w:val="40"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="200"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:color w:val="${accent}"/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="280" w:after="120"/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="${accent}"/></w:pBdr><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="${primary}"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="220" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="${primary}"/><w:sz w:val="23"/><w:szCs w:val="23"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="60"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="${accent}"/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Small"><w:name w:val="Small"/><w:basedOn w:val="Normal"/><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/><w:color w:val="5F6B7A"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="200"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:color w:val="${secondary}"/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:pBdr><w:top ${box} w:space="3"/><w:left ${box} w:space="4"/><w:bottom ${box} w:space="3"/><w:right ${box} w:space="4"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="${primary}"/><w:ind w:left="113" w:right="113"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="${primary}"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="60"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="${secondary}"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Small"><w:name w:val="Small"/><w:basedOn w:val="Normal"/><w:rPr><w:i/><w:iCs/><w:sz w:val="17"/><w:szCs w:val="17"/><w:color w:val="5F6B7A"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="TOC2"><w:name w:val="toc 2"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="40"/><w:ind w:left="284"/></w:pPr></w:style>
-<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
+<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="${CELL_MARGIN}" w:type="dxa"/><w:left w:w="${CELL_MARGIN}" w:type="dxa"/><w:bottom w:w="${CELL_MARGIN}" w:type="dxa"/><w:right w:w="${CELL_MARGIN}" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 <w:style w:type="table" w:styleId="StudioTable"><w:name w:val="Studio Table"/><w:basedOn w:val="TableNormal"/><w:pPr><w:spacing w:after="0"/></w:pPr><w:tblPr><w:tblBorders><w:top ${border}/><w:left ${border}/><w:bottom ${border}/><w:right ${border}/><w:insideH ${border}/><w:insideV ${border}/></w:tblBorders><w:tblCellSpacing w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="${CELL_MARGIN}" w:type="dxa"/><w:left w:w="${CELL_MARGIN}" w:type="dxa"/><w:bottom w:w="${CELL_MARGIN}" w:type="dxa"/><w:right w:w="${CELL_MARGIN}" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 </w:styles>`;
 }
@@ -301,9 +327,10 @@ export async function writeDocx(spec: DocumentSpec): Promise<Uint8Array> {
 
   const accent = hex(look.accent);
   const tabRight = `<w:tabs><w:tab w:val="right" w:pos="${textWidth}"/></w:tabs>`;
-  const headerRun = `<w:r><w:rPr><w:sz w:val="16"/><w:color w:val="5F6B7A"/></w:rPr><w:t xml:space="preserve">${esc(spec.headerText)}</w:t></w:r>`;
+  // Captions, headers and footers: the text face, italic, 9 pt, grey (Foundation guidelines 4.1).
+  const headerRun = `<w:r><w:rPr><w:i/><w:iCs/><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="5F6B7A"/></w:rPr><w:t xml:space="preserve">${esc(spec.headerText)}</w:t></w:r>`;
   const header = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${NS}><w:p><w:pPr>${tabRight}<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="${accent}"/></w:pBdr><w:spacing w:after="0"/></w:pPr>${hasLogo ? drawing("rIdLogo", 2.6, look.logoAspect ?? 1, 1) : ""}<w:r><w:tab/></w:r>${headerRun}</w:p></w:hdr>`;
-  const small = `<w:rPr><w:sz w:val="16"/><w:color w:val="5F6B7A"/></w:rPr>`;
+  const small = `<w:rPr><w:i/><w:iCs/><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="5F6B7A"/></w:rPr>`;
   const field = (code: string) =>
     `<w:r>${small}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${small}<w:instrText xml:space="preserve"> ${code} </w:instrText></w:r><w:r>${small}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${small}<w:t>1</w:t></w:r><w:r>${small}<w:fldChar w:fldCharType="end"/></w:r>`;
   const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${NS}><w:p><w:pPr>${tabRight}<w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="BFC5CE"/></w:pBdr></w:pPr><w:r>${small}<w:t xml:space="preserve">${esc(spec.footerText)}</w:t></w:r><w:r>${small}<w:tab/><w:t xml:space="preserve">Page </w:t></w:r>${field("PAGE")}<w:r>${small}<w:t xml:space="preserve"> of </w:t></w:r>${field("NUMPAGES")}</w:p></w:ftr>`;
@@ -321,7 +348,10 @@ export async function writeDocx(spec: DocumentSpec): Promise<Uint8Array> {
     "docProps/core.xml",
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc(spec.title)}</dc:title><dc:creator>${esc(look.providerName)}</dc:creator></cp:coreProperties>`,
   );
-  const logoRel = `<Relationship Id="rIdLogoBody" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>`;
+  const hasSeal = !!look.sealPng && look.sealPng.length > 0;
+  const logoRel =
+    `<Relationship Id="rIdLogoBody" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>` +
+    (hasSeal ? `<Relationship Id="rIdSealBody" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/seal.png"/>` : "");
   zip.file(
     "word/_rels/document.xml.rels",
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>${hasLogo ? logoRel : ""}</Relationships>`,
@@ -332,6 +362,7 @@ export async function writeDocx(spec: DocumentSpec): Promise<Uint8Array> {
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/></Relationships>`,
     );
     zip.file("word/media/logo.png", look.logoPng!);
+    if (hasSeal) zip.file("word/media/seal.png", look.sealPng!);
   }
   const toc = spec.blocks.some((b) => b.kind === "toc");
   zip.file(

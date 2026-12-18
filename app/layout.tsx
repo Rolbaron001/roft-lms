@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Montserrat, Open_Sans } from "next/font/google";
+import { Carlito, Geist, Geist_Mono, Montserrat, Open_Sans } from "next/font/google";
 import { currentLocale, currentTenant } from "@/lib/request";
 import "./globals.css";
 import { platformName } from "@/lib/platform";
@@ -28,6 +28,21 @@ const montserrat = Montserrat({
 const openSans = Open_Sans({
   variable: "--font-open-sans",
   subsets: ["latin"],
+});
+
+/*
+ * Carlito: Calibri's free twin, with the same letter widths, so a Word file
+ * set in Calibri keeps its line and page breaks in the document reader on a
+ * device without Calibri. Without it a Mac or a phone drew those documents in
+ * the browser's default serif (Heidi, 18 December 2026). Not preloaded: only
+ * the reader asks for it (components/page-reader.tsx).
+ */
+const carlito = Carlito({
+  variable: "--font-carlito",
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  preload: false,
 });
 
 /**
@@ -68,7 +83,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       // The person's language, so a screen reader pronounces the page in it
       // and the browser does not offer to translate it (job sheet D9).
       lang={await currentLocale()}
-      className={`${geistSans.variable} ${geistMono.variable} ${montserrat.variable} ${openSans.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${montserrat.variable} ${openSans.variable} ${carlito.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

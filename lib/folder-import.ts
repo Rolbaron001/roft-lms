@@ -31,6 +31,7 @@ import { parseCurriculumText } from "./curriculum-parse";
 import { qualificationWithSaqaId, readQualificationSources } from "./qualification-from-document";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
 import { buildStorageKey, hashBytes, putObject } from "./storage";
+import { inProviderFonts } from "./document-fonts";
 import { libraryFilingPreview } from "./records";
 
 /**
@@ -163,7 +164,15 @@ export async function ingestUpload(
 ) {
   assertSessionCan(session, "qualification:manage");
 
-  const shaped = shapeUpload(incoming);
+  // Each Word and PowerPoint file in the provider's own faces, before anything
+  // reads or compares it, so what is filed is what was checked (serif fonts
+  // out, Heidi, 18 December 2026; lib/document-fonts.ts).
+  // One at a time: a folder can hold a hundred files and the server is small.
+  const converted: { path: string; bytes: Uint8Array }[] = [];
+  for (const file of incoming) {
+    converted.push({ ...file, bytes: (await inProviderFonts(session.organisationId, file.path, file.bytes)).bytes });
+  }
+  const shaped = shapeUpload(converted);
   if (shaped.files.length === 0) {
     throw new IngestError(
       "That folder has nothing that can be read.",
