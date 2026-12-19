@@ -17,7 +17,7 @@ import type { ProgrammeSource, StudyUnitPlan, WorkbookContent, SummativeContent 
 import { holidayDates } from "@/lib/public-holidays";
 import { navigationCatalogue } from "@/lib/navigation";
 import { classifyDocument } from "@/lib/folder-plan";
-import { handbookGaps } from "@/lib/studio/build";
+import { expectedAnswers, handbookGaps } from "@/lib/studio/build";
 import { scheduleSheet } from "@/lib/studio/render";
 import { checkReadingList } from "@/lib/studio/reading-check";
 import type { ReadingListContent } from "@/lib/studio/model";
@@ -117,6 +117,17 @@ describe("the roll-out schedule", () => {
     expect(feedback.assessmentFeedback).toContain("Statement of Results");
     expect(schedule.rows.some((r) => r.kind === "moderation")).toBe(true);
     expect(schedule.rows.filter((r) => r.kind === "summative")).toHaveLength(6);
+  });
+
+  it("counts every piece a build writes, not only workbooks, summatives and handbook parts (19 December 2026)", () => {
+    const docs = documentPlan(source, HEIDI);
+    const keys = expectedAnswers(source, HEIDI, rules);
+    const lectures = buildSchedule(source, HEIDI, docs, rules).rows.filter((r) => r.kind === "lecture" && r.studyUnit && r.lecture && r.topics?.length).length;
+    expect(keys).toContain("hb-front");
+    expect(keys).toContain("mock-eisa");
+    expect(keys.filter((k) => k.startsWith("fp-"))).toHaveLength(lectures);
+    expect(keys.filter((k) => k.startsWith("ho-")).length).toBeGreaterThan(0);
+    expect(keys.length).toBeGreaterThan(docs.workbooks.length + docs.summatives.length * 2 + lectures);
   });
 
   it("has one Assessment Feedback column, and the cohort import still reads it", async () => {

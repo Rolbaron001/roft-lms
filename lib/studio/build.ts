@@ -93,6 +93,8 @@ export type BuildInput = {
   /** Stop after the study units, for a person to approve them. */
   studyUnitsOnly?: boolean;
   log?: (line: string) => void;
+  /** Told each time an answer is in hand, whether just written or kept from before, for an honest progress count. */
+  kept?: (key: string) => void;
   /** How reading-list links are opened; the platform's own fetch unless a test gives another. */
   fetch?: (url: string, init?: RequestInit) => Promise<Response>;
 };
@@ -166,7 +168,10 @@ async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, pro
   if (cached && !(input.only && input.only(key))) {
     const ok = schema.safeParse(cached);
     // Tidied again, so a house-style rule added later reaches answers already written.
-    if (ok.success) return tidyDeep(ok.data);
+    if (ok.success) {
+      input.kept?.(key);
+      return tidyDeep(ok.data);
+    }
   }
   const system = systemPrompt(input.source, input.look.providerName, input.brief);
   const note = input.guidance?.[key];
@@ -206,6 +211,7 @@ async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, pro
     }
     if (extra) await input.store.write(`${key}.gaps`, problems);
     await input.store.write(key, value);
+    input.kept?.(key);
     return value;
   }
   throw new StudioBuildError(`${key}: ${lastProblems.join("; ")}`);
@@ -382,7 +388,10 @@ export function eisaRules(source: ProgrammeSource): { passPercent: number; minut
 async function readingListFor(input: BuildInput, plan: StudyUnitPlan, unit: number, topics: string[]): Promise<{ kept: CheckedReading[]; dropped: string[] }> {
   const key = `rl-${unit}`;
   const saved = (await input.store.read(`${key}.checked`)) as { kept: CheckedReading[]; dropped: string[] } | null;
-  if (saved && !(input.only && input.only(key))) return saved;
+  if (saved && !(input.only && input.only(key))) {
+    input.kept?.(key);
+    return saved;
+  }
   const kept: CheckedReading[] = [];
   const dropped: string[] = [];
   for (const attempt of [1, 2]) {
@@ -408,6 +417,33 @@ function handbookOrder(source: ProgrammeSource, plan: StudyUnitPlan): SourceModu
 
 export async function studyUnitsFor(input: BuildInput): Promise<StudyUnitPlan> {
   return askFor(input, "study-units", studyUnitsSchema, studyUnitsPrompt(input.source), (plan) => checkStudyUnits(input.source, plan));
+}
+
+/**
+ * Every answer a whole build needs, by key, worked out the way the build
+ * itself works them out. 19 December 2026: the page counted only workbooks,
+ * summatives and handbook parts, so 97154 showed 59 of 59 while the handbook
+ * front, the facilitation plans, the handouts and reading lists and the final
+ * assessment were still to come.
+ */
+export function expectedAnswers(source: ProgrammeSource, plan: StudyUnitPlan, rules: BuildInput["rules"]): string[] {
+  const docs = documentPlan(source, plan);
+  const fisa = source.kind === "skills_programme" ? fisaRules(source) : null;
+  const order = handbookOrder(source, plan);
+  const keys: string[] = [
+    ...docs.workbooks.map((wb) => `wb-${wb.number}`),
+    ...docs.summatives.flatMap((sa) => [`sa-${sa.studyUnit}-v1`, `sa-${sa.studyUnit}-v2`]),
+    ...order.flatMap((m) => m.topics.map((t) => `hb-${t.code}`)),
+    "hb-front",
+  ];
+  const schedule = buildSchedule(source, plan, docs, rules, fisa ? { practical: !!fisa.practical } : undefined);
+  for (const r of schedule.rows) if (r.kind === "lecture" && r.studyUnit && r.lecture && r.topics?.length) keys.push(`fp-${r.lecture}`);
+  for (const unit of plan.studyUnits) {
+    if (order.some((m) => unit.primary.includes(m.code) && m.topics.length)) keys.push(`ho-${unit.number}`, `rl-${unit.number}`);
+  }
+  if (fisa) keys.push("fisa-v1-written", "fisa-v2-written", ...(fisa.practical ? ["fisa-v1-practical", "fisa-v2-practical"] : []));
+  else keys.push("mock-eisa");
+  return [...new Set(keys)];
 }
 
 export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {

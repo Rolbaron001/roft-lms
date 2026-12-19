@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageLocale, requirePermission, requireTenant } from "@/lib/request";
-import { getProject, hasStudio, isRunning, PROPOSING, runningSince, type StudioSettings } from "@/lib/studio/projects";
+import { BUILDING, getProject, hasStudio, isRunning, PROPOSING, runningSince, type StudioSettings } from "@/lib/studio/projects";
 import { Working } from "../working";
 import { documentPlan, moduleByCode, type DocumentPlan } from "@/lib/studio/plan";
 import type { ProgrammeSource, SourceModule } from "@/lib/studio/model";
@@ -28,6 +28,7 @@ export default async function StudioProjectPage({ params, searchParams }: { para
   const source = project.source as ProgrammeSource;
   const working = isRunning(project.id);
   const interrupted = !working && (project.message ?? "").startsWith(PROPOSING);
+  const buildInterrupted = !working && (project.message ?? "").startsWith(BUILDING);
   const built = files.filter((f) => f.kind === "built");
   const groups = studioDocuments(files);
   // The programme's filing system (17 December 2026): the same folders as the reader's left panel.
@@ -69,13 +70,17 @@ export default async function StudioProjectPage({ params, searchParams }: { para
         </h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
           {working ? "Working" : !plan && project.status === "units" ? "Study units not proposed yet" : (handoverStatus(state) ?? STATUS[project.status] ?? project.status)}
-          {project.status === "building" ? ` · ${project.done} of ${project.total} documents` : ""}
+          {project.status === "building" ? ` · ${project.done} of ${project.total} pieces written` : ""}
           {` · ${source.modules.length} modules, ${source.exitLevelOutcomes.length} exit level outcomes`}
         </p>
         {project.message && !working ? (
           <p className="mt-2 max-w-3xl rounded-md bg-amber-50 p-3 text-sm text-amber-900">
             {/* Left by work that the server's restart cut off: say so, rather than seem to be working still. */}
-            {interrupted ? "The work was interrupted, probably by a restart of the server, before the study units were ready. Press Propose the study units again; nothing is lost." : project.message}
+            {interrupted
+              ? "The work was interrupted, probably by a restart of the server, before the study units were ready. Press Propose the study units again; nothing is lost."
+              : buildInterrupted
+                ? "The build was interrupted, probably by a restart of the server. Everything written so far is kept; press Continue to carry on from where it stopped."
+                : project.message}
           </p>
         ) : null}
         {state === "not_yet" ? (
@@ -89,7 +94,7 @@ export default async function StudioProjectPage({ params, searchParams }: { para
         <Working
           since={runningSince(project.id)?.toISOString() ?? null}
           message={project.message}
-          progress={project.status === "building" ? `${project.done} of ${project.total} documents` : undefined}
+          progress={project.status === "building" ? `${project.done} of ${project.total} pieces written` : undefined}
         />
       ) : null}
 
@@ -163,7 +168,7 @@ export default async function StudioProjectPage({ params, searchParams }: { para
                           );
                         })}
                       </div>
-                      {shown ? <ModulePanel projectId={project.id} module={shown} unit={u.number} files={files} docs={docs} /> : null}
+                      {shown ? <ModulePanel projectId={project.id} module={shown} unit={u.number} files={files} docs={docs} progress={project.status === "building" ? { done: project.done, total: project.total } : null} /> : null}
                       <details className="group px-4 pb-3 pt-2">
                         <summary className="cursor-pointer select-none text-xs font-semibold text-[var(--muted)] hover:text-[var(--brand-primary)]">Why these modules</summary>
                         <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">{u.rationale}</p>
@@ -318,12 +323,15 @@ function ModulePanel({
   unit,
   files,
   docs,
+  progress,
 }: {
   projectId: string;
   module: SourceModule;
   unit: number;
   files: { id: string; path: string; kind: string; markedAt: Date | null }[];
   docs: DocumentPlan | null;
+  /** While a build runs: how far its writing has got. */
+  progress: { done: number; total: number } | null;
 }) {
   const built = files.filter((f) => f.kind === "built");
   const named = (pattern: RegExp) => built.filter((f) => pattern.test(f.path.split("/").pop() ?? ""));
@@ -391,7 +399,14 @@ function ModulePanel({
             </ul>
           ) : (
             <p className="text-sm text-[var(--muted)]">
-              Nothing is built yet. <a href="#build" className="underline underline-offset-2">Build the programme</a> once the study units are approved.
+              {/* The Word documents are made only when the whole build ends; the writing before that is kept as it goes (19 December 2026). */}
+              {progress ? (
+                `Being written: ${progress.done} of ${progress.total} pieces are written so far. The Word documents appear here when the whole build finishes.`
+              ) : (
+                <>
+                  Nothing is built yet. <a href="#build" className="underline underline-offset-2">Build the programme</a> once the study units are approved.
+                </>
+              )}
             </p>
           )}
         </div>

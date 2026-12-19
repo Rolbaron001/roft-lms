@@ -30,10 +30,13 @@ const globalForDb = globalThis as unknown as {
   __roftLmsAdminPool?: ReturnType<typeof postgres>;
 };
 
-function createPool(connectionString: string) {
+function createPool(connectionString: string, max = Number(process.env.DATABASE_POOL_MAX ?? 10)) {
   return postgres(connectionString, {
-    max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+    max,
     prepare: false,
+    // An idle connection is closed after a minute rather than held for ever,
+    // so a pool that is no longer used gives its connections back.
+    idle_timeout: 60,
   });
 }
 
@@ -222,15 +225,25 @@ export async function withPlatformScope<T>(
     );
   }
 
-  const adminPool =
-    globalForDb.__roftLmsAdminPool ?? createPool(requireEnv("DATABASE_ADMIN_URL"));
+  return adminConnection().transaction(async (tx) => work(tx));
+}
 
-  if (process.env.NODE_ENV !== "production") {
-    globalForDb.__roftLmsAdminPool = adminPool;
+let admin: ReturnType<typeof drizzle<typeof schema>> | undefined;
+
+/**
+ * One owner pool for the life of the process, in production as in
+ * development. Until 19 December 2026 production made a new pool on every
+ * call and never closed it: each call left a connection open, and on live 96
+ * of them filled PostgreSQL's 100 slots ("sorry, too many clients already"),
+ * so every page failed. Kept small: the owner connection is for rare work.
+ */
+function adminConnection() {
+  if (!admin) {
+    const pool = globalForDb.__roftLmsAdminPool ?? createPool(requireEnv("DATABASE_ADMIN_URL"), Number(process.env.DATABASE_ADMIN_POOL_MAX ?? 3));
+    globalForDb.__roftLmsAdminPool = pool;
+    admin = drizzle(pool, { schema });
   }
-
-  const adminDb = drizzle(adminPool, { schema });
-  return adminDb.transaction(async (tx) => work(tx));
+  return admin;
 }
 
 export { schema };

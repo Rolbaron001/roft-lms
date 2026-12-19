@@ -13,10 +13,10 @@ import { holidayDates } from "../public-holidays";
 import { ingestUpload } from "../folder-import";
 import { recordAudit } from "../audit";
 import type { AuthenticatedSession } from "../session";
-import { buildProgramme, studyUnitsFor, type Ask, type Store } from "./build";
+import { buildProgramme, expectedAnswers, studyUnitsFor, type Ask, type Store } from "./build";
 import { readProgrammeSources } from "./sources";
 import { REPLY_ONLY, STUDIO_MAX_OUTPUT } from "./ask";
-import { checkStudyUnits, documentPlan } from "./plan";
+import { checkStudyUnits } from "./plan";
 import { studyUnitsSchema, type ProgrammeSource, type StudyUnitPlan } from "./model";
 import type { Look } from "./ooxml";
 
@@ -222,6 +222,17 @@ export function runningSince(projectId: string): Date | null {
 
 /** The message a stage leaves while it works; seen on a page when no work is running, the work was cut off. */
 export const PROPOSING = "Proposing the study units.";
+export const BUILDING = "Building the programme.";
+
+/** What the build says it has started on, said to the person watching. */
+const STAGES: [RegExp, string][] = [
+  [/^\d+ workbooks/, "Writing the workbooks."],
+  [/^\d+ summative/, "Writing the summative assessments, two versions each."],
+  [/^Handbook:/, "Writing the learner handbook, one topic at a time."],
+  [/^Facilitation plans:/, "Writing a facilitation plan for each lecture."],
+  [/^Handouts for/, "Writing the handouts and checking the reading lists."],
+  [/^FISA:/, "Writing the FISA, two versions."],
+];
 
 async function setStatus(session: AuthenticatedSession, id: string, values: Partial<typeof studioProjects.$inferInsert>) {
   await withTenant(session.organisationId, (tx) => tx.update(studioProjects).set({ ...values, updatedAt: new Date() }).where(eq(studioProjects.id, id)));
@@ -295,17 +306,22 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
         return;
       }
       const plan = (await store.read("study-units")) as StudyUnitPlan;
-      const docs = documentPlan(source, plan);
-      const total = docs.workbooks.length + docs.summatives.length + source.modules.filter((m) => m.component !== "workplace").reduce((a, m) => a + m.topics.length, 0);
-      let done = 0;
-      await setStatus(session, id, { status: "building", done, total, message: null });
+      // Every answer the build needs, counted when it is in hand, so the page
+      // never says "all done" while work remains (19 December 2026).
+      const expected = new Set(expectedAnswers(source, plan, input.rules));
+      const total = expected.size;
+      const answered = new Set<string>();
+      await setStatus(session, id, { status: "building", done: 0, total, message: null });
       const out = await buildProgramme({
         ...input,
+        kept: (key) => {
+          if (!expected.has(key) || answered.has(key)) return;
+          answered.add(key);
+          void setStatus(session, id, { done: answered.size }).catch(() => {});
+        },
         log: (line) => {
-          if (/^\s+done:/.test(line) || /^\s+asking: hb-/.test(line)) {
-            done += 1;
-            void setStatus(session, id, { done: Math.min(done, total) });
-          }
+          const stage = STAGES.find(([pattern]) => pattern.test(line));
+          if (stage) void setStatus(session, id, { message: `${BUILDING} ${stage[1]}` }).catch(() => {});
         },
       });
       await withTenant(session.organisationId, async (tx) => {

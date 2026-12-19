@@ -665,10 +665,53 @@ export function parseCurriculumText(text: string): ParsedCurriculum {
   modules.push(...byCode.values());
   modules.sort((a, b) => a.code.localeCompare(b.code));
 
+  notes.push(...creditsFromStructureTable(lines, modules));
   notes.push(...keepRepeatedCodes(modules));
   notes.push(...review(modules));
 
   return { qualification: parseQualificationDetails(lines), modules, notes };
+}
+
+/**
+ * The curriculum structure table: "Number Title NQF Level Credits", then a row
+ * per module ending in two bare figures, "242402000-KM-01 Introduction to
+ * occupational training 4 4", a long title wrapping onto the next line. 97154
+ * Occupational Trainer (19 December 2026) gives its credits only there and as
+ * "NQF Level 4 (4)" in its contents, so every module read 0 credits except the
+ * last of each kind, which took the "Total Knowledge Credits 48" beneath the
+ * table. A module with no credits takes the table's; one whose credits are a
+ * table total takes the table's; any other disagreement is reported, never
+ * silently settled.
+ */
+function creditsFromStructureTable(lines: string[], modules: ParsedModule[]): string[] {
+  const ROW = /^(?:\d+\s+)?(?:[\d\-.]{0,20}?-)?(KM|PM|WM)[\s\-]?(\d{2})(?!\d)\b.*?\s(\d{1,2})\s+(\d{1,3})\s*$/i;
+  const table = new Map<string, { level: number; credits: number }>();
+  const totals = new Set<number>();
+  let inTable = false;
+  lines.forEach((line, i) => {
+    if (/Title\s+NQF\s*Level\s+Credits/i.test(line)) inTable = true;
+    const total = /^Total\b.*\bCredits\s+(\d{1,3})\s*$/i.exec(line.trim());
+    if (total) totals.add(Number(total[1]));
+    if (!inTable) return;
+    for (const candidate of [line.trim(), `${line.trim()} ${(lines[i + 1] ?? "").trim()}`]) {
+      const row = ROW.exec(candidate);
+      if (!row) continue;
+      const code = `${row[1].toUpperCase()}${row[2]}`;
+      if (!table.has(code)) table.set(code, { level: Number(row[3]), credits: Number(row[4]) });
+      break;
+    }
+  });
+  const notes: string[] = [];
+  const key = (code: string) => code.replace(/[\s\-]/g, "").toUpperCase();
+  for (const entry of modules) {
+    const row = table.get(key(entry.code));
+    if (!row || row.credits === 0) continue;
+    if (!entry.nqfLevel) entry.nqfLevel = row.level;
+    if (entry.credits === row.credits) continue;
+    if (!entry.credits || totals.has(entry.credits)) entry.credits = row.credits;
+    else notes.push(`${entry.code}: the curriculum structure table gives ${row.credits} credits; the module's own heading gives ${entry.credits}. ${entry.credits} is recorded; check which is right.`);
+  }
+  return notes;
 }
 
 /** How much content a reading of a module found, for choosing between readings. */
