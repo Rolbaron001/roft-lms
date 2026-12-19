@@ -5,6 +5,7 @@ import {
   approveUnitsAction,
   briefAction,
   buildAction,
+  checkAction,
   createProjectAction,
   proposeUnitsAction,
   recallAction,
@@ -147,6 +148,20 @@ export function BuildForm({ projectId, label }: { projectId: string; label: stri
       <input type="hidden" name="projectId" value={projectId} />
       <button type="submit" disabled={pending} className={button} style={{ background: "var(--brand-primary)" }}>
         {label}
+      </button>
+      <Said state={state} />
+    </form>
+  );
+}
+
+/** The check alone (D148): no AI, so it costs no tokens. Continue runs it too. */
+export function CheckForm({ projectId }: { projectId: string }) {
+  const [state, act, pending] = useActionState(checkAction, {});
+  return (
+    <form action={act} className="flex items-center gap-3">
+      <input type="hidden" name="projectId" value={projectId} />
+      <button type="submit" disabled={pending} className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--surface-muted,#f5f5f5)]">
+        {pending ? "Checking..." : "Check the programme"}
       </button>
       <Said state={state} />
     </form>

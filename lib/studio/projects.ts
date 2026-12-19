@@ -13,7 +13,8 @@ import { holidayDates } from "../public-holidays";
 import { ingestUpload } from "../folder-import";
 import { recordAudit } from "../audit";
 import type { AuthenticatedSession } from "../session";
-import { buildProgramme, expectedAnswers, studyUnitsFor, type Ask, type Store } from "./build";
+import { buildProgramme, expectedAnswers, studyUnitsFor, type Ask, type BuildInput, type Store } from "./build";
+import { runCheck, type StudioCheck } from "./check";
 import { readProgrammeSources } from "./sources";
 import { REPLY_ONLY, STUDIO_MAX_OUTPUT } from "./ask";
 import { checkStudyUnits } from "./plan";
@@ -105,12 +106,13 @@ export async function getProject(session: AuthenticatedSession, id: string) {
     const files = await tx.select().from(studioFiles).where(eq(studioFiles.projectId, id)).orderBy(asc(studioFiles.path));
     const [units] = await tx.select().from(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, "study-units"))).limit(1);
     const plan = units ? studyUnitsSchema.safeParse(units.value) : null;
+    const [checkRow] = await tx.select({ value: studioAnswers.value }).from(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, "check"))).limit(1);
     // Once sent and the import finished, the programme's files are the LMS's
     // (D138): the studio points there rather than keep a second copy to correct.
     const [sent] = project.ingestJobId
       ? await tx.select({ qualificationId: aiImportJobs.qualificationId, status: aiImportJobs.status }).from(aiImportJobs).where(eq(aiImportJobs.id, project.ingestJobId)).limit(1)
       : [];
-    return { project, files, plan: plan?.success ? plan.data : null, qualificationId: sent?.qualificationId ?? null, importStatus: sent?.status ?? null };
+    return { project, files, plan: plan?.success ? plan.data : null, check: (checkRow?.value as StudioCheck | undefined) ?? null, qualificationId: sent?.qualificationId ?? null, importStatus: sent?.status ?? null };
   });
 }
 
@@ -209,6 +211,54 @@ async function lookFor(session: AuthenticatedSession): Promise<Look> {
   };
 }
 
+/** Everything the Studio keeps for a programme, by key. */
+async function answersOf(session: AuthenticatedSession, id: string): Promise<Map<string, unknown>> {
+  const rows = await withTenant(session.organisationId, (tx) =>
+    tx.select({ key: studioAnswers.key, value: studioAnswers.value }).from(studioAnswers).where(eq(studioAnswers.projectId, id)),
+  );
+  return new Map(rows.map((r) => [r.key, r.value]));
+}
+
+/** Runs the check (D148), keeps the corrected programme and the report. */
+async function checkAndSave(session: AuthenticatedSession, id: string, source: ProgrammeSource, plan: StudyUnitPlan | null, rules: BuildInput["rules"]) {
+  const result = runCheck(source, plan, (s) => expectedAnswers(s, plan!, rules), await answersOf(session, id));
+  if (result.check.corrected.length) await setStatus(session, id, { source: result.source });
+  await storeFor(session, id).write("check", result.check);
+  return result;
+}
+
+/**
+ * The check alone, from the programme's page: no AI, so it costs nothing and
+ * needs no extension. Not while work runs, which checks for itself.
+ */
+export async function checkStudio(session: AuthenticatedSession, id: string): Promise<StudioCheck> {
+  assertStudio(session);
+  const found = await getProject(session, id);
+  if (!found) throw new StudioError("That project was not found.");
+  if (running.has(id)) throw new StudioError("The Studio is working on this programme; it checks before it writes.");
+  const settings = found.project.settings as StudioSettings;
+  const { check } = await checkAndSave(session, id, found.project.source as ProgrammeSource, found.plan, scheduleRules(settings));
+  return check;
+}
+
+/** The roll-out rules from a programme's settings. */
+function scheduleRules(settings: StudioSettings): BuildInput["rules"] {
+  return {
+    induction: settings.induction,
+    inductionStart: settings.inductionStart,
+    inductionEnd: settings.inductionEnd,
+    firstLecture: settings.firstLecture,
+    weekday: settings.weekday,
+    perMonth: settings.perMonth,
+    lectureStart: settings.lectureStart,
+    lectureEnd: settings.lectureEnd,
+    summativeEnd: settings.summativeEnd,
+    moderationDays: settings.moderationDays,
+    eisaPreparation: settings.eisaPreparation,
+    holidays: holidayDates("ZA", Number(settings.induction.slice(0, 4)), Number(settings.induction.slice(0, 4)) + 3),
+  };
+}
+
 /** The work under way in this server, by project, with when it started (shown as time elapsed, 19 December 2026). */
 const running = new Map<string, Date>();
 
@@ -265,20 +315,7 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
     store,
     look: await lookFor(session),
     naming: { provider: settings.prefix, programme: source.saqaId },
-    rules: {
-      induction: settings.induction,
-      inductionStart: settings.inductionStart,
-      inductionEnd: settings.inductionEnd,
-      firstLecture: settings.firstLecture,
-      weekday: settings.weekday,
-      perMonth: settings.perMonth,
-      lectureStart: settings.lectureStart,
-      lectureEnd: settings.lectureEnd,
-      summativeEnd: settings.summativeEnd,
-      moderationDays: settings.moderationDays,
-      eisaPreparation: settings.eisaPreparation,
-      holidays: holidayDates("ZA", Number(settings.induction.slice(0, 4)), Number(settings.induction.slice(0, 4)) + 3),
-    },
+    rules: scheduleRules(settings),
     brief: settings.brief,
     year: settings.year,
     concurrency: 2,
@@ -306,9 +343,19 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
         return;
       }
       const plan = (await store.read("study-units")) as StudyUnitPlan;
+      // The check first (D148): the documents' figures read again and
+      // corrected, what is written and what is left, and nothing asked of the
+      // AI while something would make the writing wrong.
+      await setStatus(session, id, { status: "building", message: `${BUILDING} Checking the programme against its documents first.` });
+      const checked = await checkAndSave(session, id, source, plan, input.rules);
+      input.source = checked.source;
+      if (checked.check.blocking.length) {
+        await setStatus(session, id, { status: "failed", message: `The check found something to put right before writing more: ${checked.check.blocking.join(" ")}` });
+        return;
+      }
       // Every answer the build needs, counted when it is in hand, so the page
       // never says "all done" while work remains (19 December 2026).
-      const expected = new Set(expectedAnswers(source, plan, input.rules));
+      const expected = new Set(expectedAnswers(input.source, plan, input.rules));
       const total = expected.size;
       const answered = new Set<string>();
       await setStatus(session, id, { status: "building", done: 0, total, message: null });

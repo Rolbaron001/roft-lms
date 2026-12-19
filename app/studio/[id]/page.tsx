@@ -7,7 +7,8 @@ import { documentPlan, moduleByCode, type DocumentPlan } from "@/lib/studio/plan
 import type { ProgrammeSource, SourceModule } from "@/lib/studio/model";
 import { AppShell, Card } from "@/components/app-shell";
 import { fileTree } from "@/lib/programme-filing";
-import { ApproveForm, BriefForm, BuildForm, ProposeForm, RecallForm, RewriteForm } from "../studio-forms";
+import { ApproveForm, BriefForm, BuildForm, CheckForm, ProposeForm, RecallForm, RewriteForm } from "../studio-forms";
+import type { StudioCheck } from "@/lib/studio/check";
 import { Refresh } from "../refresh";
 import { studioDocuments } from "../documents";
 import { STATUS } from "../status";
@@ -209,8 +210,15 @@ export default async function StudioProjectPage({ params, searchParams }: { para
             {working ? (
               <p className="text-sm">Building: {project.done} of {project.total}. You can leave this page.</p>
             ) : (
-              <BuildForm projectId={project.id} label={built.length ? "Build again (keeps what is written)" : project.status === "failed" || project.status === "building" ? "Continue" : "Build"} />
+              <div className="flex flex-wrap items-center gap-3">
+                <BuildForm projectId={project.id} label={built.length ? "Build again (keeps what is written)" : project.status === "failed" || project.status === "building" ? "Continue" : "Build"} />
+                <CheckForm projectId={project.id} />
+              </div>
             )}
+            <p className="mt-2 text-xs text-[var(--muted)]">
+              Before it writes anything, the Studio checks the programme against its documents and corrects what they settle. Check the programme does the same on its own; it uses no AI.
+            </p>
+            {found.check ? <CheckReport check={found.check} /> : null}
           </Card>
         ) : null}
 
@@ -308,6 +316,64 @@ export default async function StudioProjectPage({ params, searchParams }: { para
         ) : null}
       </div>
     </AppShell>
+  );
+}
+
+/** The Studio's last check (D148): what it corrected, what is written and what is left. */
+function CheckReport({ check }: { check: StudioCheck }) {
+  const left = check.written.reduce((a, w) => a + w.total - w.done, 0);
+  const when = new Date(check.at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return (
+    <div className="mt-4 rounded-md border border-[var(--border)] p-4 text-sm">
+      <p className="font-semibold text-[var(--brand-primary)]">Last check, {when}</p>
+      {check.blocking.length ? (
+        <div className="mt-2 rounded-md bg-red-50 p-3 text-red-900">
+          <p className="font-medium">To put right before writing more:</p>
+          <ul className="mt-1 list-disc pl-5">{check.blocking.map((b) => <li key={b}>{b}</li>)}</ul>
+        </div>
+      ) : (
+        <p className="mt-1 text-[var(--muted)]">{left ? `Ready to continue: ${left} pieces still to write.` : "Everything is written."}</p>
+      )}
+      {check.corrected.length ? (
+        <div className="mt-2">
+          <p className="font-medium">Corrected from the documents:</p>
+          <ul className="mt-1 list-disc pl-5 text-[var(--muted)]">{check.corrected.map((c) => <li key={c}>{c}</li>)}</ul>
+        </div>
+      ) : null}
+      {check.warnings.length ? (
+        <div className="mt-2">
+          <p className="font-medium">To look at (the build goes on):</p>
+          <ul className="mt-1 list-disc pl-5 text-amber-900">{check.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+        </div>
+      ) : null}
+      {check.written.length ? (
+        <table className="mt-3 w-full max-w-xl text-left">
+          <thead>
+            <tr className="text-xs text-[var(--muted)]">
+              <th className="py-1 font-medium">Piece</th>
+              <th className="py-1 font-medium">Written</th>
+              <th className="py-1 font-medium">Still to write</th>
+            </tr>
+          </thead>
+          <tbody>
+            {check.written.map((w) => (
+              <tr key={w.kind} className="border-t border-[var(--border)]">
+                <td className="py-1">{w.kind}</td>
+                <td className="py-1">{w.done} of {w.total}</td>
+                <td className={`py-1 ${w.total - w.done ? "font-medium" : "text-[var(--muted)]"}`}>{w.total - w.done || "None"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+      {check.troubled.length ? (
+        <details className="mt-3">
+          <summary className="cursor-pointer font-medium">{check.troubled.length} pieces kept with problems the AI could not put right</summary>
+          <p className="mt-1 text-xs text-[var(--muted)]">Once the build finishes, any of them can be written again with an instruction, under 3. The documents.</p>
+          <ul className="mt-1 list-disc pl-5 text-xs text-[var(--muted)]">{check.troubled.map((t) => <li key={t}>{t}</li>)}</ul>
+        </details>
+      ) : null}
+    </div>
   );
 }
 

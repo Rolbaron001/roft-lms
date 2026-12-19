@@ -2315,6 +2315,20 @@ and what it is doing, and updates itself every 5 seconds; proposing study units
 usually takes 3 to 10 minutes. If the server restarts in the middle, the page
 says the work was interrupted; press the button again.
 
+**The Studio checks itself (19 December 2026).** Before it writes anything on
+Build or Continue, and whenever **Check the programme** is pressed, the Studio
+checks the programme without asking the AI, so the check costs nothing. It
+reads each module's credits and NQF level again from the curriculum it holds
+and corrects what the document settles, listing what it changed. It reports,
+without stopping, credits that do not add up to the stated total and modules
+whose credits could not be read. It stops before writing while a module is the
+primary module of no study unit. It lists what is written and what is still
+to write, by kind, and the pieces kept with problems the AI could not put
+right, which can be written again with an instruction once the build ends. A
+curriculum's module credits are read from the module headings or from its
+curriculum structure table ("Number Title NQF Level Credits", a row per
+module ending in its level and credits).
+
 **One logo on a first page (19 December 2026).** Roland: a first page never
 shows two logos. Where the cover carries the logo or seal itself (the handbook,
 the facilitation plans, Curious Clara, documents made with the

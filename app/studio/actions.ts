@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/request";
-import { approveStudyUnits, createProject, recallFromLms, sendToLms, startStudio, StudioAccessError, StudioError, updateBrief, type StudioSettings } from "@/lib/studio/projects";
+import { approveStudyUnits, checkStudio, createProject, recallFromLms, sendToLms, startStudio, StudioAccessError, StudioError, updateBrief, type StudioSettings } from "@/lib/studio/projects";
 import { StudioSourceError } from "@/lib/studio/sources";
 import { IngestError } from "@/lib/folder-import";
 import { PermissionDeniedError } from "@/lib/rbac";
@@ -106,6 +106,19 @@ export async function buildAction(_: StudioActionState, formData: FormData): Pro
   }
   revalidatePath(`/studio/${id}`);
   return { done: "Building. Documents already written are kept; the rest are written now." };
+}
+
+/** The Studio's check on its own (D148): no AI, so no tokens. */
+export async function checkAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const session = await requireSession();
+  const id = text(formData, "projectId");
+  try {
+    const check = await checkStudio(session, id);
+    revalidatePath(`/studio/${id}`);
+    return { done: check.blocking.length ? "Checked: something needs putting right; see the report." : "Checked. The report is below." };
+  } catch (error) {
+    return failed(error);
+  }
 }
 
 export async function rewriteAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
