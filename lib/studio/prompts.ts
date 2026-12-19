@@ -20,8 +20,9 @@ import type { FisaRules } from "./fisa";
  * document is written, and the same prompt works for Claude and for Gemini.
  */
 
-export function systemPrompt(source: ProgrammeSource, provider: string): string {
+export function systemPrompt(source: ProgrammeSource, provider: string, brief?: string): string {
   return [
+    ...briefBlock(brief),
     `You are an experienced South African occupational instructional designer and assessment developer. You write learning material for ${provider}, a skills development provider accredited by the QCTO, for the ${source.title}, a ${programmeKind(source)} (${programmeId(source)}, NQF Level ${source.nqfLevel ?? "as stated"}).`,
     "Write for adult learners at that NQF level: clear, practical, workplace-based and accurate.",
     "Language rules, which are absolute:",
@@ -36,6 +37,24 @@ export function systemPrompt(source: ProgrammeSource, provider: string): string 
     "- Use curriculum codes exactly as given to you (KM-01-KT01, KT0101, IAC0101, PA0101, AK0101). Never invent a code.",
     "- The curriculum contains typing errors (for example \"competotor\"). Spell correctly in your own text; keep codes unchanged.",
   ].join("\n");
+}
+
+/**
+ * The instructional designer's brief for this programme (Roland, 19 December
+ * 2026): how to approach it and the standards its handbook must draw on, as in
+ * `Programme Development in Order of Priority.docx` ("Standards for
+ * Handbook"). Every request of the build carries it.
+ */
+function briefBlock(brief?: string): string[] {
+  const text = brief?.trim();
+  if (!text) return [];
+  return [
+    "The instructional designer's brief for this programme follows. Follow it in everything you write: the study units, the handbook, the workbooks and the assessments. Where it names standards, Acts, codes of practice or books, draw on them and cite them correctly. The regulator's documents still decide codes, criteria, credits and marks.",
+    "<brief>",
+    text.slice(0, 6000),
+    "</brief>",
+    "",
+  ];
 }
 
 function topicBlock(topic: SourceTopic): string {

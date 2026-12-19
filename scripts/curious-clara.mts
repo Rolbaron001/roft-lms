@@ -39,7 +39,7 @@ const blocks: Block[] = [
     [
       ["Applies to", "The look and feel of Curious Callum, which is the LMS and the Studio: every screen and every document produced for a learning programme (learner handbooks and theory guides, workbooks, summative assessments, assessor guides, facilitation plans, handouts, roll-out schedules, alignment documents and matrices, workplace sign-offs and portfolio templates)."],
       ["Based on", "Curiosa Foundation NPC Branding and Visual Identity Guidelines, version 1.1 (October 2026), with the Curiosa Foundation Logo Guide (2026). Where they differ, the Logo Guide is followed."],
-      ["Version", "1.0, 18 December 2026"],
+      ["Version", "1.1, 19 December 2026"],
       ["Prepared by", "ROFT Strategic Workforce Advisory for Curiosa Foundation"],
     ],
     look,
@@ -186,11 +186,11 @@ const blocks: Block[] = [
     ],
     look,
   ),
-  p("The cover page carries the same header and footer. A document does not use a different first page."),
+  p("A first page never shows two logos (Roland, 19 December 2026). Where the cover carries the logo or the seal itself, that page's header keeps its title and line but leaves out the book icon; every other page carries the full header. A document whose first page has no logo of its own keeps the header's book icon there. The footer is the same on every page."),
 
   h1("11. Logo, pictures and graphics"),
   h2("11.1 The logo"),
-  bullet("The book icon in every page header; the full seal on the cover of a handbook or a learner guide, centred, at least 4 cm wide."),
+  bullet("The book icon in every page header, except on a cover that carries its own logo or seal; the full seal on the cover of a handbook or a learner guide, centred, at least 4 cm wide."),
   bullet("Full colour wherever possible; the white version on Navy. Files from Curiosa-Foundation-Logo/PNG-Large."),
   bullet("Clear space around the logo of at least one tenth of its width."),
   bullet("Never stretched, squashed, rotated, recoloured, outlined, shadowed or retyped."),

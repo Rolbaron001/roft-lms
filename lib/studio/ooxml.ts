@@ -322,14 +322,25 @@ export async function writeDocx(spec: DocumentSpec): Promise<Uint8Array> {
   const hasLogo = !!look.logoPng && look.logoPng.length > 0;
 
   const body = spec.blocks.map((b) => blockXml(b, look, textWidth)).join("");
-  const sect = `<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="${page.w}" w:h="${page.h}"${spec.landscape ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${MARGIN}" w:right="${MARGIN}" w:bottom="${MARGIN}" w:left="${MARGIN}" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>`;
+  // One logo on the first page (Roland, 19 December 2026): where the cover
+  // carries the logo or seal itself, the first page's header leaves its logo out.
+  const firstPage: Block[] = [];
+  for (const b of spec.blocks) {
+    if (b.kind === "pageBreak" || (b.kind === "p" && b.pageBreakBefore && firstPage.length)) break;
+    firstPage.push(b);
+  }
+  const coverLogo = hasLogo && firstPage.some((b) => b.kind === "logo");
+  const firstRefs = coverLogo ? `<w:headerReference w:type="first" r:id="rIdHeaderFirst"/><w:footerReference w:type="first" r:id="rIdFooter"/>` : "";
+  const sect = `<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/>${firstRefs}<w:pgSz w:w="${page.w}" w:h="${page.h}"${spec.landscape ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${MARGIN}" w:right="${MARGIN}" w:bottom="${MARGIN}" w:left="${MARGIN}" w:header="567" w:footer="567" w:gutter="0"/>${coverLogo ? "<w:titlePg/>" : ""}</w:sectPr>`;
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${NS}><w:body>${body}${sect}</w:body></w:document>`;
 
   const accent = hex(look.accent);
   const tabRight = `<w:tabs><w:tab w:val="right" w:pos="${textWidth}"/></w:tabs>`;
   // Captions, headers and footers: the text face, italic, 9 pt, grey (Foundation guidelines 4.1).
   const headerRun = `<w:r><w:rPr><w:i/><w:iCs/><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="5F6B7A"/></w:rPr><w:t xml:space="preserve">${esc(spec.headerText)}</w:t></w:r>`;
-  const header = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${NS}><w:p><w:pPr>${tabRight}<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="${accent}"/></w:pBdr><w:spacing w:after="0"/></w:pPr>${hasLogo ? drawing("rIdLogo", 2.6, look.logoAspect ?? 1, 1) : ""}<w:r><w:tab/></w:r>${headerRun}</w:p></w:hdr>`;
+  const headerWith = (logo: boolean) =>
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${NS}><w:p><w:pPr>${tabRight}<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="${accent}"/></w:pBdr><w:spacing w:after="0"/></w:pPr>${logo ? drawing("rIdLogo", 2.6, look.logoAspect ?? 1, 1) : ""}<w:r><w:tab/></w:r>${headerRun}</w:p></w:hdr>`;
+  const header = headerWith(hasLogo);
   const small = `<w:rPr><w:i/><w:iCs/><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="5F6B7A"/></w:rPr>`;
   const field = (code: string) =>
     `<w:r>${small}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${small}<w:instrText xml:space="preserve"> ${code} </w:instrText></w:r><w:r>${small}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${small}<w:t>1</w:t></w:r><w:r>${small}<w:fldChar w:fldCharType="end"/></w:r>`;
@@ -338,7 +349,7 @@ export async function writeDocx(spec: DocumentSpec): Promise<Uint8Array> {
   const zip = new JSZip();
   zip.file(
     "[Content_Types].xml",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>${coverLogo ? '<Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : ""}<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
   );
   zip.file(
     "_rels/.rels",
@@ -354,7 +365,7 @@ export async function writeDocx(spec: DocumentSpec): Promise<Uint8Array> {
     (hasSeal ? `<Relationship Id="rIdSealBody" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/seal.png"/>` : "");
   zip.file(
     "word/_rels/document.xml.rels",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>${hasLogo ? logoRel : ""}</Relationships>`,
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>${coverLogo ? '<Relationship Id="rIdHeaderFirst" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/>' : ""}<Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>${hasLogo ? logoRel : ""}</Relationships>`,
   );
   if (hasLogo) {
     zip.file(
@@ -372,6 +383,7 @@ export async function writeDocx(spec: DocumentSpec): Promise<Uint8Array> {
   zip.file("word/styles.xml", stylesXml(look));
   zip.file("word/document.xml", document);
   zip.file("word/header1.xml", header);
+  if (coverLogo) zip.file("word/header2.xml", headerWith(false));
   zip.file("word/footer1.xml", footer);
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }

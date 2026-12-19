@@ -2293,6 +2293,27 @@ FISA's AG as an assessor guide, kept from learners, and shows the FISA with the
 programme documents. Documents of a skills programme name it by its SP number,
 never "SAQA ID".
 
+**Guidance for a programme (19 December 2026).** Roland: the Studio needs to be
+told how to approach a programme and which standards its handbook draws on,
+the way `Programme Development - Studio/Programme Development in Order of
+Priority.docx` lists them per programme ("Standards for Handbook": MASA for
+118706, Coetzee et al for the learning and development programmes, SABPP for
+HR). **Guidance for this programme** on the Start a programme form takes up to
+6 000 characters; every request the Studio makes while building carries it, so
+the study units, handbook, workbooks and assessments all follow it. The
+regulator's documents still decide codes, criteria, credits and marks. It can
+be changed on the programme's page until the programme is transferred to the
+LMS; documents written after the change follow it, those already written stay
+until they are written again. The form no longer asks for a cohort name:
+cohorts are made in the LMS, against a programme that already exists.
+
+**One logo on a first page (19 December 2026).** Roland: a first page never
+shows two logos. Where the cover carries the logo or seal itself (the handbook,
+the facilitation plans, Curious Clara, documents made with the
+`curiosa-documents` skill), that page's header leaves its logo out; every other
+page keeps it. A document whose first page has no logo of its own keeps the
+header's logo there.
+
 ## 7a. Enrolling a list into a cohort (18 November 2026)
 
 - **Where:** a cohort's page, **Learners**, "Add learners from a spreadsheet";

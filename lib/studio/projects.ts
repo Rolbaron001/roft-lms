@@ -41,7 +41,13 @@ function assertStudio(session: AuthenticatedSession) {
 
 export type StudioSettings = {
   prefix: string;
-  cohortName: string;
+  /**
+   * The instructional designer's brief: how to approach this programme and the
+   * standards its handbook draws on. Optional; programmes started before 19
+   * December 2026 have none. (Their settings may still hold a cohort name,
+   * which is no longer asked for: cohorts are made in the LMS.)
+   */
+  brief?: string;
   year: number;
   induction: string;
   firstLecture: string;
@@ -72,6 +78,17 @@ export async function listProjects(session: AuthenticatedSession) {
       .orderBy(desc(studioProjects.createdAt))
       .then((rows) => rows.map((r) => ({ ...r.project, approvedBy: r.approvedBy }))),
   );
+}
+
+/** Changes the programme's brief; what is written from now on follows it, what is written already stays until it is written again. */
+export async function updateBrief(session: AuthenticatedSession, id: string, brief: string) {
+  assertStudio(session);
+  await withTenant(session.organisationId, async (tx) => {
+    const [row] = await tx.select({ settings: studioProjects.settings }).from(studioProjects).where(eq(studioProjects.id, id)).limit(1);
+    if (!row) throw new StudioError("That project was not found.");
+    const settings = { ...(row.settings as StudioSettings), brief: brief.trim().slice(0, 6000) || undefined };
+    await tx.update(studioProjects).set({ settings, updatedAt: new Date() }).where(eq(studioProjects.id, id));
+  });
 }
 
 export async function getProject(session: AuthenticatedSession, id: string) {
@@ -243,7 +260,7 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
       eisaPreparation: settings.eisaPreparation,
       holidays: holidayDates("ZA", Number(settings.induction.slice(0, 4)), Number(settings.induction.slice(0, 4)) + 3),
     },
-    cohortName: settings.cohortName,
+    brief: settings.brief,
     year: settings.year,
     concurrency: 2,
     guidance: notes,

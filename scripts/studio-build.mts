@@ -88,7 +88,7 @@ const out = await buildProgramme({
     eisaPreparation: 3,
     holidays: holidayDates("ZA", 2027, 2029),
   },
-  cohortName: `${source.title.replace(/^Occupational Certificate:\s*/i, "")} Cohort 13012027`,
+  brief: flag("brief"),
   year: 2027,
   concurrency: Number(flag("concurrency") ?? 2),
   only: only ? (key) => only.includes(key) : undefined,
@@ -112,7 +112,7 @@ await writeFile(
   JSON.stringify(
     {
       prefix: flag("prefix") ?? "CF",
-      cohortName: `${source.title.replace(/^Occupational Certificate:\s*/i, "")} Cohort 13012027`,
+      brief: flag("brief"),
       year: 2027,
       induction: "2027-01-13",
       inductionStart: "18:30",

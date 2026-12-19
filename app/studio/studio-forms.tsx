@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import {
   approveUnitsAction,
+  briefAction,
   buildAction,
   createProjectAction,
   proposeUnitsAction,
@@ -41,11 +42,22 @@ export function NewProjectForm({ prefix }: { prefix: string }) {
           <input type="file" name="documents" multiple required accept=".pdf,.docx" className={input} />
         </Field>
       </div>
+      <div className="sm:col-span-2">
+        <Field
+          label="Guidance for this programme"
+          hint="How the Studio should approach this programme and the standards its handbook must draw on: industry bodies, Acts, codes of practice, books. Every document it writes follows this. Optional; up to 6 000 characters."
+        >
+          <textarea
+            name="brief"
+            rows={6}
+            maxLength={6000}
+            placeholder={"Use the curriculum document and the EISA document, with these standards for the handbook:\nMarketing Association of South Africa (MASA) and industry standards for marketing\nPOPIA; PAIA; CPA"}
+            className={input}
+          />
+        </Field>
+      </div>
       <Field label="File name prefix" hint="Your naming convention's first part, e.g. CF.">
         <input name="prefix" defaultValue={prefix} className={input} />
-      </Field>
-      <Field label="Cohort name">
-        <input name="cohortName" placeholder="Marketing Co-ordinator Cohort 13012027" className={input} />
       </Field>
       <Field label="Induction date">
         <input type="date" name="induction" required className={input} />
@@ -167,6 +179,27 @@ export function RewriteForm({ projectId, documents }: { projectId: string; docum
  * Takes the programme back from the LMS (17 December 2026). Asked once,
  * because an upload already started there is discarded.
  */
+/** The programme's guidance, which every document written from now on follows. */
+export function BriefForm({ projectId, brief }: { projectId: string; brief: string }) {
+  const [state, act, pending] = useActionState(briefAction, {});
+  return (
+    <details className="max-w-3xl rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 text-sm" open={!brief}>
+      <summary className="cursor-pointer font-medium">Guidance for this programme{brief ? "" : " (none given)"}</summary>
+      <form action={act} className="mt-3 space-y-2">
+        <input type="hidden" name="projectId" value={projectId} />
+        <textarea name="brief" rows={6} maxLength={6000} defaultValue={brief} className={input} placeholder="How the Studio should approach this programme and the standards its handbook must draw on." />
+        <p className="text-xs text-[var(--muted)]">Documents written after you save follow it. To bring one already written into line, write it again below.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" disabled={pending} className={quiet}>
+            {pending ? "Saving..." : "Save the guidance"}
+          </button>
+          <Said state={state} />
+        </div>
+      </form>
+    </details>
+  );
+}
+
 export function RecallForm({ projectId, uploadStarted }: { projectId: string; uploadStarted: boolean }) {
   const [state, act, pending] = useActionState(recallAction, {});
   const warning = uploadStarted

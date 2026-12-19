@@ -600,7 +600,7 @@ export async function renderMatrix(ctx: Context, docs: DocumentPlan, n: { workbo
 
 const fmt = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
 
-export async function renderSchedule(ctx: Context, schedule: Schedule, cohortName: string): Promise<Uint8Array> {
+export async function renderSchedule(ctx: Context, schedule: Schedule): Promise<Uint8Array> {
   const look = ctx.look;
   const first = schedule.rows[0]?.date;
   const last = schedule.rows[schedule.rows.length - 1]?.date;
@@ -609,7 +609,6 @@ export async function renderSchedule(ctx: Context, schedule: Schedule, cohortNam
     details(
       [
         [ctx.source.kind === "skills_programme" ? "Skills Programme" : "Qualification", `${qualificationLine(ctx)}, curriculum ${ctx.source.curriculumCode ?? ""}`],
-        ["Cohort", cohortName],
         ["Lectures", `${schedule.lectures} lectures over ${schedule.months} months, with the induction`],
         ["Facilitator / Assessor / Moderator", "To be confirmed"],
         ["Quality Council & Partner", `QCTO  |  ${ctx.qualityPartner}`],

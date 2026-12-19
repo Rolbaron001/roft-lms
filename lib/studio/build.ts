@@ -82,7 +82,8 @@ export type BuildInput = {
   look: Look;
   naming: Naming;
   rules: ScheduleRules;
-  cohortName: string;
+  /** The instructional designer's brief for the whole programme; every request carries it. */
+  brief?: string;
   year: number;
   concurrency?: number;
   /** Generate only these keys' content (for a single document again); all when omitted. */
@@ -167,7 +168,7 @@ async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, pro
     // Tidied again, so a house-style rule added later reaches answers already written.
     if (ok.success) return tidyDeep(ok.data);
   }
-  const system = systemPrompt(input.source, input.look.providerName);
+  const system = systemPrompt(input.source, input.look.providerName, input.brief);
   const note = input.guidance?.[key];
   if (note) prompt = `${prompt}\n\nThe instructional designer has asked for this to be written again, with this instruction, which takes precedence over anything above it:\n${note}`;
   let lastProblems: string[] = [];
@@ -483,7 +484,7 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
 
   // What rules build without a model.
   const schedule = buildSchedule(source, plan, docs, input.rules, fisa ? { practical: !!fisa.practical } : undefined);
-  files.set(`${names.rollout(n)}.docx`, await renderSchedule(ctx, schedule, input.cohortName));
+  files.set(`${names.rollout(n)}.docx`, await renderSchedule(ctx, schedule));
   const { writeXlsx } = await import("../xlsx-write");
   files.set(`${names.rollout(n)}.xlsx`, await writeXlsx([scheduleSheet(schedule)]));
   const external = ((await input.store.read("study-units")) as { externalAssessment?: string } | null)?.externalAssessment ?? "";

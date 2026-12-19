@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageLocale, requirePermission, requireTenant } from "@/lib/request";
-import { getProject, hasStudio, isRunning } from "@/lib/studio/projects";
+import { getProject, hasStudio, isRunning, type StudioSettings } from "@/lib/studio/projects";
 import { documentPlan, moduleByCode, type DocumentPlan } from "@/lib/studio/plan";
 import type { ProgrammeSource, SourceModule } from "@/lib/studio/model";
 import { AppShell, Card } from "@/components/app-shell";
 import { fileTree } from "@/lib/programme-filing";
-import { ApproveForm, BuildForm, ProposeForm, RecallForm, RewriteForm } from "../studio-forms";
+import { ApproveForm, BriefForm, BuildForm, ProposeForm, RecallForm, RewriteForm } from "../studio-forms";
 import { Refresh } from "../refresh";
 import { studioDocuments } from "../documents";
 import { STATUS } from "../status";
@@ -71,6 +71,11 @@ export default async function StudioProjectPage({ params, searchParams }: { para
           {` · ${source.modules.length} modules, ${source.exitLevelOutcomes.length} exit level outcomes`}
         </p>
         {project.message ? <p className="mt-2 max-w-3xl rounded-md bg-amber-50 p-3 text-sm text-amber-900">{project.message}</p> : null}
+        {state === "not_yet" ? (
+          <div className="mt-3">
+            <BriefForm projectId={project.id} brief={(project.settings as StudioSettings).brief ?? ""} />
+          </div>
+        ) : null}
       </div>
 
       <StudioGuide

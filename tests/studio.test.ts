@@ -22,6 +22,7 @@ import { scheduleSheet } from "@/lib/studio/render";
 import { checkReadingList } from "@/lib/studio/reading-check";
 import type { ReadingListContent } from "@/lib/studio/model";
 import { readRollout } from "@/lib/rollout-import";
+import { systemPrompt } from "@/lib/studio/prompts";
 import { writeXlsx } from "@/lib/xlsx-write";
 
 const fixture = (name: string) => ({ filename: name, bytes: new Uint8Array(readFileSync(join(process.cwd(), "tests/fixtures", name))) });
@@ -206,6 +207,41 @@ describe("the documents", () => {
     expect(script).toContain("SECTION A: MULTIPLE CHOICE (KM-01) [40 Marks]");
     expect(script).toContain("[40 Marks]");
     expect(script).toContain("75% (75 / 100)");
+  });
+});
+
+describe("one logo on the first page (Roland, 19 December 2026)", () => {
+  const logo = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 200, 0, 0, 0, 100]);
+  const look = { ...LOOK, logoPng: logo, logoAspect: 2 };
+
+  it("leaves the header's logo off a cover that carries the logo itself, and keeps it on every other page", async () => {
+    const bytes = await writeDocx({ look, title: "T", headerText: "H", footerText: "F", blocks: [{ kind: "logo", widthCm: 6 }, p("Cover"), { kind: "pageBreak" }, p("Page two")] });
+    const zip = await JSZip.loadAsync(bytes);
+    const doc = await zip.file("word/document.xml")!.async("string");
+    expect(doc).toContain("<w:titlePg/>");
+    expect(doc).toContain('w:type="first" r:id="rIdHeaderFirst"');
+    expect(await zip.file("word/header2.xml")!.async("string")).not.toContain("wp:inline");
+    expect(await zip.file("word/header1.xml")!.async("string")).toContain("wp:inline");
+  });
+
+  it("keeps the header's logo on the first page when the page has no logo of its own", async () => {
+    const zip = await JSZip.loadAsync(await writeDocx({ look, title: "T", headerText: "H", footerText: "F", blocks: [p("A workbook"), { kind: "pageBreak" }, { kind: "logo", widthCm: 4 }] }));
+    expect(await zip.file("word/document.xml")!.async("string")).not.toContain("titlePg");
+    expect(zip.file("word/header2.xml")).toBeNull();
+  });
+});
+
+describe("the programme's guidance reaches every request (Roland, 19 December 2026)", () => {
+  it("puts the instructional designer's brief into the system prompt, and nothing when there is none", () => {
+    const brief = "Standards for the handbook: Marketing Association of South Africa (MASA); POPIA; PAIA; CPA";
+    expect(systemPrompt(source, "Example Provider", brief)).toContain(brief);
+    expect(systemPrompt(source, "Example Provider")).not.toContain("<brief>");
+  });
+
+  it("no longer asks for a cohort name, which belongs to the LMS", () => {
+    const form = readFileSync(join(process.cwd(), "app/studio/studio-forms.tsx"), "utf8");
+    expect(form).not.toContain('name="cohortName"');
+    expect(form).toContain('name="brief"');
   });
 });
 

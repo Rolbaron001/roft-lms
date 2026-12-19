@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/request";
-import { approveStudyUnits, createProject, recallFromLms, sendToLms, startStudio, StudioAccessError, StudioError, type StudioSettings } from "@/lib/studio/projects";
+import { approveStudyUnits, createProject, recallFromLms, sendToLms, startStudio, StudioAccessError, StudioError, updateBrief, type StudioSettings } from "@/lib/studio/projects";
 import { StudioSourceError } from "@/lib/studio/sources";
 import { IngestError } from "@/lib/folder-import";
 import { PermissionDeniedError } from "@/lib/rbac";
@@ -37,7 +37,7 @@ export async function createProjectAction(_: StudioActionState, formData: FormDa
     const uploads = await Promise.all(files.map(async (f) => ({ filename: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
     const settings: StudioSettings = {
       prefix: text(formData, "prefix") || "CF",
-      cohortName: text(formData, "cohortName") || "Cohort 1",
+      brief: text(formData, "brief").slice(0, 6000) || undefined,
       year: Number(text(formData, "year")) || new Date().getFullYear(),
       induction: text(formData, "induction"),
       inductionStart: text(formData, "lectureStart") || "18:30",
@@ -125,6 +125,18 @@ export async function recallAction(_: StudioActionState, formData: FormData): Pr
   revalidatePath("/studio");
   revalidatePath("/qualifications");
   return { done: "Recalled. Approve the study units again, then build." };
+}
+
+export async function briefAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const session = await requireSession();
+  const id = text(formData, "projectId");
+  try {
+    await updateBrief(session, id, text(formData, "brief"));
+  } catch (error) {
+    return failed(error);
+  }
+  revalidatePath(`/studio/${id}`);
+  return { done: "Saved. Documents written from now on follow it." };
 }
 
 export async function sendAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
