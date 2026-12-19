@@ -2305,7 +2305,15 @@ regulator's documents still decide codes, criteria, credits and marks. It can
 be changed on the programme's page until the programme is transferred to the
 LMS; documents written after the change follow it, those already written stay
 until they are written again. The form no longer asks for a cohort name:
-cohorts are made in the LMS, against a programme that already exists.
+cohorts are made in the LMS, against a programme that already exists. Nor
+does it ask for an induction date: the roll-out schedule the Studio writes is a
+**template** for the programme, an aid to making cohorts later, so its dates
+are an example worked from a planned first lecture (the induction a week
+before). Each cohort's own schedule, with its dates and people, is made in the
+LMS. While the Studio works, its page shows a turning circle, the time elapsed
+and what it is doing, and updates itself every 5 seconds; proposing study units
+usually takes 3 to 10 minutes. If the server restarts in the middle, the page
+says the work was interrupted; press the button again.
 
 **One logo on a first page (19 December 2026).** Roland: a first page never
 shows two logos. Where the cover carries the logo or seal itself (the handbook,

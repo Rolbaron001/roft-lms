@@ -605,12 +605,19 @@ export async function renderSchedule(ctx: Context, schedule: Schedule): Promise<
   const first = schedule.rows[0]?.date;
   const last = schedule.rows[schedule.rows.length - 1]?.date;
   const blocks: Block[] = [
-    ...titleBlock(ctx, `Training Roll-Out Schedule ${first?.slice(0, 4)} to ${last?.slice(0, 4)}`, `${ctx.source.title}, NQF Level ${ctx.source.nqfLevel ?? ""}, ${ctx.source.totalCredits ?? ""} credits`),
+    // A template for the programme, not a cohort's schedule (Roland, 19 December
+    // 2026): it helps make cohorts later; their own schedules are made in the LMS.
+    ...titleBlock(ctx, "Training Roll-Out Schedule: Template", `${ctx.source.title}, NQF Level ${ctx.source.nqfLevel ?? ""}, ${ctx.source.totalCredits ?? ""} credits`),
+    box(
+      [
+        `**A template, not a cohort's schedule.** It sets out the order and spacing of the programme: induction, lectures, workbooks, summatives, moderation and the ${ctx.source.kind === "skills_programme" ? "FISA" : "external assessment"}. The dates (${first ? fmt(first) : ""} to ${last ? fmt(last) : ""}) are an example from a planned first lecture. Each cohort's own schedule, with its dates and people, is made in the LMS when the cohort is created.`,
+      ],
+      look,
+    ),
     details(
       [
         [ctx.source.kind === "skills_programme" ? "Skills Programme" : "Qualification", `${qualificationLine(ctx)}, curriculum ${ctx.source.curriculumCode ?? ""}`],
         ["Lectures", `${schedule.lectures} lectures over ${schedule.months} months, with the induction`],
-        ["Facilitator / Assessor / Moderator", "To be confirmed"],
         ["Quality Council & Partner", `QCTO  |  ${ctx.qualityPartner}`],
         ["Notes", schedule.notes.join("\n")],
       ],

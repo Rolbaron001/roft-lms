@@ -59,10 +59,7 @@ export function NewProjectForm({ prefix }: { prefix: string }) {
       <Field label="File name prefix" hint="Your naming convention's first part, e.g. CF.">
         <input name="prefix" defaultValue={prefix} className={input} />
       </Field>
-      <Field label="Induction date">
-        <input type="date" name="induction" required className={input} />
-      </Field>
-      <Field label="First lecture">
+      <Field label="First lecture" hint="Any planned date: the roll-out schedule the Studio writes is a template for the programme, and its dates are an example (the induction a week before). Each cohort's own schedule is made in the LMS.">
         <input type="date" name="firstLecture" required className={input} />
       </Field>
       <Field label="Lecture day">
@@ -104,6 +101,11 @@ export function NewProjectForm({ prefix }: { prefix: string }) {
   );
 }
 
+/** A small turning circle, for a button that has been pressed and is waiting. */
+export function Spinner({ className = "h-4 w-4" }: { className?: string }) {
+  return <span aria-hidden className={`inline-block animate-spin rounded-full border-2 border-current border-t-transparent ${className}`} />;
+}
+
 export function ProposeForm({ projectId, again }: { projectId: string; again: boolean }) {
   const [state, act, pending] = useActionState(proposeUnitsAction, {});
   return (
@@ -115,8 +117,9 @@ export function ProposeForm({ projectId, again }: { projectId: string; again: bo
         </Field>
       ) : null}
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={pending} className={again ? quiet : button} style={again ? undefined : { background: "var(--brand-primary)" }}>
-          {again ? "Propose again" : "Propose the study units"}
+        <button type="submit" disabled={pending} className={`${again ? quiet : button} inline-flex items-center gap-2`} style={again ? undefined : { background: "var(--brand-primary)" }}>
+          {pending ? <Spinner /> : null}
+          {pending ? "Starting..." : again ? "Propose again" : "Propose the study units"}
         </button>
         <Said state={state} />
       </div>

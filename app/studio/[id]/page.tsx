@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageLocale, requirePermission, requireTenant } from "@/lib/request";
-import { getProject, hasStudio, isRunning, type StudioSettings } from "@/lib/studio/projects";
+import { getProject, hasStudio, isRunning, PROPOSING, runningSince, type StudioSettings } from "@/lib/studio/projects";
+import { Working } from "../working";
 import { documentPlan, moduleByCode, type DocumentPlan } from "@/lib/studio/plan";
 import type { ProgrammeSource, SourceModule } from "@/lib/studio/model";
 import { AppShell, Card } from "@/components/app-shell";
@@ -26,6 +27,7 @@ export default async function StudioProjectPage({ params, searchParams }: { para
   const { project, files, plan } = found;
   const source = project.source as ProgrammeSource;
   const working = isRunning(project.id);
+  const interrupted = !working && (project.message ?? "").startsWith(PROPOSING);
   const built = files.filter((f) => f.kind === "built");
   const groups = studioDocuments(files);
   // The programme's filing system (17 December 2026): the same folders as the reader's left panel.
@@ -58,7 +60,7 @@ export default async function StudioProjectPage({ params, searchParams }: { para
 
   return (
     <AppShell tenant={tenant} session={session}>
-      {working ? <Refresh /> : null}
+      {working ? <Refresh seconds={5} /> : null}
       <div className="mb-6">
         <Link href="/studio" className="text-sm text-[var(--muted)] hover:underline">← Programme studio</Link>
         <h1 className="mt-2 text-xl font-semibold">
@@ -66,11 +68,16 @@ export default async function StudioProjectPage({ params, searchParams }: { para
           {project.title}
         </h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          {working ? "Working" : (handoverStatus(state) ?? STATUS[project.status] ?? project.status)}
-          {project.status === "building" || working ? ` · ${project.done} of ${project.total} documents` : ""}
+          {working ? "Working" : !plan && project.status === "units" ? "Study units not proposed yet" : (handoverStatus(state) ?? STATUS[project.status] ?? project.status)}
+          {project.status === "building" ? ` · ${project.done} of ${project.total} documents` : ""}
           {` · ${source.modules.length} modules, ${source.exitLevelOutcomes.length} exit level outcomes`}
         </p>
-        {project.message ? <p className="mt-2 max-w-3xl rounded-md bg-amber-50 p-3 text-sm text-amber-900">{project.message}</p> : null}
+        {project.message && !working ? (
+          <p className="mt-2 max-w-3xl rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+            {/* Left by work that the server's restart cut off: say so, rather than seem to be working still. */}
+            {interrupted ? "The work was interrupted, probably by a restart of the server, before the study units were ready. Press Propose the study units again; nothing is lost." : project.message}
+          </p>
+        ) : null}
         {state === "not_yet" ? (
           <div className="mt-3">
             <BriefForm projectId={project.id} brief={(project.settings as StudioSettings).brief ?? ""} />
@@ -78,10 +85,23 @@ export default async function StudioProjectPage({ params, searchParams }: { para
         ) : null}
       </div>
 
+      {working ? (
+        <Working
+          since={runningSince(project.id)?.toISOString() ?? null}
+          message={project.message}
+          progress={project.status === "building" ? `${project.done} of ${project.total} documents` : undefined}
+        />
+      ) : null}
+
       <StudioGuide
         steps={steps}
         actions={
-          plan && !project.approvedAt && !working
+          working
+            ? undefined
+            : !plan
+            ? // The step's own button starts the work, rather than jumping to a button further down (19 December 2026).
+              { propose: <ProposeForm projectId={project.id} again={false} /> }
+            : plan && !project.approvedAt
             ? { approve: <ApproveForm projectId={project.id} /> }
             : state !== "not_yet"
               ? {

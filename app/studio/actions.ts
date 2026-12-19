@@ -26,6 +26,14 @@ function failed(error: unknown): StudioActionState {
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A week before the first lecture, as an ISO date; empty if the first lecture is not a date. */
+function inductionBefore(firstLecture: string): string {
+  if (!ISO.test(firstLecture)) return "";
+  const d = new Date(`${firstLecture}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 7);
+  return d.toISOString().slice(0, 10);
+}
 const TIME = /^\d{2}:\d{2}$/;
 
 export async function createProjectAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
@@ -39,7 +47,10 @@ export async function createProjectAction(_: StudioActionState, formData: FormDa
       prefix: text(formData, "prefix") || "CF",
       brief: text(formData, "brief").slice(0, 6000) || undefined,
       year: Number(text(formData, "year")) || new Date().getFullYear(),
-      induction: text(formData, "induction"),
+      // The induction date cannot be known while a programme is designed
+      // (Roland, 19 December 2026): the sample schedule puts it on the lecture
+      // day a week before the first lecture. The cohort's own dates are set in the LMS.
+      induction: inductionBefore(text(formData, "firstLecture")),
       inductionStart: text(formData, "lectureStart") || "18:30",
       inductionEnd: text(formData, "inductionEnd") || "19:30",
       firstLecture: text(formData, "firstLecture"),
@@ -51,7 +62,7 @@ export async function createProjectAction(_: StudioActionState, formData: FormDa
       moderationDays: Number(text(formData, "moderationDays") || 21),
       eisaPreparation: Number(text(formData, "eisaPreparation") || 3),
     };
-    if (!ISO.test(settings.induction) || !ISO.test(settings.firstLecture)) return { error: "Enter the induction date and the first lecture date." };
+    if (!ISO.test(settings.firstLecture)) return { error: "Enter the first lecture date." };
     if (![settings.lectureStart, settings.lectureEnd, settings.summativeEnd, settings.inductionEnd].every((t) => TIME.test(t))) return { error: "Enter the times as 18:30." };
     id = await createProject(session, uploads, settings);
   } catch (error) {

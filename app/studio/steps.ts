@@ -110,7 +110,7 @@ export function studioSteps(
       key: "propose",
       label: "Have the study units proposed",
       done: p.hasPlan,
-      prompt: "Switch on your AI extension at the top of the page, then press Propose the study units. It takes a minute or two.",
+      prompt: "Switch on your AI extension at the top of the page, then press Propose the study units. It usually takes 3 to 10 minutes; this page shows the work as it goes.",
       href: `${base}#study-units`,
       button: "Propose the study units",
     },

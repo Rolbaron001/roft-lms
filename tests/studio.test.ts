@@ -243,6 +243,18 @@ describe("the programme's guidance reaches every request (Roland, 19 December 20
     expect(form).not.toContain('name="cohortName"');
     expect(form).toContain('name="brief"');
   });
+
+  it("no longer asks for an induction date, which cannot be known while a programme is designed (19 December 2026)", () => {
+    const form = readFileSync(join(process.cwd(), "app/studio/studio-forms.tsx"), "utf8");
+    expect(form).not.toContain('name="induction"');
+    expect(form).toContain('name="firstLecture"');
+  });
+
+  it("starts the work from the step's own button and shows it working (19 December 2026)", () => {
+    const page = readFileSync(join(process.cwd(), "app/studio/[id]/page.tsx"), "utf8");
+    expect(page).toContain("propose: <ProposeForm");
+    expect(page).toContain("<Working");
+  });
 });
 
 describe("a reading list is checked, not trusted", () => {

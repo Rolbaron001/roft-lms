@@ -209,11 +209,19 @@ async function lookFor(session: AuthenticatedSession): Promise<Look> {
   };
 }
 
-const running = new Set<string>();
+/** The work under way in this server, by project, with when it started (shown as time elapsed, 19 December 2026). */
+const running = new Map<string, Date>();
 
 export function isRunning(projectId: string) {
   return running.has(projectId);
 }
+
+export function runningSince(projectId: string): Date | null {
+  return running.get(projectId) ?? null;
+}
+
+/** The message a stage leaves while it works; seen on a page when no work is running, the work was cut off. */
+export const PROPOSING = "Proposing the study units.";
 
 async function setStatus(session: AuthenticatedSession, id: string, values: Partial<typeof studioProjects.$inferInsert>) {
   await withTenant(session.organisationId, (tx) => tx.update(studioProjects).set({ ...values, updatedAt: new Date() }).where(eq(studioProjects.id, id)));
@@ -231,7 +239,7 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
   if (!found) throw new StudioError("That project was not found.");
   if (running.has(id)) return;
   if (stage === "build" && !found.project.approvedAt) throw new StudioError("Approve the study units first.");
-  running.add(id);
+  running.set(id, new Date());
 
   const source = found.project.source as ProgrammeSource;
   const settings = found.project.settings as StudioSettings;
@@ -270,8 +278,18 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
   void (async () => {
     try {
       if (stage === "units") {
-        await setStatus(session, id, { status: "units", message: "Proposing the study units." });
-        const plan = await studyUnitsFor(input);
+        await setStatus(session, id, { status: "units", message: PROPOSING });
+        // Each attempt is shown, so a long wait says what is happening.
+        const plan = await studyUnitsFor({
+          ...input,
+          log: (line) => {
+            const attempt = /attempt (\d)/.exec(line)?.[1];
+            if (/asking: study-units/.test(line))
+              void setStatus(session, id, {
+                message: attempt ? `${PROPOSING} The first answer needed correcting, so the AI is writing them again (attempt ${attempt} of 3).` : `${PROPOSING} The AI is reading the ${source.modules.length} modules and writing the study units.`,
+              });
+          },
+        });
         const problems = checkStudyUnits(source, plan);
         await setStatus(session, id, { status: "units", message: problems.length ? problems.join(" ") : null, approvedAt: null, approvedById: null });
         return;
