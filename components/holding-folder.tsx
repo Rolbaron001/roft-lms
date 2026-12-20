@@ -98,7 +98,9 @@ export function MarkForEditing({ endpoint, fileId, marked }: { endpoint: string;
           const next = event.target.checked;
           setOn(next);
           start(async () => {
-            await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "mark", fileId, marked: next }) });
+            const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "mark", fileId, marked: next }) });
+            // Refused (approved for the LMS, being written): the tick goes back rather than pretend.
+            if (!response.ok) setOn(!next);
             router.refresh();
           });
         }}
@@ -166,7 +168,12 @@ export function HoldingFolder({ endpoint, programme, marked, fileBase }: { endpo
 
   async function send(form: FormData, extra: string) {
     const response = await fetch(endpoint, { method: "POST", body: form });
-    const result = (await response.json()) as { replaced?: string[]; unchanged?: string[]; refused?: string[] };
+    const result = (await response.json()) as { replaced?: string[]; unchanged?: string[]; refused?: string[]; error?: string };
+    // A refusal with a reason says it, rather than a general failure.
+    if (response.status === 409 && result.error) {
+      setMessage(result.error);
+      return;
+    }
     if (!response.ok) throw new Error();
     const parts = [
       result.replaced?.length ? t("hold.replaced", { count: result.replaced.length }) : "",

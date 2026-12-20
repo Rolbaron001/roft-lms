@@ -24,7 +24,8 @@ export const studioProjects = pgTable(
     saqaId: text("saqa_id"),
     /**
      * reading → units (study units proposed, awaiting approval) → approved →
-     * building → built; failed when a step could not finish.
+     * building → built; failed when a step could not finish. A built
+     * programme waits for the quality check until `signedOffAt` is set.
      */
     status: text("status").notNull().default("reading"),
     /** The programme record read from the documents (lib/studio/model.ts ProgrammeSource). */
@@ -41,6 +42,15 @@ export const studioProjects = pgTable(
      * December 2026: the instructional designer builds, Heidi signs off).
      */
     approvedById: uuid("approved_by_id").references(() => users.id, { onDelete: "set null" }),
+    /**
+     * The quality sign-off of the built programme, after its documents have
+     * been read and corrected (Roland, 20 December 2026: "there is supposed
+     * to be an approval step between Programme Built and Transfer to the LMS
+     * ... A quality checker (in this case Heidi) must check the content").
+     * Only a signed-off programme is transferred to the LMS.
+     */
+    signedOffAt: timestamp("signed_off_at", { withTimezone: true }),
+    signedOffById: uuid("signed_off_by_id").references(() => users.id, { onDelete: "set null" }),
     /** The folder import it was sent to, once sent. */
     ingestJobId: uuid("ingest_job_id"),
     createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),

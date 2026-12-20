@@ -1,12 +1,16 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import JSZip from "jszip";
 import { withTenant } from "@/db/client";
 import { aiImportJobs, organisations, sessions, studioAnswers, studioFiles, studioProjects, users } from "@/db/schema";
 
 /** The approver's name, for "Approved by". */
 const approverName = sql<string | null>`${users.firstName} || ' ' || ${users.lastName}`;
+/** Who signed the built programme off for the LMS (20 December 2026). */
+const signer = alias(users, "signer");
+const signerName = sql<string | null>`${signer.firstName} || ' ' || ${signer.lastName}`;
 import { buildStorageKey, getObject, hashBytes, putObject } from "../storage";
 import { runExtension, extensionState } from "../extensions";
 import { holidayDates } from "../public-holidays";
@@ -20,6 +24,7 @@ import { REPLY_ONLY, STUDIO_MAX_OUTPUT } from "./ask";
 import { checkStudyUnits } from "./plan";
 import { studyUnitsSchema, type ProgrammeSource, type StudyUnitPlan } from "./model";
 import type { Look } from "./ooxml";
+import { LOCKED, signedOff } from "./signoff";
 
 /**
  * The programme studio's projects, for the one person granted it.
@@ -71,14 +76,20 @@ export type StudioSettings = {
  */
 export async function listProjects(session: AuthenticatedSession) {
   assertStudio(session);
-  return withTenant(session.organisationId, (tx) =>
-    tx
-      .select({ project: studioProjects, approvedBy: approverName })
+  return withTenant(session.organisationId, async (tx) => {
+    const rows = await tx
+      .select({ project: studioProjects, approvedBy: approverName, signedOffBy: signerName })
       .from(studioProjects)
       .leftJoin(users, eq(users.id, studioProjects.approvedById))
-      .orderBy(desc(studioProjects.createdAt))
-      .then((rows) => rows.map((r) => ({ ...r.project, approvedBy: r.approvedBy }))),
-  );
+      .leftJoin(signer, eq(signer.id, studioProjects.signedOffById))
+      .orderBy(desc(studioProjects.createdAt));
+    // What each one's last check found still to write, so the list never calls a part-built programme finished.
+    const checks = rows.length
+      ? await tx.select({ projectId: studioAnswers.projectId, value: studioAnswers.value }).from(studioAnswers).where(and(eq(studioAnswers.key, "check"), inArray(studioAnswers.projectId, rows.map((r) => r.project.id))))
+      : [];
+    const left = new Map(checks.map((c) => [c.projectId, ((c.value as StudioCheck).written ?? []).reduce((a, w) => a + w.total - w.done, 0)]));
+    return rows.map((r) => ({ ...r.project, approvedBy: r.approvedBy, signedOffBy: r.signedOffBy, stillToWrite: left.get(r.project.id) ?? 0 }));
+  });
 }
 
 /** Changes the programme's brief; what is written from now on follows it, what is written already stays until it is written again. */
@@ -96,13 +107,14 @@ export async function getProject(session: AuthenticatedSession, id: string) {
   assertStudio(session);
   return withTenant(session.organisationId, async (tx) => {
     const [row] = await tx
-      .select({ project: studioProjects, approvedBy: approverName })
+      .select({ project: studioProjects, approvedBy: approverName, signedOffBy: signerName })
       .from(studioProjects)
       .leftJoin(users, eq(users.id, studioProjects.approvedById))
+      .leftJoin(signer, eq(signer.id, studioProjects.signedOffById))
       .where(eq(studioProjects.id, id))
       .limit(1);
     if (!row) return null;
-    const project = { ...row.project, approvedBy: row.approvedBy };
+    const project = { ...row.project, approvedBy: row.approvedBy, signedOffBy: row.signedOffBy };
     const files = await tx.select().from(studioFiles).where(eq(studioFiles.projectId, id)).orderBy(asc(studioFiles.path));
     const [units] = await tx.select().from(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, "study-units"))).limit(1);
     const plan = units ? studyUnitsSchema.safeParse(units.value) : null;
@@ -171,13 +183,13 @@ async function stillOn(session: AuthenticatedSession): Promise<boolean> {
 
 /** The person's own AI extension, Gemini or Claude, as the studio's question. */
 function sessionAsk(session: AuthenticatedSession): Ask {
-  return async ({ task, system, prompt }) => {
+  return async ({ task, system, prompt, lighter }) => {
     if (!(await stillOn(session))) throw new StudioError("Your AI extension was switched off or you signed out; the build has paused. Switch it on and press Continue.");
     // In the reply, for every provider: see lib/studio/ask.ts for why not a file.
     const result = await runExtension(
       { ...session, aiOn: true },
       // Plain: the Studio's own prompt and no agent around it (20 December 2026).
-      { task, system, prompt: `${prompt}\n\n${REPLY_ONLY}`, timeoutMs: 30 * 60_000, maxOutputTokens: STUDIO_MAX_OUTPUT, plain: true },
+      { task, system, prompt: `${prompt}\n\n${REPLY_ONLY}`, timeoutMs: 30 * 60_000, maxOutputTokens: STUDIO_MAX_OUTPUT, plain: true, lighter },
     );
     if (!result.ok) throw new StudioError(result.error ?? "The AI extension did not answer.");
     return result.text ?? "";
@@ -289,6 +301,15 @@ async function setStatus(session: AuthenticatedSession, id: string, values: Part
   await withTenant(session.organisationId, (tx) => tx.update(studioProjects).set({ ...values, updatedAt: new Date() }).where(eq(studioProjects.id, id)));
 }
 
+/** The documents a written piece becomes, among those corrected by hand. */
+export function handEdited(files: { path: string; kind: string; editedAt: Date | null }[], key: string): string[] {
+  const wb = /^wb-(\d+)$/.exec(key);
+  const sa = /^sa-(\d+)-v(\d)$/.exec(key);
+  const pattern = wb ? new RegExp(`\\bWB${wb[1]}( AG)?\\.docx$`, "i") : sa ? new RegExp(`\\bSA${sa[1]} V${sa[2]}( AG)?\\.docx$`, "i") : /^hb-/.test(key) ? /Handbook\.docx$/i : null;
+  if (!pattern) return [];
+  return files.filter((f) => f.kind === "built" && f.editedAt && pattern.test(f.path.split("/").pop() ?? "")).map((f) => f.path.split("/").pop()!);
+}
+
 /**
  * Starts work in the background and returns at once; the page shows progress.
  * `stage` "units" proposes the study units; "build" writes every document.
@@ -300,7 +321,14 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
   const found = await getProject(session, id);
   if (!found) throw new StudioError("That project was not found.");
   if (running.has(id)) return;
+  // Nothing written or proposed again once it is approved for the LMS: the LMS would upload a different programme from the one signed off.
+  if (signedOff(found.project)) throw new StudioError(LOCKED);
   if (stage === "build" && !found.project.approvedAt) throw new StudioError("Approve the study units first.");
+  // Writing a document again would not replace one corrected by hand (the build keeps corrections), so say so rather than seem to do it.
+  if (stage === "build" && guidance) {
+    const edited = Object.keys(guidance).flatMap((key) => handEdited(found.files, key));
+    if (edited.length) throw new StudioError(`${edited.join(", ")} ${edited.length === 1 ? "was" : "were"} corrected by hand, so writing it again would not replace the corrections. Mark it for editing and correct it by hand instead.`);
+  }
   running.set(id, new Date());
 
   const source = found.project.source as ProgrammeSource;
@@ -387,6 +415,10 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
         }
       });
       const failed = out.notes.find((n) => n.title === "Documents not built")?.lines ?? [];
+      // The check again, so its report says what the build left rather than
+      // what it found before writing (20 December 2026: a finished 97154
+      // still showed the morning's "26 pieces still to write").
+      await checkAndSave(session, id, input.source, plan, input.rules).catch(() => {});
       await setStatus(session, id, { status: failed.length ? "failed" : "built", done: total, message: failed.length ? failed.join(" ") : null });
     } catch (err) {
       await setStatus(session, id, { status: stage === "units" ? "units" : "failed", message: (err as Error).message });
@@ -400,25 +432,71 @@ export async function approveStudyUnits(session: AuthenticatedSession, id: strin
   assertStudio(session);
   const found = await getProject(session, id);
   if (!found?.plan) throw new StudioError("There are no study units to approve yet.");
+  if (signedOff(found.project)) throw new StudioError(LOCKED);
   const problems = checkStudyUnits(found.project.source as ProgrammeSource, found.plan);
   if (problems.length) throw new StudioError(problems.join(" "));
-  // After a recall the programme is built again (Roland, 17 December 2026).
-  // Workbooks and summatives are numbered by study unit, so if the units
-  // changed, their saved text belongs to the old ones and is written afresh;
-  // the handbook is by curriculum topic and is kept.
-  const recalled = await withTenant(session.organisationId, async (tx) => {
-    const [before] = await tx.select().from(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, RECALLED))).limit(1);
-    if (!before) return false;
+  // Approved again with different study units, whether after a recall (Roland,
+  // 17 December 2026) or after proposing again: everything arranged by study
+  // unit belongs to the old ones and is written afresh at the build. That is
+  // the workbooks, summatives, handbook front, facilitation plans, handouts,
+  // reading lists, FISA and Mock EISA; the handbook's parts are by curriculum
+  // topic and are kept. (Before 20 December only the first three were cleared,
+  // and only after a recall.)
+  const { recalled, changed } = await withTenant(session.organisationId, async (tx) => {
+    const [wasRecalled] = await tx.select().from(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, RECALLED))).limit(1);
+    const [wasApproved] = await tx.select().from(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, APPROVED_UNITS))).limit(1);
+    const before = wasRecalled ?? wasApproved;
     // Compared by content: the database returns the fields in its own order.
-    if (!sameUnits(before.value, found.plan)) {
-      await tx.delete(studioAnswers).where(and(eq(studioAnswers.projectId, id), sql`(${studioAnswers.key} like 'wb-%' or ${studioAnswers.key} like 'sa-%' or ${studioAnswers.key} like 'hb-front%')`));
-    }
+    const changed = !!before && !sameUnits(before.value, found.plan);
+    if (changed) await tx.delete(studioAnswers).where(and(eq(studioAnswers.projectId, id), sql`(${studioAnswers.key} like 'wb-%' or ${studioAnswers.key} like 'sa-%' or ${studioAnswers.key} like 'hb-front%' or ${studioAnswers.key} like 'fp-%' or ${studioAnswers.key} like 'ho-%' or ${studioAnswers.key} like 'rl-%' or ${studioAnswers.key} like 'fisa-%' or ${studioAnswers.key} like 'mock-eisa%')`));
     await tx.delete(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, RECALLED)));
-    return true;
+    await tx
+      .insert(studioAnswers)
+      .values({ organisationId: session.organisationId, projectId: id, key: APPROVED_UNITS, value: found.plan as object })
+      .onConflictDoUpdate({ target: [studioAnswers.projectId, studioAnswers.key], set: { value: found.plan as object, updatedAt: new Date() } });
+    return { recalled: !!wasRecalled, changed };
   });
-  // A programme already built keeps that status: the sign-off can come after the build.
-  // A recalled one is built again first.
-  await setStatus(session, id, { status: found.project.status === "built" && !recalled ? "built" : "approved", approvedAt: new Date(), approvedById: session.userId, message: null });
+  // A programme already built keeps that status when its study units are as
+  // they were: the build is still theirs. A recalled one, or one whose units
+  // changed, is built again first.
+  await setStatus(session, id, { status: found.project.status === "built" && !recalled && !changed ? "built" : "approved", approvedAt: new Date(), approvedById: session.userId, message: null });
+}
+
+/** The study units as they were last approved, to tell whether an approval changed them. */
+const APPROVED_UNITS = "approved-units";
+
+/**
+ * The quality sign-off (Roland, 20 December 2026): the built programme's
+ * documents have been read and corrected and are approved for the LMS. Only
+ * then is it transferred; it waits under New qualification from here.
+ * Refused while anything is still to write or a document is out for editing.
+ */
+export async function signOffProgramme(session: AuthenticatedSession, id: string) {
+  assertStudio(session);
+  const found = await getProject(session, id);
+  if (!found) throw new StudioError("That project was not found.");
+  if (signedOff(found.project)) throw new StudioError("The programme has already been approved for the LMS.");
+  if (running.has(id)) throw new StudioError("The programme is being written; approve it once that is finished.");
+  if (!found.project.approvedAt || !found.plan) throw new StudioError("Approve the study units first.");
+  if (found.project.status !== "built" || !found.files.some((f) => f.kind === "built")) throw new StudioError("Finish building the programme first: some documents are not written yet.");
+  // The check again, so the sign-off rests on what is there now rather than on the last report.
+  const { check } = await checkAndSave(session, id, found.project.source as ProgrammeSource, found.plan, scheduleRules(found.project.settings as StudioSettings));
+  const left = check.written.reduce((a, w) => a + w.total - w.done, 0);
+  if (check.blocking.length || left) throw new StudioError(check.blocking.length ? check.blocking.join(" ") : `${left} pieces are still to write. Press Continue under 2. Build the programme first.`);
+  const marked = found.files.filter((f) => f.markedAt).map((f) => f.path.split("/").pop());
+  if (marked.length) throw new StudioError(`${marked.length === 1 ? "One document is" : `${marked.length} documents are`} still marked for editing (${marked.join(", ")}). Bring the corrected ${marked.length === 1 ? "copy" : "copies"} back through the holding folder, or untick ${marked.length === 1 ? "it" : "them"}, then approve.`);
+  await withTenant(session.organisationId, async (tx) => {
+    await tx.update(studioProjects).set({ signedOffAt: new Date(), signedOffById: session.userId, message: null, updatedAt: new Date() }).where(eq(studioProjects.id, id));
+    await recordAudit(tx, {
+      organisationId: session.organisationId,
+      actorId: session.userId,
+      actorRole: session.roles[0],
+      action: "studio.signed_off",
+      entityType: "studio_project",
+      entityId: id,
+      after: { documents: found.files.filter((f) => f.kind === "built").length },
+    });
+  });
 }
 
 /** The study units as they were approved before a recall. */
@@ -454,7 +532,7 @@ export async function recallFromLms(session: AuthenticatedSession, id: string) {
   if (!found) throw new StudioError("That project was not found.");
   if (found.qualificationId) throw new StudioError("The upload has already created the qualification, so the programme can no longer be recalled. Correct it in the LMS, in its Programme files.");
   if (running.has(id)) throw new StudioError("The programme is being written; it can be recalled once that is finished.");
-  if (!found.project.approvedAt || found.project.status !== "built") throw new StudioError("The programme has not been transferred to the LMS, so there is nothing to recall.");
+  if (!found.project.approvedAt || found.project.status !== "built" || !signedOff(found.project)) throw new StudioError("The programme has not been transferred to the LMS, so there is nothing to recall.");
   const job = found.project.ingestJobId && found.importStatus !== "discarded" ? found.project.ingestJobId : null;
   if (job && found.importStatus === "reading") throw new StudioError("The LMS is still reading the upload. Recall it once the reading is finished.");
   await withTenant(session.organisationId, async (tx) => {
@@ -469,6 +547,8 @@ export async function recallFromLms(session: AuthenticatedSession, id: string) {
         status: "units",
         approvedAt: null,
         approvedById: null,
+        signedOffAt: null,
+        signedOffById: null,
         ingestJobId: null,
         message: "Recalled from the LMS. Change the study units if needed and approve them, then build the programme again.",
         updatedAt: new Date(),
@@ -496,11 +576,26 @@ export async function studioFile(session: AuthenticatedSession, projectId: strin
 }
 
 /**
+ * The project, if its documents may still be changed here: not while it is
+ * being written, and not once it is approved for the LMS, whose upload must
+ * be the programme that was signed off (20 December 2026).
+ */
+async function changeable(session: AuthenticatedSession, projectId: string) {
+  const found = await getProject(session, projectId);
+  if (!found) throw new StudioError("That project was not found.");
+  if (found.qualificationId) throw new StudioError("This programme is in the LMS: correct its documents there, in its Programme files.");
+  if (signedOff(found.project)) throw new StudioError(LOCKED);
+  if (running.has(projectId)) throw new StudioError("The programme is being written; change its documents once that is finished.");
+  return found;
+}
+
+/**
  * Marks a document for editing, or takes the mark off (Roland, 17 December
  * 2026: browse, mark the ones to fix, then take them all away together).
  */
 export async function markForEditing(session: AuthenticatedSession, projectId: string, fileId: string, marked: boolean) {
   assertStudio(session);
+  await changeable(session, projectId);
   await withTenant(session.organisationId, (tx) =>
     tx
       .update(studioFiles)
@@ -531,9 +626,7 @@ export type EditedResult = { replaced: string[]; unchanged: string[]; refused: s
  */
 export async function takeBackEdited(session: AuthenticatedSession, projectId: string, uploads: { fileId: string; name: string; bytes: Uint8Array }[]): Promise<EditedResult> {
   assertStudio(session);
-  const found = await getProject(session, projectId);
-  if (!found) throw new StudioError("That project was not found.");
-  if (found.qualificationId) throw new StudioError("This programme is in the LMS: correct its documents there.");
+  const found = await changeable(session, projectId);
   const result: EditedResult = { replaced: [], unchanged: [], refused: [] };
   for (const upload of uploads) {
     const file = found.files.find((f) => f.id === upload.fileId);
@@ -585,7 +678,8 @@ export async function waitingForLms(session: AuthenticatedSession): Promise<Wait
   const projects = await listProjects(session);
   const out: WaitingProgramme[] = [];
   for (const p of projects) {
-    if (!p.approvedAt || p.status !== "built") continue;
+    // Only once the quality check has approved it (20 December 2026).
+    if (!p.approvedAt || p.status !== "built" || !signedOff(p)) continue;
     const found = await getProject(session, p.id);
     if (!found || found.qualificationId) continue;
     // An upload discarded in the LMS leaves the programme waiting, not half uploaded.
@@ -601,6 +695,11 @@ export async function sendToLms(session: AuthenticatedSession, projectId: string
   if (!found) throw new StudioError("That project was not found.");
   if (!found.files.some((f) => f.kind === "built")) throw new StudioError("Build the programme first.");
   if (!found.project.approvedAt) throw new StudioError("The study units are not approved yet: approve them in step 1 first.");
+  if (found.project.status !== "built" || running.has(projectId)) throw new StudioError("The programme is not finished building yet.");
+  if (!signedOff(found.project)) throw new StudioError("The programme has not been approved for the LMS yet: its documents are checked and approved in the studio first.");
+  // An upload already started is the one to carry on with, not a second copy beside it.
+  if (found.qualificationId) throw new StudioError("The upload has already created the qualification.");
+  if (found.project.ingestJobId && found.importStatus !== "discarded") return found.project.ingestJobId;
   const incoming: { path: string; bytes: Uint8Array }[] = [];
   const root = `${found.project.saqaId ?? ""} ${found.project.title}`.trim();
   for (const f of found.files) {

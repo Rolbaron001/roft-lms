@@ -433,6 +433,13 @@ export async function runExtension(
     answerFile?: string;
     /** A writing task that reads no files: see the provider contract (lib/extensions/base.ts). */
     plain?: boolean;
+    /**
+     * Writing that only rearranges content already written by the person's
+     * own model and checked: asked of the provider's lighter model where it
+     * has one (Roland, 20 December 2026: Opus for content, a lighter model
+     * where the quality comes out the same).
+     */
+    lighter?: boolean;
   },
 ): Promise<ExtensionResult> {
   const state = await extensionState(session);
@@ -509,10 +516,11 @@ export async function runExtension(
       }`
     : input.prompt;
 
+  const model = (input.lighter && provider.lighterModel) || state.model || undefined;
   const result = await provider.run({
     prompt,
     system: input.system,
-    model: state.model ?? undefined,
+    model,
     timeoutMs: input.timeoutMs,
     maxOutputTokens: input.maxOutputTokens,
     workdir: input.workdir,
@@ -523,7 +531,7 @@ export async function runExtension(
 
   await log(session, {
     provider: provider.name,
-    model: result.model ?? state.model,
+    model: result.model ?? model ?? state.model,
     task: input.task,
     prompt: input.prompt,
     outcome: result.ok ? "ok" : "failed",

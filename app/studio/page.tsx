@@ -21,14 +21,14 @@ export default async function StudioPage() {
   const projects = await listProjects(session);
   // The most recent programme not yet transferred to the LMS is the one to carry on with.
   const first = projects.find((p) => !isTransferred(p)) ?? null;
-  const firstNext = first ? nextAction(first.status, false, !!first.approvedAt) : null;
+  const firstNext = first ? nextAction(first) : null;
 
   return (
     <AppShell tenant={tenant} session={session}>
       <div className="mb-6">
         <h1 className="text-xl font-semibold">Programme studio</h1>
         <p className="mt-1 max-w-3xl text-sm text-[var(--muted)]">
-          Builds a whole learning programme from the regulator&apos;s documents: the study units, the roll-out schedule, the handbook, the workbooks and summative assessments with their assessor guides and the learning programme matrix. You approve the study units; the rest is written through your AI extension. Once approved and built, the programme is transferred to the LMS, where its upload creates a draft qualification.
+          Builds a whole learning programme from the regulator&apos;s documents: the study units, the roll-out schedule, the handbook, the workbooks and summative assessments with their assessor guides and the learning programme matrix. You approve the study units; the rest is written through your AI extension. Once built, its documents are checked and approved; only then is the programme transferred to the LMS, where its upload creates a draft qualification.
         </p>
       </div>
       <section aria-label="Your next step" className="mb-6 flex gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
@@ -63,7 +63,7 @@ export default async function StudioPage() {
           ) : (
             <ul className="divide-y divide-[var(--border)] text-sm">
               {projects.map((p) => {
-                const next = nextAction(p.status, isTransferred(p), !!p.approvedAt);
+                const next = nextAction(p);
                 return (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
@@ -73,7 +73,8 @@ export default async function StudioPage() {
                       </Link>
                       <p className="text-xs text-[var(--muted)]">
                         {statusLabel(p)}
-                        {p.approvedBy ? ` · study units approved by ${p.approvedBy}` : ""} · started {day(p.createdAt, { short: true })}
+                        {p.approvedBy ? ` · study units approved by ${p.approvedBy}` : ""}
+                        {p.signedOffBy ? ` · approved for the LMS by ${p.signedOffBy}` : ""} · started {day(p.createdAt, { short: true })}
                       </p>
                     </div>
                     <Link href={`/studio/${p.id}${next.anchor}`} className="rounded-md border border-[var(--brand-primary)] px-3 py-1 text-sm font-medium text-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-white">
@@ -95,7 +96,8 @@ export default async function StudioPage() {
                 "Upload the regulator's documents: three for a qualification or part qualification, two for a skills programme. They are read at once, without AI.",
                 "Switch on your AI extension and propose the study units; approve them or ask again.",
                 "Build. It takes a few hours for a full qualification; you can leave the page and come back.",
-                "Once approved and built, the programme is transferred to the LMS. Start its upload under New qualification; its documents are checked and corrected there. Until the qualification is created you can recall it to change the study units and build again.",
+                "Check the documents: read each one, correct by hand or have it written again, then approve the programme for the LMS. This is the quality sign-off.",
+                "Once approved, the programme is transferred to the LMS. Start its upload under New qualification. Until the qualification is created you can recall it to change the study units and build again.",
               ]}
             />
           }

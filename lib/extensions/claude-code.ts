@@ -312,6 +312,9 @@ export const claudeCodeProvider: AiProvider & { runOnce(input: Parameters<Run>[0
     looksLike: "sk-ant-oat",
   },
   defaultModel: "claude-opus-5",
+  // An alias, so it follows the latest Sonnet ("Use an alias for the latest
+  // model (e.g. 'fable', 'opus', or 'sonnet')": the server's claude --help).
+  lighterModel: "sonnet",
 
   availability(tenantId?: string): Availability {
     const cli = findClaudeCli();

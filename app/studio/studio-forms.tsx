@@ -11,6 +11,7 @@ import {
   recallAction,
   rewriteAction,
   sendAction,
+  signOffAction,
   type StudioActionState,
 } from "./actions";
 
@@ -135,6 +136,30 @@ export function ApproveForm({ projectId }: { projectId: string }) {
       <input type="hidden" name="projectId" value={projectId} />
       <button type="submit" disabled={pending} className={button} style={{ background: "var(--brand-primary)" }}>
         Approve these study units
+      </button>
+      <Said state={state} />
+    </form>
+  );
+}
+
+/**
+ * The quality sign-off (20 December 2026): the built programme's documents
+ * have been read and are right, so it goes to the LMS. Asks once, since only
+ * a recall undoes it.
+ */
+export function SignOffForm({ projectId, documents }: { projectId: string; documents: number }) {
+  const [state, act, pending] = useActionState(signOffAction, {});
+  return (
+    <form
+      action={act}
+      onSubmit={(event) => {
+        if (!window.confirm(`Approve the programme's ${documents} documents for the LMS? It is transferred and waits under New qualification. To change anything afterwards it has to be recalled, which goes back to approving the study units and building again.`)) event.preventDefault();
+      }}
+      className="flex flex-wrap items-center gap-3"
+    >
+      <input type="hidden" name="projectId" value={projectId} />
+      <button type="submit" disabled={pending} className={button} style={{ background: "var(--brand-primary)" }}>
+        {pending ? "Approving..." : "Approve the programme for the LMS"}
       </button>
       <Said state={state} />
     </form>

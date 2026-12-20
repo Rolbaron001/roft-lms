@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 import { requireSession } from "@/lib/request";
 import { fileTree, folderOf } from "@/lib/programme-filing";
-import { getProject, markForEditing, markedOut, studioFile, takeBackEdited } from "@/lib/studio/projects";
+import { getProject, markForEditing, markedOut, studioFile, StudioError, takeBackEdited } from "@/lib/studio/projects";
 
 /**
  * The holding folder's server side (Roland, 17 December 2026): mark a
@@ -27,7 +27,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       uploads.push({ fileId: field.slice(5), name: value.name, bytes: new Uint8Array(await value.arrayBuffer()) });
     }
     return Response.json(await takeBackEdited(session, id, uploads));
-  } catch {
+  } catch (error) {
+    // A refusal says why (approved for the LMS, being written); anything else stays a plain "not found".
+    if (error instanceof StudioError) return Response.json({ error: error.message }, { status: 409 });
     return Response.json({ error: "Not found." }, { status: 404 });
   }
 }

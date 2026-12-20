@@ -68,7 +68,24 @@ import type { Look } from "./ooxml";
  * passes Claude Code on the developer's machine.
  */
 
-export type Ask = (input: { task: string; system: string; prompt: string }) => Promise<string>;
+export type Ask = (input: { task: string; system: string; prompt: string; lighter?: boolean }) => Promise<string>;
+
+/**
+ * The pieces a lighter model writes (Roland, 20 December 2026: "I need proper
+ * content and for that I trust Opus ... if the two can be used together with
+ * the same quality outcome then I would like you to make the adjustment").
+ *
+ * Facilitation plans, handouts and reading lists decide nothing about the
+ * programme. The code links each lecture to its topics and each handout to its
+ * study unit; the model only rearranges handbook text the person's own model
+ * has already written, and the build checks the result (minutes that add up,
+ * every reference looked up). Study units, the handbook, workbooks,
+ * assessments, FISA and the Mock EISA decide coverage of the outcomes and stay
+ * with the person's own model.
+ */
+export function writtenLighter(key: string): boolean {
+  return /^(fp|ho|rl)-/.test(key);
+}
 
 export type Store = {
   read(key: string): Promise<unknown | null>;
@@ -184,7 +201,7 @@ async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, pro
     input.log?.(`  asking: ${key}${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
     let text: string;
     try {
-      text = await input.ask({ task: `studio:${key}`, system, prompt: ask });
+      text = await input.ask({ task: `studio:${key}`, system, prompt: ask, lighter: writtenLighter(key) });
     } catch (err) {
       const message = (err as Error).message;
       if (LIMIT.test(message)) throw new StudioPausedError(`Paused: the AI subscription's usage limit was reached (${message}). Everything written so far is kept; continue once it resets.`);

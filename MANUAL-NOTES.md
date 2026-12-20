@@ -2097,17 +2097,18 @@ Matrix`):
 - the studio says what to do next (16 December 2026, the pattern of the
   cohort pages): on its front page the mascot names the next step of the
   programme being worked on, with a button to it, and every programme has
-  its own button; on a programme, five numbered steps (the regulator's
-  documents, the study units proposed, approved, the programme built, then
-  transferred to the LMS), the current one explained with a button straight
-  to it. A set that was built before its study units were approved still
-  asks for the approval first;
+  its own button; on a programme, six numbered steps (the regulator's
+  documents, the study units proposed, approved, the programme built, its
+  documents checked and approved, then transferred to the LMS), the current
+  one explained with a button straight to it. A set that was built before its
+  study units were approved still asks for the approval first;
 - the roll-out schedule has one **Assessment feedback** column, for workbooks
   and summatives alike (meeting of 15 December 2026); results follow 21 days
   of moderation by default.
 
 Any document can be written again with your instruction until the programme
-is transferred to the LMS.
+is approved for the LMS. One corrected by hand is not written again (the
+build keeps corrections); the Studio says so, and it is corrected by hand.
 
 **Reading, marking and correcting by hand (17 December 2026).**
 
@@ -2143,9 +2144,13 @@ is transferred to the LMS.
   refused. The copy it replaced is kept in storage. A document corrected by
   hand shows **edited**, and building the programme again keeps your copy
   rather than write the model's draft over it.
-- **Once sent to the LMS** the programme's documents are the LMS's: the
-  studio says so and links to them, and stops taking corrections, so there
-  is only ever one copy to correct.
+- **Once approved for the LMS** (20 December 2026) the documents are no
+  longer marked, taken back or written again in the studio, and the
+  programme is not built or proposed again, so the LMS uploads exactly the
+  programme that was signed off. To change anything, recall it. Once the
+  upload has created the qualification its documents are the LMS's: the
+  studio says so and links to them, so there is only ever one copy to
+  correct.
 
 **Programme files on a qualification (17 December 2026, every provider).**
 On a qualification's page, **Documents**, the **Programme files** button opens
@@ -2171,25 +2176,42 @@ held back from them as marking memoranda are. A file whose name contains
 one when a folder is uploaded. To send a programme to an external moderator,
 mark its documents and use **Download all (zip)** in Programme files.
 
+**The quality check and approval (20 December 2026).** Roland: "there is
+supposed to be an approval step between Programme Built and Transfer to the
+LMS. The transfer is not an automatic step. A quality checker (in this case
+Heidi) must check the content." A finished build waits at step 5, **Check the
+documents and approve them**. The quality checker reads every document in
+the reader with **Next**, ticks **Mark for editing** on any that needs
+correcting by hand and brings it back corrected through the holding folder,
+or has one written again with an instruction under **3. The documents**.
+Then **Approve the programme for the LMS** (under **4.**, or from **Quality
+check** beside any document in the reader); it asks once. The approval is
+refused while the build has pieces still to write or a document is still
+marked for editing, and the page says which. It records who approved it and
+when, in the programme's page, the studio's list and the audit trail. Only
+then is the programme transferred to the LMS. A programme whose study units
+changed after a build shows **Built in part** and asks for **Continue where it
+stopped** before the check.
+
 **From the studio to the LMS (17 December 2026; ROFT's own studio only).** A
-programme approved and built in the studio waits under **Qualifications**,
+programme approved for the LMS in the studio waits under **Qualifications**,
 **New qualification**, at the top, as "waiting to be uploaded". **Start the
 upload** hands it to the folder import with the regulator's documents first;
 you check what was read and the qualification is created in draft. An upload
 started and not finished shows **Continue the upload**.
 
-**Transferred and recalled (17 December 2026).** Once its study units are
-approved and it is built, the studio shows the programme as **transferred to
-the LMS**: reading and correcting its documents happen there, under the
-qualification's Programme files, not in the studio. Until the upload has
-created the qualification, **Recall from the LMS** takes it back. It asks
-once, then withdraws the approval, takes the programme off New qualification
-and discards an upload already started; the steps return to approving the
-study units and building the programme again. If the study units are changed
-before they are approved again, the workbooks and summative assessments are
-written afresh, since they are numbered by study unit; the handbook is written
-by curriculum topic and is kept, as is any document corrected by hand. If the
-study units come back unchanged, everything written is kept. A recall is not
+**Transferred and recalled (17 and 20 December 2026).** Once approved for the
+LMS, the studio shows the programme as **transferred to the LMS**. Until the
+upload has created the qualification, **Recall from the LMS** takes it back.
+It asks once, then withdraws both approvals, takes the programme off New
+qualification and discards an upload already started; the steps return to
+approving the study units and building the programme again. Whenever study
+units are approved with changes (after a recall or after proposing them
+again), everything arranged by study unit is written afresh at the build:
+the workbooks, summative assessments, handbook front, facilitation plans,
+handouts, reading lists, FISA and Mock EISA. The handbook's parts are written
+by curriculum topic and are kept, as is any document corrected by hand. If
+the study units come back unchanged, everything written is kept. A recall is not
 offered while the LMS is still reading the upload, nor once the qualification
 exists. Each recall is recorded in the audit trail.
 
@@ -2328,6 +2350,19 @@ right, which can be written again with an instruction once the build ends. A
 curriculum's module credits are read from the module headings or from its
 curriculum structure table ("Number Title NQF Level Credits", a row per
 module ending in its level and credits).
+
+**Continue, and what the AI subscription pays for (20 December 2026).** When a
+build stops part-way (a usage limit, a restart, the extension switched off),
+the button reads **Continue where it stopped**: only what is still missing is
+written and nothing already written is paid for again. With Claude, each
+request carries only the Studio's own instructions. The person's own model
+(Opus) writes everything that decides how the outcomes are covered: the study
+units, the handbook, workbooks, summative assessments, FISA and the Mock EISA.
+Sonnet writes the facilitation plans, handouts and reading lists, which only
+rearrange handbook text already written; the Studio links each lecture and
+handout to its topics itself and checks the result. A provider that uses
+Claude for the Studio needs a subscription whose usage window is not shared
+with other work, or builds stop more often at the limit.
 
 **One logo on a first page (19 December 2026).** Roland: a first page never
 shows two logos. Where the cover carries the logo or seal itself (the handbook,

@@ -49,6 +49,12 @@ export type AiProvider = {
   /** What it uses when the caller does not say. */
   defaultModel: string;
   /**
+   * A cheaper model of the same family, for writing that only rearranges
+   * content already written and checked: see `lighter` in runExtension.
+   * Absent, every request uses the person's own model.
+   */
+  lighterModel?: string;
+  /**
    * Whether it can put its answer in a file rather than in its reply.
    *
    * True only for a provider that is an agent with file tools. Claude Code is

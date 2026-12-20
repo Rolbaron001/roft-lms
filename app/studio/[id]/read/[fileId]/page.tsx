@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePermission, requireTenant } from "@/lib/request";
-import { getProject, hasStudio } from "@/lib/studio/projects";
+import { getProject, hasStudio, isRunning } from "@/lib/studio/projects";
+import { signedOff } from "@/lib/studio/signoff";
 import { fileTree, inOrder, type FilingFolder } from "@/lib/programme-filing";
 import { AppShell } from "@/components/app-shell";
 import { PageReader } from "@/components/page-reader";
@@ -34,6 +35,9 @@ export default async function StudioReadPage({ params }: { params: Promise<{ id:
   const marked = all.filter((d) => byId.get(d.id)?.markedAt).map((d) => ({ id: d.id, name: d.name, folder: d.folder }));
   const programme = `${found.project.saqaId ?? ""} ${found.project.title}`.trim();
   const src = `/studio/${id}/file/${current.id}`;
+  // Approved for the LMS, or still in the quality check (20 December 2026).
+  const locked = signedOff(found.project);
+  const checking = !locked && found.project.status === "built" && !!found.project.approvedAt && !isRunning(id);
   const openKeys = new Set(current.folder.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/")));
 
   const folderView = (folder: FilingFolder, depth: number) => (
@@ -86,8 +90,28 @@ export default async function StudioReadPage({ params }: { params: Promise<{ id:
                 Open its programme files
               </Link>
             </section>
+          ) : locked ? (
+            // Approved for the LMS (20 December 2026): the upload must be the programme that was signed off.
+            <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
+              <h2 className="mb-1 font-bold uppercase tracking-wide">Approved for the LMS</h2>
+              <p className="mb-2">The documents are not changed here any more. To change one, recall the programme from the LMS first.</p>
+              <Link href={`/studio/${id}#lms`} className="inline-block rounded-md bg-[var(--brand-primary)] px-2.5 py-1 font-medium text-white hover:opacity-90">
+                Where it stands
+              </Link>
+            </section>
           ) : (
-            <HoldingFolder endpoint={`/studio/${id}/holding`} programme={programme} marked={marked} fileBase={`/studio/${id}/file`} />
+            <>
+              <HoldingFolder endpoint={`/studio/${id}/holding`} programme={programme} marked={marked} fileBase={`/studio/${id}/file`} />
+              {checking ? (
+                <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">
+                  <h2 className="mb-1 font-bold uppercase tracking-wide text-[var(--brand-primary)]">Quality check</h2>
+                  <p className="mb-2 text-[var(--muted)]">When every document has been read and is right, approve the programme for the LMS.</p>
+                  <Link href={`/studio/${id}#check`} className="inline-block rounded-md bg-[var(--brand-primary)] px-2.5 py-1 font-medium text-white hover:opacity-90">
+                    Approve the programme
+                  </Link>
+                </section>
+              ) : null}
+            </>
           )}
           <nav aria-label="Programme folders" className="max-h-[70vh] overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-sm">
             <div className="mb-2 truncate px-2 text-xs font-bold uppercase tracking-wide text-[var(--brand-primary)]" title={programme}>
@@ -108,7 +132,7 @@ export default async function StudioReadPage({ params }: { params: Promise<{ id:
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              {found.qualificationId ? null : (
+              {found.qualificationId || locked ? null : (
                 <MarkForEditing key={`${current.id}-${Boolean(row?.markedAt)}`} endpoint={`/studio/${id}/holding`} fileId={current.id} marked={Boolean(row?.markedAt)} />
               )}
               {previous ? (

@@ -7,13 +7,13 @@ import { documentPlan, moduleByCode, type DocumentPlan } from "@/lib/studio/plan
 import type { ProgrammeSource, SourceModule } from "@/lib/studio/model";
 import { AppShell, Card } from "@/components/app-shell";
 import { fileTree } from "@/lib/programme-filing";
-import { ApproveForm, BriefForm, BuildForm, CheckForm, ProposeForm, RecallForm, RewriteForm } from "../studio-forms";
+import { ApproveForm, BriefForm, BuildForm, CheckForm, ProposeForm, RecallForm, RewriteForm, SignOffForm } from "../studio-forms";
 import type { StudioCheck } from "@/lib/studio/check";
 import { Refresh } from "../refresh";
 import { studioDocuments } from "../documents";
 import { STATUS } from "../status";
 import { StudioGuide } from "../guide";
-import { canRecall, handover, handoverStatus, studioSteps } from "../steps";
+import { canRecall, handover, handoverStatus, readyForCheck, signedOff, studioSteps } from "../steps";
 
 /** One programme in the studio: its study units, the build and what was built. */
 export default async function StudioProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ module?: string }> }) {
@@ -41,15 +41,31 @@ export default async function StudioProjectPage({ params, searchParams }: { para
   const facts = {
     status: project.status,
     approvedAt: project.approvedAt,
+    signedOffAt: project.signedOffAt,
     builtCount: built.length,
     working,
+    stillToWrite: found.check ? found.check.written.reduce((a, w) => a + w.total - w.done, 0) : 0,
     ingestJobId: project.ingestJobId,
     importStatus: found.importStatus,
     qualificationId: found.qualificationId,
   };
   const state = handover(facts);
+  // The quality check (20 December 2026): built, not yet approved for the LMS.
+  const checking = readyForCheck(facts) && !signedOff(facts) && !found.qualificationId;
+  const locked = signedOff(facts) || !!found.qualificationId;
+  const firstDocument = groups[0]?.documents[0] ?? null;
   const recall = canRecall(facts) ? <RecallForm projectId={project.id} uploadStarted={state === "uploading"} /> : null;
-  const steps = studioSteps({ ...facts, id: project.id, hasPlan: !!plan, unitCount: plan?.studyUnits.length ?? 0 });
+  const steps = studioSteps({ ...facts, id: project.id, hasPlan: !!plan, unitCount: plan?.studyUnits.length ?? 0, firstDocumentId: firstDocument?.id ?? null, markedCount: marked.length });
+  const signOff = (
+    <div className="flex flex-wrap items-center gap-3">
+      {firstDocument ? (
+        <Link href={`/studio/${project.id}/read/${firstDocument.id}`} className="rounded-md border border-[var(--brand-primary)] px-4 py-2 text-sm font-medium text-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-white">
+          Start reading →
+        </Link>
+      ) : null}
+      <SignOffForm projectId={project.id} documents={built.length} />
+    </div>
+  );
   const last = steps[steps.length - 1];
   const rewritable = docs
     ? [
@@ -70,7 +86,11 @@ export default async function StudioProjectPage({ params, searchParams }: { para
           {project.title}
         </h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          {working ? "Working" : !plan && project.status === "units" ? "Study units not proposed yet" : (handoverStatus(state) ?? STATUS[project.status] ?? project.status)}
+          {working
+            ? "Working"
+            : !plan && project.status === "units"
+              ? "Study units not proposed yet"
+              : (handoverStatus(state) ?? (project.status === "built" && facts.stillToWrite ? `Built in part: ${facts.stillToWrite} pieces still to write` : (STATUS[project.status] ?? project.status)))}
           {project.status === "building" ? ` · ${project.done} of ${project.total} pieces written` : ""}
           {` · ${source.modules.length} modules, ${source.exitLevelOutcomes.length} exit level outcomes`}
         </p>
@@ -109,6 +129,8 @@ export default async function StudioProjectPage({ params, searchParams }: { para
               { propose: <ProposeForm projectId={project.id} again={false} /> }
             : plan && !project.approvedAt
             ? { approve: <ApproveForm projectId={project.id} /> }
+            : checking
+            ? { check: signOff }
             : state !== "not_yet"
               ? {
                   // The hand-over's own button, with the recall beside it while the LMS has not made the qualification.
@@ -190,7 +212,8 @@ export default async function StudioProjectPage({ params, searchParams }: { para
               ) : (
                 <ApproveForm projectId={project.id} />
               )}
-              {!working ? <ProposeForm projectId={project.id} again /> : null}
+              {/* Not once approved for the LMS: a recall comes first. */}
+              {!working && !locked ? <ProposeForm projectId={project.id} again /> : null}
             </div>
           ) : working ? (
             <p className="text-sm text-[var(--muted)]">Proposing the study units...</p>
@@ -209,11 +232,16 @@ export default async function StudioProjectPage({ params, searchParams }: { para
             ) : null}
             {working ? (
               <p className="text-sm">Building: {project.done} of {project.total}. You can leave this page.</p>
+            ) : locked ? (
+              // Approved for the LMS: building again would change what the LMS uploads (20 December 2026).
+              <p className="text-sm text-[var(--muted)]">
+                Built and approved for the LMS{project.signedOffBy ? ` by ${project.signedOffBy}` : ""}{project.signedOffAt ? `, ${day(project.signedOffAt, { short: true })}` : ""}. To build it again, recall it from the LMS first.
+              </p>
             ) : (
               <div className="flex flex-wrap items-center gap-3">
                 <BuildForm projectId={project.id} label={
                     // A build that stopped part-way (the usage limit, a sign-out, a restart) carries on: only what is missing is written (20 December 2026).
-                    project.status === "failed" || project.status === "building" ? "Continue where it stopped" : built.length ? "Build again (keeps what is written)" : "Build the programme"
+                    project.status === "failed" || project.status === "building" || facts.stillToWrite ? "Continue where it stopped" : built.length ? "Build again (keeps what is written)" : "Build the programme"
                   } />
                 <CheckForm projectId={project.id} />
               </div>
@@ -230,9 +258,13 @@ export default async function StudioProjectPage({ params, searchParams }: { para
           <Card title="3. The documents">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <p className="max-w-3xl text-sm text-[var(--muted)]">
-                {state === "not_yet"
-                  ? "Open any document to read it here, then move through the rest with Next."
-                  : "Open any document to read it here. They are checked and corrected in the LMS once the upload has created the qualification; to change the study units first, recall the programme."}
+                {checking
+                  ? "The quality check: read every document here with Next. Tick Mark for editing on one that needs correcting by hand and bring it back through the holding folder, or have it written again below. Then approve the programme under 4."
+                  : !locked
+                    ? "Open any document to read it here, then move through the rest with Next."
+                    : found.qualificationId
+                      ? "Open any document to read it here. They are corrected in the LMS now, in the qualification's Programme files."
+                      : "Open any document to read it here. The programme is approved for the LMS, so they are not changed here; to change anything, recall it first."}
               </p>
               <div className="flex gap-2 text-sm">
                 {groups[0]?.documents[0] ? (
@@ -276,15 +308,32 @@ export default async function StudioProjectPage({ params, searchParams }: { para
                 </div>
               ))}
             </div>
-            {/* Written again only before the hand-over: after it, the LMS's copy is the one corrected. */}
-            {!working && state === "not_yet" ? <RewriteForm projectId={project.id} documents={rewritable} /> : null}
+            {/* Written again only before the sign-off: after it, a recall comes first. */}
+            {!working && !locked ? <RewriteForm projectId={project.id} documents={rewritable} /> : null}
+          </Card>
+        ) : null}
+
+        <div id="check" />
+        {checking ? (
+          <Card title="4. Approve the programme for the LMS">
+            <div className="space-y-3 text-sm">
+              <p className="max-w-3xl">
+                The quality sign-off. Approve once every document has been read and is right; only then is the programme transferred to the LMS, where it waits under New qualification. To change anything afterwards it has to be recalled.
+              </p>
+              {marked.length ? (
+                <p className="rounded-md bg-amber-50 px-3 py-2 text-amber-900">
+                  {marked.length} {marked.length === 1 ? "document is" : "documents are"} still marked for editing. Bring {marked.length === 1 ? "it" : "them"} back corrected through the holding folder, or untick {marked.length === 1 ? "it" : "them"}, before approving.
+                </p>
+              ) : null}
+              {signOff}
+            </div>
           </Card>
         ) : null}
 
         <div id="send" />
         <div id="lms" />
-        {built.length && !working ? (
-          <Card title="4. To the LMS">
+        {built.length && !working && !checking ? (
+          <Card title={locked ? "5. To the LMS" : "4. To the LMS"}>
             {state === "created" ? (
               <p className="rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-950">
                 In the LMS as a draft qualification: its documents are read and corrected there, in the same folders.{" "}
@@ -294,7 +343,11 @@ export default async function StudioProjectPage({ params, searchParams }: { para
               </p>
             ) : state !== "not_yet" ? (
               <div className="space-y-3 text-sm">
-                <p className="font-semibold">The programme has been transferred to the LMS.</p>
+                <p className="font-semibold">
+                  The programme has been transferred to the LMS
+                  {project.signedOffBy ? `, approved by ${project.signedOffBy}` : ""}
+                  {project.signedOffAt ? ` on ${day(project.signedOffAt, { short: true })}` : ""}.
+                </p>
                 <p className="max-w-3xl text-[var(--muted)]">{last.prompt}</p>
                 <div className="flex flex-wrap items-center gap-3">
                   <Link href={last.href} className="rounded-md bg-[var(--brand-primary)] px-3 py-1.5 font-medium text-white hover:opacity-90">
@@ -304,13 +357,13 @@ export default async function StudioProjectPage({ params, searchParams }: { para
                 </div>
               </div>
             ) : project.approvedAt ? (
-              // Approved but not finished building: the hand-over follows the build.
-              <p className="text-sm text-[var(--muted)]">It is transferred to the LMS once the build has finished without a document missing.</p>
+              // Approved but not finished building: the quality check follows the build.
+              <p className="text-sm text-[var(--muted)]">Once the build has finished without a document missing, its documents are checked and approved here; only then is it transferred to the LMS.</p>
             ) : (
               // Approved here, not by a jump back to section 1 (Heidi, 17 December 2026).
               <div className="space-y-2 text-sm">
                 <p className="text-amber-800">
-                  The study units are not approved yet. Approving them is the subject-matter sign-off; once approved{project.status === "built" ? "" : " and built"}, the programme is transferred to the LMS and waits under New qualification.
+                  The study units are not approved yet. Approving them is the design sign-off; once approved{project.status === "built" ? "" : " and built"}, the documents are checked and the programme approved for the LMS.
                 </p>
                 <ApproveForm projectId={project.id} />
               </div>

@@ -7,7 +7,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { refusesPlain } from "@/lib/extensions/claude-code";
+import { claudeCodeProvider, refusesPlain } from "@/lib/extensions/claude-code";
+import { writtenLighter } from "@/lib/studio/build";
 import { studioSteps } from "@/app/studio/steps";
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
@@ -26,6 +27,32 @@ describe("the Studio's requests carry no agent around them", () => {
     expect(refusesPlain("You've hit your 5-hour limit · resets 9:40pm (UTC)")).toBe(false);
     expect(refusesPlain("Claude Code did not answer within 1800 seconds.")).toBe(false);
     expect(refusesPlain("OAuth token has expired")).toBe(false);
+  });
+});
+
+describe("Opus writes the content; a lighter model only rearranges it", () => {
+  it("sends facilitation plans, handouts and reading lists to the lighter model", () => {
+    for (const key of ["fp-1", "fp-26", "ho-3", "rl-2", "rl-2-again"]) expect(writtenLighter(key)).toBe(true);
+  });
+
+  it("keeps everything that decides coverage of the outcomes with the person's own model", () => {
+    for (const key of ["study-units", "hb-KM-01-01", "hb-front", "hb-KM-01-extra", "wb-1", "wb-1-extra", "sa-2-v1", "sa-2-v2", "fisa-v1-written", "fisa-v2-practical", "mock-eisa"]) {
+      expect(writtenLighter(key)).toBe(false);
+    }
+  });
+
+  it("asks Claude Code's lighter model by alias, so it follows the latest Sonnet", () => {
+    expect(claudeCodeProvider.lighterModel).toBe("sonnet");
+    expect(read("lib/extensions/index.ts")).toMatch(/input\.lighter && provider\.lighterModel/);
+  });
+});
+
+describe("the check's report follows the build", () => {
+  it("checks again when a build ends, so a finished programme never shows the morning's gaps", () => {
+    const source = read("lib/studio/projects.ts");
+    const end = source.indexOf('status: failed.length ? "failed" : "built"');
+    expect(end).toBeGreaterThan(0);
+    expect(source.lastIndexOf("checkAndSave(session, id, input.source, plan, input.rules)", end)).toBeGreaterThan(source.indexOf("const out = await buildProgramme("));
   });
 });
 
