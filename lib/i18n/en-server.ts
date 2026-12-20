@@ -657,6 +657,7 @@ export const server = {
   "said.extensions-claude-code.5ff421c1": "Uses your own Claude subscription, through a token you generate on your computer with `claude setup-token`. This is not an API key and has no per-token cost.",
   "said.extensions-claude-code.801580be": "Claude Code did not answer within {timeoutMs} seconds.",
   "said.extensions-claude-code.953ae08c": "Claude Code (subscription)",
+  "said.extensions-claude-code.a9a3adae": "Answer the request exactly as asked.",
   "said.extensions-claude-code.dcefb32a": "Claude Code reported an error.",
   "said.extensions-gemini.2eafd917": "Gemini could not be reached. Check the server's network connection to Google.",
   "said.extensions-gemini.3a2bc480": "No Gemini API key is stored for you. Add one from Google AI Studio in Settings. A Gemini subscription is not an API key.",

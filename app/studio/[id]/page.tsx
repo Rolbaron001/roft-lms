@@ -211,7 +211,10 @@ export default async function StudioProjectPage({ params, searchParams }: { para
               <p className="text-sm">Building: {project.done} of {project.total}. You can leave this page.</p>
             ) : (
               <div className="flex flex-wrap items-center gap-3">
-                <BuildForm projectId={project.id} label={built.length ? "Build again (keeps what is written)" : project.status === "failed" || project.status === "building" ? "Continue" : "Build"} />
+                <BuildForm projectId={project.id} label={
+                    // A build that stopped part-way (the usage limit, a sign-out, a restart) carries on: only what is missing is written (20 December 2026).
+                    project.status === "failed" || project.status === "building" ? "Continue where it stopped" : built.length ? "Build again (keeps what is written)" : "Build the programme"
+                  } />
                 <CheckForm projectId={project.id} />
               </div>
             )}

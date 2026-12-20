@@ -176,7 +176,8 @@ function sessionAsk(session: AuthenticatedSession): Ask {
     // In the reply, for every provider: see lib/studio/ask.ts for why not a file.
     const result = await runExtension(
       { ...session, aiOn: true },
-      { task, system, prompt: `${prompt}\n\n${REPLY_ONLY}`, timeoutMs: 30 * 60_000, maxOutputTokens: STUDIO_MAX_OUTPUT },
+      // Plain: the Studio's own prompt and no agent around it (20 December 2026).
+      { task, system, prompt: `${prompt}\n\n${REPLY_ONLY}`, timeoutMs: 30 * 60_000, maxOutputTokens: STUDIO_MAX_OUTPUT, plain: true },
     );
     if (!result.ok) throw new StudioError(result.error ?? "The AI extension did not answer.");
     return result.text ?? "";

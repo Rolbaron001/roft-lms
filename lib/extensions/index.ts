@@ -431,6 +431,8 @@ export async function runExtension(
      * caller work with a provider that writes files and one that cannot.
      */
     answerFile?: string;
+    /** A writing task that reads no files: see the provider contract (lib/extensions/base.ts). */
+    plain?: boolean;
   },
 ): Promise<ExtensionResult> {
   const state = await extensionState(session);
@@ -514,6 +516,7 @@ export async function runExtension(
     timeoutMs: input.timeoutMs,
     maxOutputTokens: input.maxOutputTokens,
     workdir: input.workdir,
+    plain: input.plain,
     tenantId: session.organisationId,
     token,
   });

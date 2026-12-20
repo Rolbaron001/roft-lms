@@ -141,6 +141,14 @@ export type AiProvider = {
      * Without one it runs in an empty temporary directory and sees nothing.
      */
     workdir?: string;
+    /**
+     * A writing task that reads no files: the caller's system prompt replaces
+     * the provider's own, and no tools are offered. 20 December 2026: every
+     * Studio request carried Claude Code's whole agent prompt and its tool
+     * definitions, many thousands of tokens a request spent on nothing the
+     * answer used. Ignored with a workdir, which needs the agent.
+     */
+    plain?: boolean;
     /** Whose working directory to use. Each tenant has its own. */
     tenantId?: string;
     /**

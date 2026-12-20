@@ -128,11 +128,13 @@ export function studioSteps(
       done: p.status === "built" && p.builtCount > 0 && !p.working,
       prompt: p.working
         ? "The programme is being written. You can leave this page; it carries on, and this page shows how far it has got."
-        : p.builtCount > 0
+        : p.approvedAt && (p.status === "failed" || p.status === "building")
+          ? "Press Continue where it stopped. Only what is still missing is written; everything already written is kept and is not paid for again. You can leave the page and come back."
+          : p.builtCount > 0
           ? "Press Build again. If the study units changed, the workbooks and summative assessments are written again; the handbook's topics are kept. You can leave the page and come back."
           : "Press Build the programme. A full qualification takes a few hours; you can leave the page and come back.",
       href: `${base}#build`,
-      button: p.working ? "See how far it is" : "Go to Build",
+      button: p.working ? "See how far it is" : p.approvedAt && (p.status === "failed" || p.status === "building") ? "Go to Continue" : "Go to Build",
     },
     {
       key: "lms",

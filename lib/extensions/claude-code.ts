@@ -267,7 +267,23 @@ function explain(message: string): string {
   return message.trim() || "Claude Code reported an error.";
 }
 
-export const claudeCodeProvider: AiProvider = {
+/** Why plain runs were given up in this process, or null while they work. */
+let plainRefused: string | null = null;
+
+/**
+ * Whether a failed plain run failed because of the plain form itself, as
+ * opposed to the subscription's limit, the clock or the token, which the
+ * usual form would meet just the same and must not be asked twice for.
+ */
+export function refusesPlain(error?: string): boolean {
+  const e = (error ?? "").toLowerCase();
+  if (!e) return true;
+  return !/limit|resets|timeout|did not answer|signed in|not logged in|token|revoked|expired|credit|billing|could not start|not installed/.test(e);
+}
+
+type Run = AiProvider["run"];
+
+export const claudeCodeProvider: AiProvider & { runOnce(input: Parameters<Run>[0], plain: boolean): Promise<ExtensionResult> } = {
   name: "claude_code",
   label: "Claude Code (subscription)",
   description:
@@ -330,6 +346,18 @@ export const claudeCodeProvider: AiProvider = {
   },
 
   async run(input): Promise<ExtensionResult> {
+    // A plain writing task goes without Claude Code's agent prompt and tools
+    // (20 December 2026). Should this version or sign-in refuse that, the
+    // request is made the usual way and plain runs are not tried again in
+    // this process, so a build never fails for the saving.
+    const plain = !!input.plain && !input.workdir && plainRefused === null;
+    const result = await this.runOnce(input, plain);
+    if (!plain || result.ok || !refusesPlain(result.error)) return result;
+    plainRefused = result.error ?? "refused";
+    return this.runOnce(input, false);
+  },
+
+  async runOnce(input: Parameters<Run>[0], plain: boolean): Promise<ExtensionResult> {
     const cli = findClaudeCli();
     if (!cli) {
       const state = this.availability() as Availability;
@@ -346,7 +374,11 @@ export const claudeCodeProvider: AiProvider = {
       "--model",
       model,
     ];
-    if (input.system) args.push("--append-system-prompt", input.system);
+    if (plain) {
+      // The caller's prompt in place of the agent's, no tools, no MCP
+      // servers and nothing saved: one question, one answer.
+      args.push("--system-prompt", input.system ?? "Answer the request exactly as asked.", "--tools", "", "--strict-mcp-config", "--no-session-persistence");
+    } else if (input.system) args.push("--append-system-prompt", input.system);
 
     // A workspace is only useful if it may actually be read and written, and
     // in headless mode every tool is denied unless it is named. Read and Write
