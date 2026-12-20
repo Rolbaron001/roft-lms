@@ -442,7 +442,7 @@ export async function approveStudyUnits(session: AuthenticatedSession, id: strin
   // reading lists, FISA and Mock EISA; the handbook's parts are by curriculum
   // topic and are kept. (Before 20 December only the first three were cleared,
   // and only after a recall.)
-  const { recalled, changed } = await withTenant(session.organisationId, async (tx) => {
+  const { recalled, changed, known, hasFiles } = await withTenant(session.organisationId, async (tx) => {
     const [wasRecalled] = await tx.select().from(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, RECALLED))).limit(1);
     const [wasApproved] = await tx.select().from(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, APPROVED_UNITS))).limit(1);
     const before = wasRecalled ?? wasApproved;
@@ -454,12 +454,15 @@ export async function approveStudyUnits(session: AuthenticatedSession, id: strin
       .insert(studioAnswers)
       .values({ organisationId: session.organisationId, projectId: id, key: APPROVED_UNITS, value: found.plan as object })
       .onConflictDoUpdate({ target: [studioAnswers.projectId, studioAnswers.key], set: { value: found.plan as object, updatedAt: new Date() } });
-    return { recalled: !!wasRecalled, changed };
+    const [file] = await tx.select({ id: studioFiles.id }).from(studioFiles).where(and(eq(studioFiles.projectId, id), eq(studioFiles.kind, "built"))).limit(1);
+    return { recalled: !!wasRecalled, changed, known: !!before, hasFiles: !!file };
   });
-  // A programme already built keeps that status when its study units are as
-  // they were: the build is still theirs. A recalled one, or one whose units
-  // changed, is built again first.
-  await setStatus(session, id, { status: found.project.status === "built" && !recalled && !changed ? "built" : "approved", approvedAt: new Date(), approvedById: session.userId, message: null });
+  // Study units approved as they were keep the build: it is still theirs, after
+  // a recall too (118706, 20 December 2026, was sent back to Build with nothing
+  // to build). Units that changed, or that cannot be compared, are built first.
+  // Pieces still missing show as Built in part, with Continue.
+  const keep = found.project.status === "built" ? !recalled && !changed : known && !changed && hasFiles;
+  await setStatus(session, id, { status: keep ? "built" : "approved", approvedAt: new Date(), approvedById: session.userId, message: null });
 }
 
 /** The study units as they were last approved, to tell whether an approval changed them. */

@@ -45,6 +45,7 @@ export default async function StudioProjectPage({ params, searchParams }: { para
     builtCount: built.length,
     working,
     stillToWrite: found.check ? found.check.written.reduce((a, w) => a + w.total - w.done, 0) : 0,
+    allWritten: !!found.check?.written.length && found.check.written.every((w) => w.done >= w.total),
     ingestJobId: project.ingestJobId,
     importStatus: found.importStatus,
     qualificationId: found.qualificationId,
@@ -90,7 +91,7 @@ export default async function StudioProjectPage({ params, searchParams }: { para
             ? "Working"
             : !plan && project.status === "units"
               ? "Study units not proposed yet"
-              : (handoverStatus(state) ?? (project.status === "built" && facts.stillToWrite ? `Built in part: ${facts.stillToWrite} pieces still to write` : (STATUS[project.status] ?? project.status)))}
+              : (handoverStatus(state) ?? (project.status === "built" && facts.stillToWrite ? `Built in part: ${facts.stillToWrite} pieces still to write` : project.status === "approved" && facts.allWritten ? "Everything written: the documents to put together" : (STATUS[project.status] ?? project.status)))}
           {project.status === "building" ? ` · ${project.done} of ${project.total} pieces written` : ""}
           {` · ${source.modules.length} modules, ${source.exitLevelOutcomes.length} exit level outcomes`}
         </p>
@@ -241,7 +242,7 @@ export default async function StudioProjectPage({ params, searchParams }: { para
               <div className="flex flex-wrap items-center gap-3">
                 <BuildForm projectId={project.id} label={
                     // A build that stopped part-way (the usage limit, a sign-out, a restart) carries on: only what is missing is written (20 December 2026).
-                    project.status === "failed" || project.status === "building" || facts.stillToWrite ? "Continue where it stopped" : built.length ? "Build again (keeps what is written)" : "Build the programme"
+                    project.status === "failed" || project.status === "building" || facts.stillToWrite ? "Continue where it stopped" : facts.allWritten && project.status !== "built" ? "Put the documents together (no AI)" : built.length ? "Build again (keeps what is written)" : "Build the programme"
                   } />
                 <CheckForm projectId={project.id} />
               </div>

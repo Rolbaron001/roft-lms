@@ -111,6 +111,12 @@ describe("the studio's steps", () => {
     expect(nextAction(approved).anchor).toBe("#lms");
     expect(nextAction({ ...built, approvedAt: null }).label).toBe("Approve the study units");
     expect(statusLabel({ ...built, stillToWrite: 82 })).toBe("Built in part: 82 pieces still to write");
+    // 118706, 20 December: recalled, approved again unchanged, everything written: say so, and that it needs no AI.
+    const written = steps({ ...built, status: "approved", builtCount: 144, allWritten: true }).find((s) => s.key === "build")!;
+    expect(written.done).toBe(false);
+    expect(written.prompt).toContain("Everything is written");
+    expect(written.prompt).toContain("uses no AI");
+    expect(written.button).toBe("Go to Put the documents together");
     expect(nextAction({ ...built, stillToWrite: 82 }).anchor).toBe("#build");
   });
 
@@ -159,6 +165,12 @@ describe("the server holds the sign-off", () => {
     const approve = between("export async function approveStudyUnits", "\n}\n");
     for (const key of ["wb-", "sa-", "hb-front", "fp-", "ho-", "rl-", "fisa-", "mock-eisa"]) expect(approve).toContain(`like '${key}`);
     expect(approve).toMatch(/APPROVED_UNITS/);
+  });
+
+  it("keeps the build when study units come back unchanged, after a recall too (118706)", () => {
+    const approve = between("export async function approveStudyUnits", "\n}\n");
+    expect(approve).toMatch(/known && !changed && hasFiles/);
+    expect(approve).toMatch(/eq\(studioFiles\.kind, "built"\)/);
   });
 });
 
