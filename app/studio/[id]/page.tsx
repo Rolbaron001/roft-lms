@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageLocale, requirePermission, requireTenant } from "@/lib/request";
-import { BUILDING, getProject, hasStudio, isRunning, PROPOSING, runningSince, type StudioSettings } from "@/lib/studio/projects";
+import { BUILDING, getProject, hasStudio, isRunning, PROPOSING, runningSince, writingNow, type StudioSettings } from "@/lib/studio/projects";
 import { Working } from "../working";
 import { documentPlan, moduleByCode, type DocumentPlan } from "@/lib/studio/plan";
 import type { ProgrammeSource, SourceModule } from "@/lib/studio/model";
@@ -117,6 +117,8 @@ export default async function StudioProjectPage({ params, searchParams }: { para
           since={runningSince(project.id)?.toISOString() ?? null}
           message={project.message}
           progress={project.status === "building" ? `${project.done} of ${project.total} pieces written` : undefined}
+          building={project.status === "building"}
+          {...writingNow(project.id)}
         />
       ) : null}
 
@@ -421,6 +423,9 @@ function CheckReport({ check }: { check: StudioCheck }) {
               </tr>
             ))}
           </tbody>
+          {check.countedAt ? (
+            <caption className="caption-bottom pt-1 text-left text-xs text-[var(--muted)]">Counted as this page opened, so it follows the build.</caption>
+          ) : null}
         </table>
       ) : null}
       {check.troubled.length ? (

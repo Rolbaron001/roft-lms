@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CONNECTION_LOST, connectionLost, whenServerAnswers } from "@/lib/connection-lost";
 
 /**
  * When a page fails in the browser: what to do next, and a report to the
@@ -26,6 +27,25 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
       body: JSON.stringify({ url: location.pathname, message: error.message, digest: reference, stack: error.stack }),
     }).catch(() => {});
   }, [error, reference]);
+  // A dropped connection is not a fault: wait for the server and come back by itself (21 December 2026).
+  const lost = !error.digest && connectionLost(error);
+  useEffect(() => (lost ? whenServerAnswers(() => location.reload()) : undefined), [lost]);
+
+  if (lost) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16" role="status">
+        <h1 className="text-lg font-semibold">{CONNECTION_LOST.title}</h1>
+        <p className="mt-2 text-sm text-[var(--muted)]">{CONNECTION_LOST.body}</p>
+        <p className="mt-4 flex items-center gap-2 text-sm">
+          <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--brand-primary)]" aria-hidden />
+          {CONNECTION_LOST.waiting}
+        </p>
+        <button type="button" onClick={() => location.reload()} className="mt-4 rounded-md border border-[var(--border)] px-4 py-2 text-sm">
+          Reload now
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-xl px-4 py-16">

@@ -32,6 +32,8 @@ export type StudioCheck = {
   written: { kind: string; done: number; total: number }[];
   /** Pieces kept with problems the AI could not put right in three tries. */
   troubled: string[];
+  /** When `written` was counted, if after the check itself (the page counts it as it opens). */
+  countedAt?: string;
 };
 
 const shortKey = (code: string) => /(KM|PM|WM)[\s\-]?(\d{2})\s*$/i.exec(code.replace(/\s+/g, " ").trim())?.slice(1, 3).join("").toUpperCase() ?? code.toUpperCase();

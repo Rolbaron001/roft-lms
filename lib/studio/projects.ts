@@ -18,7 +18,7 @@ import { ingestUpload } from "../folder-import";
 import { recordAudit } from "../audit";
 import type { AuthenticatedSession } from "../session";
 import { buildProgramme, expectedAnswers, studyUnitsFor, type Ask, type BuildInput, type Store } from "./build";
-import { runCheck, type StudioCheck } from "./check";
+import { runCheck, writingStatus, type StudioCheck } from "./check";
 import { readProgrammeSources } from "./sources";
 import { REPLY_ONLY, STUDIO_MAX_OUTPUT } from "./ask";
 import { checkStudyUnits } from "./plan";
@@ -124,7 +124,16 @@ export async function getProject(session: AuthenticatedSession, id: string) {
     const [sent] = project.ingestJobId
       ? await tx.select({ qualificationId: aiImportJobs.qualificationId, status: aiImportJobs.status }).from(aiImportJobs).where(eq(aiImportJobs.id, project.ingestJobId)).limit(1)
       : [];
-    return { project, files, plan: plan?.success ? plan.data : null, check: (checkRow?.value as StudioCheck | undefined) ?? null, qualificationId: sent?.qualificationId ?? null, importStatus: sent?.status ?? null };
+    // What is written is counted now, not taken from the last check: during a
+    // build the check is hours old (101321, 21 December 2026: "3 of 141" above
+    // a table that still said 0). Only the keys are read, never the documents.
+    let check = (checkRow?.value as StudioCheck | undefined) ?? null;
+    if (check && plan?.success) {
+      const keys = await tx.select({ key: studioAnswers.key }).from(studioAnswers).where(eq(studioAnswers.projectId, id));
+      const expected = expectedAnswers(project.source as ProgrammeSource, plan.data, scheduleRules(project.settings as StudioSettings));
+      check = { ...check, written: writingStatus(expected, new Map(keys.map((k) => [k.key, true]))).written, countedAt: new Date().toISOString() };
+    }
+    return { project, files, plan: plan?.success ? plan.data : null, check, qualificationId: sent?.qualificationId ?? null, importStatus: sent?.status ?? null };
   });
 }
 
@@ -283,6 +292,51 @@ export function runningSince(projectId: string): Date | null {
   return running.get(projectId) ?? null;
 }
 
+/**
+ * What the AI is writing for each project at this moment, with when it started
+ * and which try it is, and when the last piece was finished: so a long quiet
+ * stretch reads as work, not a stall (Roland, 21 December 2026: "A user
+ * becomes concerned that things have stalled").
+ */
+const writing = new Map<string, Map<string, { since: Date; attempt: number }>>();
+const tries = new Map<string, Map<string, number>>();
+const lastPiece = new Map<string, Date>();
+
+export type WritingNow = { pieces: { key: string; since: string; attempt: number }[]; lastPieceAt: string | null };
+
+export function writingNow(projectId: string): WritingNow {
+  const now = writing.get(projectId);
+  return {
+    pieces: now ? [...now.entries()].map(([key, v]) => ({ key, since: v.since.toISOString(), attempt: v.attempt })) : [],
+    lastPieceAt: lastPiece.get(projectId)?.toISOString() ?? null,
+  };
+}
+
+/** The ask, with what is being written recorded for the page while it is. */
+function watched(projectId: string, ask: Ask): Ask {
+  return async (input) => {
+    const key = input.task.replace(/^studio:/, "");
+    const counts = tries.get(projectId) ?? new Map<string, number>();
+    tries.set(projectId, counts);
+    const attempt = (counts.get(key) ?? 0) + 1;
+    counts.set(key, attempt);
+    const now = writing.get(projectId) ?? new Map();
+    writing.set(projectId, now);
+    now.set(key, { since: new Date(), attempt });
+    try {
+      return await ask(input);
+    } finally {
+      now.delete(key);
+    }
+  };
+}
+
+function forgetWriting(projectId: string) {
+  writing.delete(projectId);
+  tries.delete(projectId);
+  lastPiece.delete(projectId);
+}
+
 /** The message a stage leaves while it works; seen on a page when no work is running, the work was cut off. */
 export const PROPOSING = "Proposing the study units.";
 export const BUILDING = "Building the programme.";
@@ -340,7 +394,7 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
 
   const input = {
     source,
-    ask: sessionAsk(session),
+    ask: watched(id, sessionAsk(session)),
     store,
     look: await lookFor(session),
     naming: { provider: settings.prefix, programme: source.saqaId },
@@ -393,6 +447,8 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
         kept: (key) => {
           if (!expected.has(key) || answered.has(key)) return;
           answered.add(key);
+          // Only a piece written in this run counts as finished just now; those kept from before are counted at the start.
+          if (tries.get(id)?.has(key)) lastPiece.set(id, new Date());
           void setStatus(session, id, { done: answered.size }).catch(() => {});
         },
         log: (line) => {
@@ -400,6 +456,8 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
           if (stage) void setStatus(session, id, { message: `${BUILDING} ${stage[1]}` }).catch(() => {});
         },
       });
+      // Every piece is written; the documents are made from them next, which takes a few minutes and asks the AI nothing.
+      await setStatus(session, id, { message: `${BUILDING} Every piece is written; putting the documents together.` }).catch(() => {});
       await withTenant(session.organisationId, async (tx) => {
         // A document corrected by hand is kept: the rebuild must not put the
         // model's draft back over somebody's corrections (17 December 2026).
@@ -424,6 +482,7 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
       await setStatus(session, id, { status: stage === "units" ? "units" : "failed", message: (err as Error).message });
     } finally {
       running.delete(id);
+      forgetWriting(id);
     }
   })();
 }

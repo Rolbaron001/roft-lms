@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { howLong, pieceName } from "@/lib/studio/piece-names";
 
 /**
  * What the Studio is doing while it works (Roland, 19 December 2026: "there
@@ -9,8 +10,28 @@ import { useEffect, useState } from "react";
  * the page, and the server's latest word on what it is doing. The page itself
  * reloads its data every few seconds (Refresh), so the message moves on as
  * the work does.
+ *
+ * Since 21 December 2026 also what the AI is writing at this moment, for how
+ * long, and when the last piece was finished: a workbook takes minutes, and a
+ * count that stands still for that long looked like a stall ("A user becomes
+ * concerned that things have stalled, because the status isn't keeping track
+ * of the progress properly").
  */
-export function Working({ since, message, progress }: { since: string | null; message: string | null; progress?: string }) {
+export function Working({
+  since,
+  message,
+  progress,
+  building,
+  pieces = [],
+  lastPieceAt = null,
+}: {
+  since: string | null;
+  message: string | null;
+  progress?: string;
+  building: boolean;
+  pieces?: { key: string; since: string; attempt: number }[];
+  lastPieceAt?: string | null;
+}) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -18,6 +39,7 @@ export function Working({ since, message, progress }: { since: string | null; me
   }, []);
   const seconds = since ? Math.max(0, Math.floor((now - new Date(since).getTime()) / 1000)) : null;
   const elapsed = seconds === null ? null : seconds < 60 ? `${seconds} seconds` : `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, "0")} s`;
+  const ago = (at: string) => howLong(now - new Date(at).getTime());
   return (
     <div role="status" aria-live="polite" className="mb-6 flex items-start gap-3 rounded-xl border border-[var(--brand-primary)]/30 bg-[var(--surface)] p-4">
       <span aria-hidden className="mt-0.5 inline-block h-6 w-6 shrink-0 animate-spin rounded-full border-[3px] border-[var(--brand-primary)] border-t-transparent" />
@@ -27,8 +49,25 @@ export function Working({ since, message, progress }: { since: string | null; me
           {progress ? ` · ${progress}` : ""}
         </p>
         <p className="mt-0.5">{message ?? "Starting."}</p>
+        {pieces.length ? (
+          <ul className="mt-1">
+            {pieces.map((p) => (
+              <li key={p.key}>
+                Now writing {pieceName(p.key)}
+                {p.attempt > 1 ? `, try ${p.attempt} of 3 (the last answer needed correcting)` : ""}: {ago(p.since)} so far.
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {building && lastPieceAt ? <p className="mt-0.5 text-[var(--muted)]">Last piece finished {ago(lastPieceAt)} ago.</p> : null}
         <p className="mt-1 text-xs text-[var(--muted)]">
-          This page updates itself every few seconds. Proposing study units usually takes 3 to 10 minutes; a whole build takes hours. You can leave the page and come back: the work carries on.
+          {/* Only what applies to the work in hand (Roland, 21 December 2026: a build still spoke of proposing study units). */}
+          This page updates itself every few seconds.{" "}
+          {building
+            ? // Live's own timings, 21 December 2026 (ai_runs, most requests): workbooks 4 to 7 minutes, summatives 8 to 12.
+              "A whole programme takes several hours. A workbook usually takes 4 to 7 minutes and a summative assessment 8 to 12, so the count can stand still while one is written."
+            : "Proposing the study units usually takes 3 to 10 minutes."}{" "}
+          You can leave the page and come back: the work carries on.
         </p>
       </div>
     </div>

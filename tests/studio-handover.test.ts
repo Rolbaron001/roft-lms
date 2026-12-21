@@ -167,6 +167,13 @@ describe("the server holds the sign-off", () => {
     expect(approve).toMatch(/APPROVED_UNITS/);
   });
 
+  it("counts what is written as the page opens, so the table follows the build (101321)", () => {
+    const get = between("export async function getProject", "\n}\n");
+    expect(get).toMatch(/writingStatus\(expected/);
+    expect(get).toMatch(/select\(\{ key: studioAnswers\.key \}\)/);
+    expect(read("app/studio/[id]/page.tsx")).toMatch(/check\.countedAt/);
+  });
+
   it("keeps the build when study units come back unchanged, after a recall too (118706)", () => {
     const approve = between("export async function approveStudyUnits", "\n}\n");
     expect(approve).toMatch(/known && !changed && hasFiles/);
