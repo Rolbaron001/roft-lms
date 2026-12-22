@@ -16,8 +16,8 @@ import { ingestUpload } from "../folder-import";
 import { recordAudit } from "../audit";
 import { documentLook } from "../document-look";
 import type { AuthenticatedSession } from "../session";
-import { buildProgramme, expectedAnswers, studyUnitsFor, type Ask, type BuildInput, type Store } from "./build";
-import { runCheck, writingStatus, type StudioCheck } from "./check";
+import { afterCriteria, buildProgramme, expectedAnswers, studyUnitsFor, type Ask, type BuildInput, type Store } from "./build";
+import { correctFromDocuments, criteriaBlock, runCheck, writingStatus, type StudioCheck } from "./check";
 import { readProgrammeSources } from "./sources";
 import { REPLY_ONLY, STUDIO_MAX_OUTPUT } from "./ask";
 import { checkStudyUnits } from "./plan";
@@ -222,9 +222,39 @@ async function answersOf(session: AuthenticatedSession, id: string): Promise<Map
   return new Map(rows.map((r) => [r.key, r.value]));
 }
 
+/** Kept under this name, out of the build's way, when a piece is to be written again. */
+const SET_ASIDE = "before-criteria:";
+
+/**
+ * Where the check is about to add criteria the first reading missed: what is
+ * already written is measured against them (`afterCriteria`), and the pieces
+ * that do not answer to them are set aside, not deleted, so that Continue
+ * writes those and nothing else. Returns what to say about it.
+ */
+async function answerToCriteria(session: AuthenticatedSession, id: string, source: ProgrammeSource, plan: StudyUnitPlan): Promise<string | null> {
+  const fixed = correctFromDocuments(source);
+  if (!fixed.criteriaAdded.length) return null;
+  const { aside, rewritten } = afterCriteria(fixed.source, plan, await answersOf(session, id));
+  const store = storeFor(session, id);
+  for (const [key, value] of rewritten) await store.write(key, value);
+  if (!aside.length) return null;
+  await withTenant(session.organisationId, async (tx) => {
+    const keys = aside.flatMap((key) => [key, `${key}.gaps`]);
+    await tx.delete(studioAnswers).where(and(eq(studioAnswers.projectId, id), inArray(studioAnswers.key, keys.map((key) => `${SET_ASIDE}${key}`))));
+    await tx
+      .update(studioAnswers)
+      .set({ key: sql`${SET_ASIDE} || ${studioAnswers.key}` })
+      .where(and(eq(studioAnswers.projectId, id), inArray(studioAnswers.key, keys)));
+  });
+  const pieces = aside.filter((key) => !key.endsWith("-extra")).length;
+  return pieces ? `${pieces} pieces already written do not answer to the added criteria and are to be written again; everything else is kept. Press Continue to write them.` : null;
+}
+
 /** Runs the check (D148), keeps the corrected programme and the report. */
 async function checkAndSave(session: AuthenticatedSession, id: string, source: ProgrammeSource, plan: StudyUnitPlan | null, rules: BuildInput["rules"]) {
+  const criteria = plan ? await answerToCriteria(session, id, source, plan) : null;
   const result = runCheck(source, plan, (s) => expectedAnswers(s, plan!, rules), await answersOf(session, id));
+  if (criteria) result.check.corrected.push(criteria);
   if (result.check.corrected.length) await setStatus(session, id, { source: result.source });
   await storeFor(session, id).write("check", result.check);
   return result;
@@ -239,8 +269,20 @@ export async function checkStudio(session: AuthenticatedSession, id: string): Pr
   const found = await getProject(session, id);
   if (!found) throw new StudioError("That project was not found.");
   if (running.has(id)) throw new StudioError("The Studio is working on this programme; it checks before it writes.");
+  if (signedOff(found.project)) throw new StudioError(LOCKED);
   const settings = found.project.settings as StudioSettings;
   const { check } = await checkAndSave(session, id, found.project.source as ProgrammeSource, found.plan, scheduleRules(settings));
+  return check;
+}
+
+/** The same check for the platform operator, after a change to how the documents are read. */
+export async function checkAsOperator(organisationId: string, id: string): Promise<StudioCheck> {
+  const session = { organisationId } as AuthenticatedSession;
+  const [project] = await withTenant(organisationId, (tx) => tx.select().from(studioProjects).where(eq(studioProjects.id, id)).limit(1));
+  if (!project) throw new StudioError("That project was not found.");
+  if (signedOff(project)) throw new StudioError(LOCKED);
+  const plan = studyUnitsSchema.safeParse(await storeFor(session, id).read("study-units"));
+  const { check } = await checkAndSave(session, id, project.source as ProgrammeSource, plan.success ? plan.data : null, scheduleRules(project.settings as StudioSettings));
   return check;
 }
 
@@ -390,6 +432,15 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
   void (async () => {
     try {
       if (stage === "units") {
+        // The criteria first: study units proposed without them would be
+        // proposed on half the curriculum. Used here, not saved: the check
+        // saves them, once it has measured what is written against them.
+        input.source = correctFromDocuments(source).source;
+        const unread = criteriaBlock(input.source);
+        if (unread) {
+          await setStatus(session, id, { status: "units", message: unread });
+          return;
+        }
         await setStatus(session, id, { status: "units", message: PROPOSING });
         // Each attempt is shown, so a long wait says what is happening.
         const plan = await studyUnitsFor({

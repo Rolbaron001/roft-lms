@@ -43,11 +43,12 @@ const shortKey = (code: string) => /(KM|PM|WM)[\s\-]?(\d{2})\s*$/i.exec(code.rep
  * module with no credits, or with credits that are a total in the document,
  * takes the figure the document gives it.
  */
-export function correctFromDocuments(source: ProgrammeSource): { source: ProgrammeSource; corrected: string[]; warnings: string[] } {
+export function correctFromDocuments(source: ProgrammeSource): { source: ProgrammeSource; corrected: string[]; warnings: string[]; criteriaAdded: string[] } {
   const corrected: string[] = [];
+  const criteriaAdded: string[] = [];
   const warnings: string[] = [];
   const text = source.text?.curriculum ?? "";
-  if (!text.trim()) return { source, corrected, warnings: ["The curriculum document's text is not held, so its figures could not be checked."] };
+  if (!text.trim()) return { source, corrected, warnings: ["The curriculum document's text is not held, so its figures could not be checked."], criteriaAdded };
   const parsed = parseCurriculumText(text);
   const read = new Map(parsed.modules.map((m) => [shortKey(m.code), m]));
   const modules = source.modules.map((m) => {
@@ -62,15 +63,62 @@ export function correctFromDocuments(source: ProgrammeSource): { source: Program
       corrected.push(`${m.code}: NQF Level ${fresh.nqfLevel} added from the curriculum.`);
       next.nqfLevel = fresh.nqfLevel;
     }
+    // Criteria the first reading missed (97154, 22 December 2026: its
+    // curriculum numbers them 1, 2, 3 and every topic was held without any).
+    const topics = new Map(fresh.topics.map((t) => [t.code, t]));
+    let added = 0;
+    next.topics = m.topics.map((t) => {
+      const criteria = topics.get(t.code)?.criteria ?? [];
+      if (t.criteria.length) {
+        // The next section's heading had run on into a module's last criterion
+        // ("... career opportunities 1.3 Provider Programme Accreditation Criteria").
+        const clean = t.criteria.map((c) => {
+          const now = criteria.find((f) => f.code === c.code)?.description;
+          return now && c.description !== now && c.description.startsWith(now) && /Accreditation Criteria/i.test(c.description.slice(now.length)) ? { ...c, description: now } : c;
+        });
+        if (clean.every((c, i) => c === t.criteria[i])) return t;
+        corrected.push(`${t.code}: a heading that had run on into its last criterion taken off.`);
+        return { ...t, criteria: clean };
+      }
+      if (m.component === "workplace" || !criteria.length) return t;
+      criteriaAdded.push(t.code);
+      added += criteria.length;
+      return { ...t, criteria: criteria.map((c) => ({ code: c.code, description: c.description })) };
+    });
+    if (added) corrected.push(`${m.code}: ${added} internal assessment criteria added from the curriculum.`);
     return next;
   });
+  const curriculumCode = source.curriculumCode ?? parsed.qualification.curriculumCode;
+  if (curriculumCode && !source.curriculumCode) corrected.push(`Curriculum code ${curriculumCode} added from the curriculum.`);
   for (const note of parsed.notes.filter((n) => /structure table/.test(n))) warnings.push(note);
   for (const m of modules) if (!m.credits) warnings.push(`${m.code}: the curriculum gives no credits that could be read.`);
   const sum = modules.reduce((a, m) => a + (m.credits ?? 0), 0);
   if (source.totalCredits && sum !== source.totalCredits) {
     warnings.push(`The modules' credits add up to ${sum}; the ${source.kind === "skills_programme" ? "skills programme" : "qualification"} states ${source.totalCredits}.`);
   }
-  return { source: { ...source, modules }, corrected, warnings };
+  const { missing } = withoutCriteria(modules);
+  if (missing.length) warnings.push(`No internal assessment criteria were read under ${missing.join(", ")}. Check the curriculum: some leave them out of a topic.`);
+  return { source: { ...source, curriculumCode, modules }, corrected, warnings, criteriaAdded };
+}
+
+/** The knowledge and practical topics held without internal assessment criteria. */
+function withoutCriteria(modules: ProgrammeSource["modules"]): { missing: string[]; total: number } {
+  const topics = modules.filter((m) => m.component !== "workplace").flatMap((m) => m.topics);
+  return { missing: topics.filter((t) => !t.criteria.length).map((t) => t.code), total: topics.length };
+}
+
+/**
+ * Why nothing may be written yet, where the criteria are missing widely.
+ *
+ * Published curricula do leave the criteria out of a topic here and there
+ * (three of 118709's 60), which is reported and does not stop the work. A
+ * third or more missing is the reading that failed, not the document, and
+ * everything would be written without what competence is judged against.
+ */
+export function criteriaBlock(source: ProgrammeSource): string | null {
+  const { missing, total } = withoutCriteria(source.modules);
+  if (!missing.length || missing.length * 3 < total) return null;
+  return `No internal assessment criteria could be read for ${missing.length} of the ${total} knowledge and practical topics. The workbooks and assessments are written against them, so nothing is written until they are read. Report it to platform support with the curriculum document.`;
 }
 
 const KINDS: [RegExp, string][] = [
@@ -115,6 +163,8 @@ export function writingStatus(expected: string[], answers: Map<string, unknown>)
 export function runCheck(source: ProgrammeSource, plan: StudyUnitPlan | null, expected: (s: ProgrammeSource) => string[], answers: Map<string, unknown>): { check: StudioCheck; source: ProgrammeSource } {
   const fixed = correctFromDocuments(source);
   const blocking: string[] = [];
+  const unread = criteriaBlock(fixed.source);
+  if (unread) blocking.push(unread);
   if (!plan) blocking.push("The study units have not been proposed yet.");
   else blocking.push(...checkStudyUnits(fixed.source, plan));
   const status = plan ? writingStatus(expected(fixed.source), answers) : { written: [], troubled: [] };

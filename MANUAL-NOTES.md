@@ -2382,6 +2382,24 @@ curriculum's module credits are read from the module headings or from its
 curriculum structure table ("Number Title NQF Level Credits", a row per
 module ending in its level and credits).
 
+**Internal assessment criteria the curriculum does not code (22 December
+2026).** The QCTO usually codes its criteria (`IAC0101`). Older curricula do
+not: 97154 numbers them 1, 2, 3 under each topic, 91671 and 118774 only bullet
+them. The platform reads all three, under a heading of "Internal Assessment
+Criteria", "Associated Internal Assessment Criteria" or "Assessment Criteria",
+and gives an uncoded criterion the code the QCTO would: `IAC`, the topic's
+number, its place in the list (the second under KM-01-KT03 is `IAC0302`). A
+curriculum code printed as nine digits (`242402000`) is read as well. The
+Studio **stops before writing** when a third or more of the knowledge and
+practical topics have no criteria, because the workbooks and assessments are
+written against them; report it to platform support with the document. Fewer
+than that is a warning naming the topics: some published curricula leave the
+criteria out of a topic. When criteria are found for a programme already
+written, the check measures what is written against them, keeps every piece
+that covers them and sets only the others aside for **Continue where it
+stopped** to write again. Documents corrected by hand are never replaced, so
+correct those by hand.
+
 **Continue, and what the AI subscription pays for (20 December 2026).** When a
 build stops part-way (a usage limit, a restart, the extension switched off),
 the button reads **Continue where it stopped**: only what is still missing is

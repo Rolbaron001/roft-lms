@@ -48,6 +48,8 @@ export type ParsedTopic = {
   weightPercent: number | null;
   elements: ParsedElement[];
   criteria: { code: string; description: string }[];
+  /** The document has a criteria heading under this topic, so finding none is a fault of the reading. */
+  criteriaAnnounced?: boolean;
 };
 
 export type ParsedModule = {
@@ -157,8 +159,12 @@ const TITLE_ENDS_AT =
  * The cells arrive as separate lines because that is how a table extracts, so
  * the code line starts the title and the bare digit ends it.
  */
-const FRONT_MATTER_HEADER = /Curriculum Code/i;
-const QUALIFICATION_CODE = /^([0-9]{5,6}-[0-9]{3}-[0-9]{2}(?:-[0-9]{2})?)[:.]?\s*(.*)$/;
+const FRONT_MATTER_HEADER = /Curriculum (?:Code|Title)/i;
+
+/** The cover's contact columns, which start where the title ends. */
+const COVER_CONTACTS = /(?:^|\s+)(?:Name\s+E-?mail\b|Development\s+Quality\s+Partner\b|Quality\s+Partner\b|Development$).*$/i;
+// Older curricula print it as nine digits with no dashes: "242402000" (97154).
+const QUALIFICATION_CODE = /^([0-9]{5,6}-[0-9]{3}-[0-9]{2}(?:\s?-\s?[0-9]{2})?|[0-9]{9}(?!\s*-))[:.]?\s*(.*)$/;
 const BARE_LEVEL = /^([1-9]|10)$/;
 const QUALIFICATION_CREDITS =
   /Total number of credits for the qualification[:\s]+([0-9]{1,4})/i;
@@ -210,7 +216,31 @@ const CRITERION_CODE = /^IAC/i;
  * looks like it worked.
  */
 const CRITERIA_HEADING =
-  /^(?:internal\s+|formative\s+)?assessment\s+criteri(?:a|on)\b/i;
+  /^(?:associated\s+)?(?:internal\s+|formative\s+)?assessment\s+criteri(?:a|on)\b/i;
+
+/**
+ * A criterion the document numbers instead of coding: "1 Explain the intent
+ * of the NQF". 97154 numbers every one of its criteria this way, afresh under
+ * each topic, and until 22 December 2026 none of them was read.
+ */
+const NUMBERED_ITEM = /^(\d{1,2})[.)]?\s+(\S.*)$/;
+
+/** A criterion listed by its bullet alone, as `criteriaBullets` leaves it. */
+const BULLETED = /^\u2022 \S/;
+
+/** A topic's weight on a line of its own, under its criteria. */
+const WEIGHT_LINE = /^\(?\s*weight(?:ing)?[:\s]*\d{1,3}\s*%\s*\)?$/i;
+
+/**
+ * The code for a criterion the document gives none: IAC, the topic's number
+ * and its place in the list, which is how the QCTO codes the criteria it does
+ * code. The topic's number keeps it unique in the module, as a summative's
+ * "KM-01 IAC0201" needs.
+ */
+function criterionCode(topicCode: string, place: number): string {
+  const topic = /(\d{2})$/.exec(topicCode)?.[1] ?? "01";
+  return `IAC${topic}${String(place).padStart(2, "0")}`;
+}
 
 /**
  * A list bullet at the start of a line, and the space after it.
@@ -321,6 +351,8 @@ const SECTION_END = new RegExp(
       // topics ("3.1.2 Criteria for accreditation", then "3.1.3 Exemptions").
       // Without it the last criterion of every module ran on into it.
       "Criteria for accreditation",
+      // 118774's: "Provider Programme Accreditation Criteria".
+      "(?:Provider )?Programme Accreditation Criteria",
       String.raw`Exemptions\s*$`,
       "Physical Requirements",
       "Human Resource Requirements",
@@ -390,6 +422,8 @@ const FURNITURE = new RegExp(
   [
     // A page number alone on its line.
     "^[0-9]{1,4}$",
+    // 118774's running header: "Curriculum_24240002 Occupational Certificate: ... 14".
+    "^Curriculum_[0-9]{6,}",
     // The running header or footer: the qualification's own code, then its
     // name, with or without a page number after it.
     "^[0-9]{5,6}-[0-9]{3}-[0-9]{2}(?:-[0-9]{2,3})*\\b",
@@ -442,11 +476,18 @@ export function parseQualificationDetails(lines: string[]): ParsedQualification 
       const match = QUALIFICATION_CODE.exec(lines[index]);
       if (!match) continue;
 
-      result.curriculumCode = match[1];
+      result.curriculumCode = match[1].replace(/\s+/g, "");
 
       // The title runs from the rest of that line until a line that is just
       // the NQF level. Anything else on the way is a wrapped part of it.
       const parts = match[2] ? [match[2]] : [];
+      // A narrow column cuts the code itself: "121907-001-00-" then "00" (118251).
+      const cut = /^-?$/.test(match[2]) && /^\d{2}$/.test(lines[index + 1] ?? "");
+      if (cut) {
+        result.curriculumCode += `-${lines[index + 1]}`;
+        parts.length = 0;
+        index += 1;
+      }
       for (let next = index + 1; next < Math.min(index + 8, lines.length); next++) {
         const level = BARE_LEVEL.exec(lines[next]);
         if (level) {
@@ -455,11 +496,12 @@ export function parseQualificationDetails(lines: string[]): ParsedQualification 
         }
         // A skills programme's cover has no level line: the title would run
         // into the page footer and the table of contents (SP220320).
-        if (/Page \d+ of \d+|^Table of contents?$|^SECTION \d/i.test(lines[next])) break;
+        if (/Page \d+ of \d+|^Table of contents?$|^SECTION \d|^Curriculum_\d/i.test(lines[next])) break;
+        if (COVER_CONTACTS.test(lines[next]) && lines[next].replace(COVER_CONTACTS, "") === "") break;
         parts.push(lines[next]);
       }
 
-      const title = parts.join(" ").replace(/\s{2,}/g, " ").trim();
+      const title = parts.join(" ").replace(/\s{2,}/g, " ").replace(COVER_CONTACTS, "").replace(/\s+NQF\s+Level$/i, "").trim();
       if (title.length >= 3) result.title = title;
       break;
     }
@@ -488,7 +530,7 @@ export function parseQualificationDetails(lines: string[]): ParsedQualification 
         if (/^CURRICULUM\s+CODE/i.test(cover[next])) break;
         parts.push(cover[next]);
       }
-      const title = parts.join(" ").replace(/\s{2,}/g, " ").trim();
+      const title = parts.join(" ").replace(/\s{2,}/g, " ").replace(COVER_CONTACTS, "").replace(/\s+NQF\s+Level$/i, "").trim();
       if (title.length >= 3) result.title = title;
     }
   }
@@ -532,6 +574,28 @@ export function parseQualificationDetails(lines: string[]): ParsedQualification 
   return result;
 }
 
+/**
+ * Takes the bullets off a document's lines, in order, but leaves "\u2022 " on
+ * criteria that carry no code: 91671 and 118774 list theirs by bullets alone,
+ * and with the bullets gone nothing says where one ends and the next begins.
+ */
+function criteriaBullets(): (line: string) => string {
+  let listing = false;
+  return (line) => {
+    const plain = line
+      .replace(/^[•▪●◦‣·*]\s*/, "")
+      .replace(/^[-–—]\s+/, "")
+      .trim();
+    const heading = plain.replace(HEADING_NUMBER, "");
+    if (CRITERIA_HEADING.test(heading) && plain === line) {
+      listing = true;
+      return plain;
+    }
+    if (listing && (CODED_LINE.test(plain) || BARE_CODE.test(plain) || SECTION_END.test(heading) || /\b(?:K[MT]|PM|PS|WM|WE)-?\d{2}\b/.test(plain))) listing = false;
+    return listing && plain && plain !== line ? `\u2022 ${plain}` : plain;
+  };
+}
+
 export function parseCurriculumText(text: string): ParsedCurriculum {
   const lines = text
     .split("\n")
@@ -547,12 +611,10 @@ export function parseCurriculumText(text: string): ParsedCurriculum {
     //
     // Only characters that never begin a code, and only when followed by
     // space. A bare hyphen is left alone: a wrapped line can begin with one.
-    .map((line) =>
-      line
-        .replace(/^[•▪●◦‣·*]\s*/, "")
-        .replace(/^[-–—]\s+/, "")
-        .trim(),
-    )
+    //
+    // The one exception is a criterion with no code, where the bullet is all
+    // that says a new one starts (criteriaBullets).
+    .map(criteriaBullets())
     /*
      * The QCTO's 2021 skills programme template writes every module and topic
      * code in full: "900537-000-00-KM-01-KT01: Introduction to RPL (15%)".
@@ -562,6 +624,9 @@ export function parseCurriculumText(text: string): ParsedCurriculum {
      * November 2026. The curriculum code is taken off where a module code
      * follows it, which leaves "KM-01-KT01", a form already read.
      */
+    // 118774 prints one topic's weight in front of the next topic's heading,
+    // "(Weight 100%)KM-01-KT03: ...", which hid the heading.
+    .map((line) => line.replace(/\(\s*weight[:\s]*\d{1,3}\s*%\s*\)\s*(?=(?:KM|PM|WM)-?\d{2}-)/i, ""))
     .map((line) => line.replace(/^\d{5,6}-\d{3}-\d{2}(?:-\d{2})?-(?=(?:KM|PM|WM)-?\d{2}\b)/i, ""))
     .filter(
       (line) =>
@@ -1028,6 +1093,8 @@ function collectTopics(
   const topics: ParsedTopic[] = [];
   let current: ParsedTopic | null = null;
   let collecting: ElementKind | "criteria" | null = null;
+  // How this topic's criteria are listed where they carry no code of their own.
+  let uncoded: "numbered" | "bulleted" | null = null;
 
   for (let index = 0; index < body.length; index++) {
     const line = bare(body[index]);
@@ -1089,16 +1156,40 @@ function collectTopics(
       };
       topics.push(current);
       collecting = null;
+      uncoded = null;
       index += consumed;
       continue;
     }
 
     if (!current) continue;
 
+    /*
+     * Criteria listed as 1, 2, 3 or by bullets alone. How the list starts
+     * settles which it is, so a topic whose criteria are coded keeps its
+     * numbers and bullets as part of their wording. Read before the headings:
+     * "2 Assessment criteria are explained" is a criterion here, not a heading.
+     */
+    if (collecting === "criteria" && !CODED_LINE.test(line) && !BARE_CODE.test(line) && !FURNITURE.test(line)) {
+      const place = current.criteria.length + 1;
+      const numbered = uncoded !== "bulleted" && (uncoded || place === 1) ? NUMBERED_ITEM.exec(line) : null;
+      const bulleted = uncoded !== "numbered" && (uncoded || place === 1) && BULLETED.test(body[index]);
+      if (numbered && Number(numbered[1]) === place) {
+        uncoded = "numbered";
+        current.criteria.push({ code: criterionCode(current.code, place), description: numbered[2].trim() });
+        continue;
+      }
+      if (bulleted) {
+        uncoded = "bulleted";
+        current.criteria.push({ code: criterionCode(current.code, place), description: line.replace(/^IAC\s?\d+[:.]?\s*/i, "").trim() });
+        continue;
+      }
+    }
+
     const heading = line.replace(HEADING_NUMBER, "");
     const section = plan.sections.find((entry) => entry.heading.test(heading));
     if (section) {
       collecting = section.collect;
+      if (collecting === "criteria") current.criteriaAnnounced = true;
       continue;
     }
 
@@ -1113,7 +1204,7 @@ function collectTopics(
 
     // Skipped without touching what is being collected: a list interrupted by
     // a page break carries on afterwards.
-    if (FURNITURE.test(line)) continue;
+    if (FURNITURE.test(line) || WEIGHT_LINE.test(line)) continue;
 
     const bareCode = CODED_LINE.test(line) ? null : BARE_CODE.exec(line);
     const coded: RegExpExecArray | [string, string, string] | null =
@@ -1222,7 +1313,9 @@ function review(modules: ParsedModule[]): string[] {
       }
       if (entry.component !== "workplace" && topic.criteria.length === 0) {
         notes.push(
-          `${entry.code} / ${topic.code}: no assessment criteria were read.`,
+          topic.criteriaAnnounced
+            ? `${entry.code} / ${topic.code}: no assessment criteria were read, though the document has a heading for them.`
+            : `${entry.code} / ${topic.code}: no assessment criteria were read.`,
         );
       }
     }

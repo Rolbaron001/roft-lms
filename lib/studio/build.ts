@@ -292,6 +292,55 @@ function summativeGaps(source: ProgrammeSource, modules: string[], content: Summ
   return gaps;
 }
 
+/**
+ * What was written before the programme's criteria were read, and what to do
+ * with it now that they are (22 December 2026).
+ *
+ * Nothing is thrown away unread. A workbook is written with the curriculum's
+ * own text beside it, so it may cover the criteria already: 97154's eighteen
+ * covered all 122, one of them by bare number ("1" for IAC0201), which is put
+ * right here. Only a piece that does not answer to the criteria is set aside
+ * to be written again; a workbook with a few gaps is kept, and the build adds
+ * the activities it lacks. The handbook teaches by element and is kept.
+ */
+export function afterCriteria(source: ProgrammeSource, plan: StudyUnitPlan, answers: Map<string, unknown>): { aside: string[]; rewritten: Map<string, unknown> } {
+  const docs = documentPlan(source, plan);
+  const aside: string[] = [];
+  const rewritten = new Map<string, unknown>();
+  const topicOf = new Map(source.modules.flatMap((m) => m.topics).map((t) => [t.code, t]));
+  for (const wb of docs.workbooks) {
+    const key = `wb-${wb.number}`;
+    const held = workbookSchema.safeParse(answers.get(key));
+    if (!held.success) continue;
+    const coded = (topic: string | undefined, code: string) => {
+      const place = /^\d{1,2}$/.exec(code.trim());
+      return (place && topic && topicOf.get(topic)?.criteria[Number(place[0]) - 1]?.code) || code;
+    };
+    const only = wb.topics.length === 1 ? wb.topics[0] : undefined;
+    const content: WorkbookContent = {
+      ...held.data,
+      activities: held.data.activities.map((a) => ({ ...a, criteria: a.criteria.map((c) => coded(a.topic, c)) })),
+      rubric: held.data.rubric.map((r) => ({ ...r, criterion: coded(only, r.criterion) })),
+    };
+    const wanted = wb.topics.reduce((n, code) => n + (topicOf.get(code)?.criteria.length ?? 0), 0);
+    const uncovered = workbookGaps(source, wb.topics, content).filter((g) => /: criterion \S+ is not covered/.test(g)).length;
+    if (uncovered * 2 > wanted) aside.push(key, `${key}-extra`);
+    else {
+      if (uncovered) aside.push(`${key}-extra`);
+      if (JSON.stringify(content) !== JSON.stringify(held.data)) rewritten.set(key, content);
+    }
+  }
+  for (const sa of docs.summatives) {
+    for (const key of [`sa-${sa.studyUnit}-v1`, `sa-${sa.studyUnit}-v2`]) {
+      const held = summativeSchema.safeParse(answers.get(key));
+      if (held.success && summativeGaps(source, sa.modules, held.data).some((g) => /is not assessed by any question/.test(g))) aside.push(key);
+    }
+  }
+  const mock = summativeSchema.safeParse(answers.get("mock-eisa"));
+  if (mock.success && !mock.data.sections.some((s) => s.questions.some((q) => q.criteria.some((c) => /\bIAC/i.test(c))))) aside.push("mock-eisa");
+  return { aside: aside.filter((key) => answers.has(key)), rewritten };
+}
+
 /** What a written FISA must have that this one does not. */
 export function fisaWrittenGaps(source: ProgrammeSource, rules: FisaRules, content: FisaWrittenContent): string[] {
   const gaps: string[] = [];

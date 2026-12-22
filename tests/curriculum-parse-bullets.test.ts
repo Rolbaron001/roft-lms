@@ -91,8 +91,12 @@ describe("what the document actually holds", () => {
 
     // 188 since 26 September, 182 before: KM-07's second topic is headed
     // "KM-02-KT02" in the document, a misprinted module number, and was
-    // dropped with its six criteria.
-    expect(criteria.length).toBe(188);
+    // dropped with its six criteria. 190 since 22 December: KM-03-KT06's two
+    // are coded "IAC00601" and "IAC00602", a zero too many, and were not read.
+    expect(criteria.length).toBe(190);
+    const misprinted = criteria.filter((c) => /grooming standards|appearance for commercial cleaner/.test(c.description));
+    expect(misprinted.map((c) => c.code)).toEqual(["IAC0601", "IAC0602"]);
+    expect(misprinted.some((c) => /IAC/.test(c.description))).toBe(false);
   });
 
   it("reads what has to be taught", () => {
