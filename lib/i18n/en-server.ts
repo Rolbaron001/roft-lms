@@ -1773,6 +1773,7 @@ export const server = {
   "said.studio-projects.4930fd54": "Building the programme.",
   "said.studio-projects.5433216e": "The Studio is working on this programme; it checks before it writes.",
   "said.studio-projects.5876ad64": "Recalled from the LMS. Change the study units if needed and approve them, then build the programme again.",
+  "said.studio-projects.66f2e736": "The study units are not approved, so there is nothing to put together.",
   "said.studio-projects.6887ea1e": "Build the programme first.",
   "said.studio-projects.6dbb4ce7": "One document is still marked for editing ({marked}). Bring the corrected copies back through the holding folder, or untick them, then approve.",
   "said.studio-projects.825f4c37": "{BUILDING} Every piece is written; putting the documents together.",

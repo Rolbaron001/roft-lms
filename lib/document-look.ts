@@ -5,6 +5,7 @@ import { withTenant } from "@/db/client";
 import { organisations } from "@/db/schema";
 import { getObject } from "./storage";
 import { toLearningMaterial, type StyleResult } from "./document-style";
+import { houseLook } from "./house-look";
 import type { Look } from "./studio/ooxml";
 
 /**
@@ -26,7 +27,9 @@ export async function documentLook(organisationId: string): Promise<Look | null>
   const isPng = !!logoPng && logoPng.length > 24 && logoPng[1] === 0x50;
   const view = isPng ? new DataView(logoPng!.buffer, logoPng!.byteOffset) : null;
   const montserrat = org.typeface === "montserrat-open-sans";
-  const sealPng = montserrat ? await readFile(join(process.cwd(), "public", "curiosa-logo.png")).then((b) => new Uint8Array(b)).catch(() => null) : null;
+  const house = houseLook(org.typeface);
+  // The same picture as house.crest, its path written out so the bundler sees one file rather than a pattern.
+  const sealPng = house ? await readFile(join(process.cwd(), "public", "curiosa-logo.png")).then((b) => new Uint8Array(b)).catch(() => null) : null;
   return {
     providerName: org.displayName ?? "",
     primary: org.primaryColour ?? "#0D1E32",
@@ -36,7 +39,7 @@ export async function documentLook(organisationId: string): Promise<Look | null>
     bodyFont: montserrat ? "Open Sans" : "Calibri",
     // The Foundation's Brown and Charcoal (Curious Clara, 18 December 2026), and
     // the owner the footer names (Heidi's example, 21 December 2026).
-    ...(montserrat ? { secondary: "#74423F", text: "#1C1C1C", ownerName: "Curiosa Foundation NPC", sealPng, sealAspect: 1 } : {}),
+    ...(house ? { secondary: "#74423F", text: "#1C1C1C", ownerName: house.owner, sealPng, sealAspect: 1 } : {}),
     logoPng: isPng ? logoPng : null,
     logoAspect: view ? view.getUint32(16) / view.getUint32(20) : 1,
   };

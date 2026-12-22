@@ -468,6 +468,61 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
   })();
 }
 
+/**
+ * A finished programme's documents made again from what is kept, asking the AI
+ * nothing, for the platform operator after a change to how documents look
+ * (the Learning Material style, 22 December 2026). "Put the documents
+ * together" does the same from the page, but needs the person's AI extension
+ * switched on. Nothing is replaced unless every document is made: a piece
+ * still to write leaves the programme as it was. A document corrected by hand
+ * is kept, as in a build; a programme approved for the LMS is not touched.
+ */
+export async function rebuildDocuments(organisationId: string, id: string): Promise<{ files: number; kept: number; notBuilt: string[] }> {
+  const session = { organisationId } as AuthenticatedSession;
+  const [project] = await withTenant(organisationId, (tx) => tx.select().from(studioProjects).where(eq(studioProjects.id, id)).limit(1));
+  if (!project) throw new StudioError("That project was not found.");
+  if (signedOff(project)) throw new StudioError(LOCKED);
+  const store = storeFor(session, id);
+  const plan = (await store.read("study-units")) as StudyUnitPlan | null;
+  if (!plan || !project.approvedAt) throw new StudioError("The study units are not approved, so there is nothing to put together.");
+  const source = project.source as ProgrammeSource;
+  const settings = project.settings as StudioSettings;
+  const ask: Ask = async ({ task }) => {
+    throw new StudioError(`${task} is not written yet; it needs the AI.`);
+  };
+  const out = await buildProgramme({
+    source,
+    ask,
+    store,
+    look: await lookFor(session),
+    naming: { provider: settings.prefix, programme: source.saqaId },
+    rules: scheduleRules(settings),
+    brief: settings.brief,
+    year: settings.year,
+    concurrency: 2,
+    guidance: {},
+  });
+  const notBuilt = out.notes.find((n) => n.title === "Documents not built")?.lines ?? [];
+  if (notBuilt.length) return { files: 0, kept: 0, notBuilt };
+  let kept = 0;
+  await withTenant(organisationId, async (tx) => {
+    const edited = new Set(
+      (await tx.select({ path: studioFiles.path }).from(studioFiles).where(and(eq(studioFiles.projectId, id), eq(studioFiles.kind, "built"), isNotNull(studioFiles.editedAt)))).map((f) => f.path),
+    );
+    await tx.delete(studioFiles).where(and(eq(studioFiles.projectId, id), eq(studioFiles.kind, "built"), isNull(studioFiles.editedAt)));
+    for (const [path, bytes] of out.files) {
+      if (edited.has(path)) {
+        kept++;
+        continue;
+      }
+      const key = buildStorageKey(organisationId, `studio-${id}`, path, "programme");
+      const stored = await putObject(key, bytes);
+      await tx.insert(studioFiles).values({ organisationId, projectId: id, kind: "built", path, storageKey: key, sizeBytes: stored.sizeBytes });
+    }
+  });
+  return { files: out.files.size - kept, kept, notBuilt };
+}
+
 export async function approveStudyUnits(session: AuthenticatedSession, id: string) {
   assertStudio(session);
   const found = await getProject(session, id);

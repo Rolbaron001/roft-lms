@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { TenantIdentity } from "@/lib/tenant";
+import { houseLook } from "@/lib/house-look";
 
 /**
  * A document the LMS prints or saves as PDF, in the Learning Material style
@@ -24,10 +25,10 @@ import type { TenantIdentity } from "@/lib/tenant";
  * count, never without the text.
  */
 export function PrintedDocument({ tenant, line, children }: { tenant: TenantIdentity; line: string; children: ReactNode }) {
-  // The Foundation typeface stands for the Foundation look, as in the Studio (lib/document-style.ts).
-  const foundation = tenant.typeface === "montserrat-open-sans";
-  const owner = foundation ? "Curiosa Foundation NPC" : tenant.displayName;
-  const crest = foundation ? "/curiosa-logo.png" : tenant.logoUrl;
+  // A provider's typeface may stand for a house look (lib/house-look.ts), as in its documents.
+  const house = houseLook(tenant.typeface);
+  const owner = house?.owner ?? tenant.displayName;
+  const crest = house?.crest ?? tenant.logoUrl;
   const accent = /^#[0-9a-f]{3,8}$/i.test(tenant.accentColour) ? tenant.accentColour : "#5F6B7A";
   const quoted = (text: string) => `"${text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ")}"`;
   const small = `font-family: var(--font-body, 'Open Sans'), sans-serif; font-size: 8pt; color: #5F6B7A;`;
