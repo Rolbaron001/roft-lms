@@ -4,6 +4,7 @@ import { pageLocale, requirePermission, requireTenant } from "@/lib/request";
 import { AssessorReportError, assessorReport } from "@/lib/assessor-report";
 import { AppShell } from "@/components/app-shell";
 import { PrintButton } from "@/components/print-button";
+import { PrintedDocument } from "@/components/printed-document";
 import { maybe } from "@/lib/i18n/maybe";
 
 /**
@@ -41,6 +42,7 @@ export default async function AssessorReportPage({ params }: { params: Promise<{
         <PrintButton />
       </div>
 
+      <PrintedDocument tenant={tenant} line={`${report.programme}: ${t("assessorReport.title", { unit: report.unit.code })}`}>
       <article className="space-y-6 text-sm">
         <h1 className="text-xl font-semibold">{t("assessorReport.title", { unit: report.unit.code })}</h1>
 
@@ -140,6 +142,7 @@ export default async function AssessorReportPage({ params }: { params: Promise<{
 
         <p className="text-xs text-[var(--muted)]">{t("assessorReport.fromRecord")}</p>
       </article>
+      </PrintedDocument>
     </AppShell>
   );
 }

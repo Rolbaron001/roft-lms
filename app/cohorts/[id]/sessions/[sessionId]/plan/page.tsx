@@ -4,6 +4,7 @@ import { pageLocale, requirePermission, requireTenant } from "@/lib/request";
 import { FacilitationPlanError, facilitationPlan } from "@/lib/facilitation-plan";
 import { AppShell } from "@/components/app-shell";
 import { PrintButton } from "@/components/print-button";
+import { PrintedDocument } from "@/components/printed-document";
 import { maybe } from "@/lib/i18n/maybe";
 
 /**
@@ -47,6 +48,7 @@ export default async function FacilitationPlanPage({ params }: { params: Promise
         <PrintButton />
       </div>
 
+      <PrintedDocument tenant={tenant} line={`${plan.saqaId ? `SAQA ID ${plan.saqaId} | ` : ""}${plan.programme}: ${t("plan.heading")}, ${sessionName(plan.session)}`}>
       <article className="space-y-6 text-sm">
         <h1 className="text-xl font-semibold">
           {t("plan.heading")}: {sessionName(plan.session)}
@@ -128,6 +130,7 @@ export default async function FacilitationPlanPage({ params }: { params: Promise
 
         <p className="text-xs text-[var(--muted)]">{t("plan.fromRecord")}</p>
       </article>
+      </PrintedDocument>
     </AppShell>
   );
 }

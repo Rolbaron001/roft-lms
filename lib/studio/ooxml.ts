@@ -14,6 +14,20 @@ import JSZip from "jszip";
  * automatic lists, because the platform captures a paper by reading its text
  * (MANUAL-NOTES section 3.4): an automatic number is not in the text at all.
  *
+ * The Learning Material style (Roland and Heidi, 21 and 22 December 2026,
+ * from Heidi's `Branding/Document Formats/CF 118706 SU1 WB2.docx`), for every
+ * document the Studio writes, not only workbooks:
+ *  - page 1: the crest in the top right corner of the page header, no book
+ *    icon; every other page: the book icon (1.26 cm, as in the example) on the
+ *    left of the header and the document's line on the right, 8 pt grey;
+ *  - a thin Copper line under the header and over the footer, with an empty
+ *    line between each line and the text;
+ *  - the footer: "© year Curiosa Foundation NPC" on the left, "Page n of m"
+ *    on the right, 8 pt grey; the same on every page;
+ *  - section headings in Navy with a Copper line under them, sub-headings
+ *    Navy, sub-sub-headings Copper; space between paragraphs; no widows or
+ *    orphans.
+ *
  * Two rules from Roland, 18 December 2026, for every Curiosa document
  * (Curious Clara, the Curiosa style guide: `Design/Curious Clara - Style Guide.docx`):
  *  - **Nothing floats.** Headings are paragraphs, never text boxes, frames or
@@ -21,6 +35,9 @@ import JSZip from "jszip";
  *    the line of text (`wp:inline`, never `wp:anchor`); tables are never
  *    positioned (`w:tblpPr`). A floating object moves when the text before it
  *    changes, and the reader and the capture of a paper cannot follow it.
+ *    The one exception, from Heidi's example: the crest in the first page's
+ *    header, which floats so the title can sit beside it. A header does not
+ *    move with the text, so the reason for the rule does not apply to it.
  *  - **Table cell margins of 0.20 cm all round, by default.** Set on Word's
  *    default table style as well as the studio's own, so a table somebody adds
  *    in Word afterwards has them too.
@@ -44,9 +61,11 @@ export type Look = {
   logoPng?: Uint8Array | null;
   /** Width / height of the logo, to keep its proportions. */
   logoAspect?: number;
-  /** PNG bytes of the full seal, for a cover; the logo is used where there is none. */
+  /** PNG bytes of the full seal (the crest): the first page's top corner and covers; the logo is used where there is none. */
   sealPng?: Uint8Array | null;
   sealAspect?: number;
+  /** Who owns the material, for the footer's copyright ("Curiosa Foundation NPC"); the provider's name where unset. */
+  ownerName?: string;
 };
 
 export type Run = {
@@ -104,8 +123,8 @@ export type DocumentSpec = {
   title: string;
 };
 
-const A4 = { w: 11906, h: 16838 };
-const MARGIN = 1134; // 2 cm
+export const A4 = { w: 11906, h: 16838 };
+export const MARGIN = 1134; // 2 cm
 /** 0.20 cm in twentieths of a point. */
 const CELL_MARGIN = 113;
 
@@ -284,6 +303,32 @@ function drawing(rid: string, widthCm: number, aspect: number, id: number): stri
   return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Logo ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }
 
+/**
+ * The learner's declaration with three lines of its own, for the name, the
+ * signature and the date (Heidi, 21 December 2026: "Learner authenticity
+ * declarations require 3 distinct lines for signatures and dates").
+ */
+export function declaration(statement: string, look: Look): Table {
+  return box([statement, "", "Learner name: _______________________________________", "", "Learner signature: ___________________________________", "", "Date: ____________________"], look);
+}
+
+/** The options of a question kept on one page with it, and a line's space after the last (Heidi, 21 December 2026: a question never splits across pages). */
+export function options(list: string[], indent = 0.6): Para[] {
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  return list.map((o, j) => p(`${letters[j]}. ${o}`, { indent, after: j === list.length - 1 ? 10 : 1, keepNext: j < list.length - 1 }));
+}
+
+/**
+ * The crest in the first page's top right corner, as in Heidi's example: held
+ * by the header, aligned to the right margin, the text wrapping round it so
+ * the title sits beside it.
+ */
+function anchoredCrest(rid: string, widthCm: number, aspect: number): string {
+  const cx = Math.round(widthCm * 360000);
+  const cy = Math.round(cx / (aspect || 1));
+  return `<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="114300" distR="0" simplePos="0" relativeHeight="2" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>right</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>-67945</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapSquare wrapText="bothSides"/><wp:docPr id="10" name="Crest"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="10" name="crest.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
+}
+
 const NS =
   'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
 
@@ -291,27 +336,58 @@ function stylesXml(look: Look): string {
   const body = esc(look.bodyFont);
   const head = esc(look.headingFont);
   const primary = hex(look.primary);
-  const secondary = hex(look.secondary ?? look.accent);
   const text = hex(look.text ?? "1F2933");
   const border = `w:val="single" w:sz="4" w:space="0" w:color="BFC5CE"`;
-  // The major heading's box is the paragraph's own shading, padded by a border
-  // in the same colour: a heading, never a text box or shape (nothing floats).
-  const box = `w:val="single" w:sz="4" w:color="${primary}"`;
+  const accent = hex(look.accent);
+  // The Learning Material style, from Heidi's example (22 December 2026):
+  // headings are Navy text, the section heading with a Copper line under it;
+  // a paragraph's space after it keeps the text from reading as one block;
+  // widow and orphan control on every paragraph.
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles ${NS}>
-<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${body}" w:hAnsi="${body}" w:cs="${body}" w:eastAsia="${body}"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:color w:val="${text}"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
-<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
+<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${body}" w:hAnsi="${body}" w:cs="${body}" w:eastAsia="${body}"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:color w:val="${text}"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:widowControl/><w:spacing w:before="0" w:after="200" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:widowControl/></w:pPr></w:style>
 <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="${primary}"/><w:sz w:val="40"/><w:szCs w:val="40"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="200"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:color w:val="${secondary}"/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:pBdr><w:top ${box} w:space="3"/><w:left ${box} w:space="4"/><w:bottom ${box} w:space="3"/><w:right ${box} w:space="4"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="${primary}"/><w:ind w:left="113" w:right="113"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="${primary}"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="60"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="${secondary}"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Small"><w:name w:val="Small"/><w:basedOn w:val="Normal"/><w:rPr><w:i/><w:iCs/><w:sz w:val="17"/><w:szCs w:val="17"/><w:color w:val="5F6B7A"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="0" w:after="200"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:color w:val="${accent}"/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="${accent}"/></w:pBdr><w:spacing w:before="280" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="${primary}"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="220" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="${primary}"/><w:sz w:val="23"/><w:szCs w:val="23"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="60"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:rFonts w:ascii="${head}" w:hAnsi="${head}" w:cs="${head}"/><w:b/><w:color w:val="${accent}"/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Small"><w:name w:val="Small"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="100"/></w:pPr><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/><w:color w:val="5F6B7A"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="TOC2"><w:name w:val="toc 2"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="40"/><w:ind w:left="284"/></w:pPr></w:style>
 <w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="${CELL_MARGIN}" w:type="dxa"/><w:left w:w="${CELL_MARGIN}" w:type="dxa"/><w:bottom w:w="${CELL_MARGIN}" w:type="dxa"/><w:right w:w="${CELL_MARGIN}" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 <w:style w:type="table" w:styleId="StudioTable"><w:name w:val="Studio Table"/><w:basedOn w:val="TableNormal"/><w:pPr><w:spacing w:after="0"/></w:pPr><w:tblPr><w:tblBorders><w:top ${border}/><w:left ${border}/><w:bottom ${border}/><w:right ${border}/><w:insideH ${border}/><w:insideV ${border}/></w:tblBorders><w:tblCellSpacing w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="${CELL_MARGIN}" w:type="dxa"/><w:left w:w="${CELL_MARGIN}" w:type="dxa"/><w:bottom w:w="${CELL_MARGIN}" w:type="dxa"/><w:right w:w="${CELL_MARGIN}" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 </w:styles>`;
+}
+
+/**
+ * The Learning Material header and footer parts (Heidi's example, 22 December
+ * 2026), for the Studio's writer and for restyling an uploaded document
+ * (lib/document-style.ts). The default header refers to its book icon as
+ * `rIdLogo`; the first page's header refers to its crest as `rIdCrest` where
+ * the look has a seal, else `rIdLogo`.
+ */
+export function pageFurniture(look: Look, headerText: string, footerText: string, textWidth: number, crest: boolean) {
+  const hasLogo = !!look.logoPng && look.logoPng.length > 0;
+  const hasSeal = !!look.sealPng && look.sealPng.length > 0;
+  const accent = hex(look.accent);
+  const tabRight = `<w:tabs><w:tab w:val="right" w:pos="${textWidth}"/></w:tabs>`;
+  // Headers and footers: the text face, 8 pt, grey, upright (Heidi's example).
+  const small = `<w:rPr><w:color w:val="5F6B7A"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr>`;
+  // The thin Copper line, and the empty line that keeps the text clear of it (Roland: "a Return/Enter space below the header line and above the footer line").
+  const line = (side: "top" | "bottom") => `<w:pBdr><w:${side} w:val="single" w:sz="2" w:space="4" w:color="${accent}"/></w:pBdr>`;
+  const gap = `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r>${small}<w:t xml:space="preserve"> </w:t></w:r></w:p>`;
+  // Every page but the first: the book icon on the left (1.26 cm high, as in the example), the document's line on the right.
+  const iconCm = 1.26;
+  const header = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${NS}><w:p><w:pPr>${line("bottom")}${tabRight}<w:spacing w:before="0" w:after="0"/></w:pPr>${hasLogo ? drawing("rIdLogo", iconCm * (look.logoAspect ?? 1), look.logoAspect ?? 1, 1) : ""}<w:r>${small}<w:tab/><w:t xml:space="preserve">${esc(headerText)}</w:t></w:r></w:p>${gap}</w:hdr>`;
+  // The first page: the crest in the top right corner, the title beside it, no line.
+  const crestCm = 3.18;
+  const showCrest = crest && (hasSeal || hasLogo);
+  const firstHeader = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${NS}><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>${showCrest ? anchoredCrest(hasSeal ? "rIdCrest" : "rIdLogo", crestCm, hasSeal ? (look.sealAspect ?? 1) : (look.logoAspect ?? 1)) : ""}</w:p></w:hdr>`;
+  const field = (code: string) =>
+    `<w:r>${small}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${small}<w:instrText xml:space="preserve"> ${code} </w:instrText></w:r><w:r>${small}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${small}<w:t>1</w:t></w:r><w:r>${small}<w:fldChar w:fldCharType="end"/></w:r>`;
+  const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${NS}>${gap}<w:p><w:pPr>${line("top")}${tabRight}<w:spacing w:before="0" w:after="100"/></w:pPr><w:r>${small}<w:t xml:space="preserve">${esc(footerText)}</w:t></w:r><w:r>${small}<w:tab/><w:t xml:space="preserve">Page </w:t></w:r>${field("PAGE")}<w:r>${small}<w:t xml:space="preserve"> of </w:t></w:r>${field("NUMPAGES")}</w:p></w:ftr>`;
+  return { header, firstHeader, footer, showCrest };
 }
 
 /** Builds the .docx. */
@@ -329,27 +405,21 @@ export async function writeDocx(spec: DocumentSpec): Promise<Uint8Array> {
     if (b.kind === "pageBreak" || (b.kind === "p" && b.pageBreakBefore && firstPage.length)) break;
     firstPage.push(b);
   }
-  const coverLogo = hasLogo && firstPage.some((b) => b.kind === "logo");
-  const firstRefs = coverLogo ? `<w:headerReference w:type="first" r:id="rIdHeaderFirst"/><w:footerReference w:type="first" r:id="rIdFooter"/>` : "";
-  const sect = `<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/>${firstRefs}<w:pgSz w:w="${page.w}" w:h="${page.h}"${spec.landscape ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${MARGIN}" w:right="${MARGIN}" w:bottom="${MARGIN}" w:left="${MARGIN}" w:header="567" w:footer="567" w:gutter="0"/>${coverLogo ? "<w:titlePg/>" : ""}</w:sectPr>`;
+  // One logo on the first page (Roland, 19 December 2026): the crest in the
+  // first page's header, unless the cover carries a logo or seal itself.
+  const coverLogo = firstPage.some((b) => b.kind === "logo");
+  const hasSeal = !!look.sealPng && look.sealPng.length > 0;
+  const crest = !coverLogo && (hasSeal || hasLogo);
+  // Every document has a first page of its own (the Learning Material style, 22 December 2026).
+  const sect = `<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:headerReference w:type="first" r:id="rIdHeaderFirst"/><w:footerReference w:type="default" r:id="rIdFooter"/><w:footerReference w:type="first" r:id="rIdFooter"/><w:pgSz w:w="${page.w}" w:h="${page.h}"${spec.landscape ? ' w:orient="landscape"' : ""}/><w:pgMar w:top="${MARGIN}" w:right="${MARGIN}" w:bottom="${MARGIN}" w:left="${MARGIN}" w:header="567" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr>`;
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${NS}><w:body>${body}${sect}</w:body></w:document>`;
 
-  const accent = hex(look.accent);
-  const tabRight = `<w:tabs><w:tab w:val="right" w:pos="${textWidth}"/></w:tabs>`;
-  // Captions, headers and footers: the text face, italic, 9 pt, grey (Foundation guidelines 4.1).
-  const headerRun = `<w:r><w:rPr><w:i/><w:iCs/><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="5F6B7A"/></w:rPr><w:t xml:space="preserve">${esc(spec.headerText)}</w:t></w:r>`;
-  const headerWith = (logo: boolean) =>
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${NS}><w:p><w:pPr>${tabRight}<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="${accent}"/></w:pBdr><w:spacing w:after="0"/></w:pPr>${logo ? drawing("rIdLogo", 2.6, look.logoAspect ?? 1, 1) : ""}<w:r><w:tab/></w:r>${headerRun}</w:p></w:hdr>`;
-  const header = headerWith(hasLogo);
-  const small = `<w:rPr><w:i/><w:iCs/><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="5F6B7A"/></w:rPr>`;
-  const field = (code: string) =>
-    `<w:r>${small}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${small}<w:instrText xml:space="preserve"> ${code} </w:instrText></w:r><w:r>${small}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${small}<w:t>1</w:t></w:r><w:r>${small}<w:fldChar w:fldCharType="end"/></w:r>`;
-  const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${NS}><w:p><w:pPr>${tabRight}<w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="BFC5CE"/></w:pBdr></w:pPr><w:r>${small}<w:t xml:space="preserve">${esc(spec.footerText)}</w:t></w:r><w:r>${small}<w:tab/><w:t xml:space="preserve">Page </w:t></w:r>${field("PAGE")}<w:r>${small}<w:t xml:space="preserve"> of </w:t></w:r>${field("NUMPAGES")}</w:p></w:ftr>`;
+  const { header, firstHeader, footer } = pageFurniture(look, spec.headerText, spec.footerText, textWidth, crest);
 
   const zip = new JSZip();
   zip.file(
     "[Content_Types].xml",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>${coverLogo ? '<Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : ""}<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
   );
   zip.file(
     "_rels/.rels",
@@ -359,22 +429,22 @@ export async function writeDocx(spec: DocumentSpec): Promise<Uint8Array> {
     "docProps/core.xml",
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc(spec.title)}</dc:title><dc:creator>${esc(look.providerName)}</dc:creator></cp:coreProperties>`,
   );
-  const hasSeal = !!look.sealPng && look.sealPng.length > 0;
-  const logoRel =
-    `<Relationship Id="rIdLogoBody" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>` +
-    (hasSeal ? `<Relationship Id="rIdSealBody" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/seal.png"/>` : "");
+  const image = (id: string, target: string) => `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${target}"/>`;
+  const rels = (inner: string) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${inner}</Relationships>`;
   zip.file(
     "word/_rels/document.xml.rels",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>${coverLogo ? '<Relationship Id="rIdHeaderFirst" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/>' : ""}<Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>${hasLogo ? logoRel : ""}</Relationships>`,
+    rels(
+      `<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdHeaderFirst" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/><Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>` +
+        (hasLogo ? image("rIdLogoBody", "media/logo.png") : "") +
+        (hasSeal ? image("rIdSealBody", "media/seal.png") : ""),
+    ),
   );
   if (hasLogo) {
-    zip.file(
-      "word/_rels/header1.xml.rels",
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/></Relationships>`,
-    );
+    zip.file("word/_rels/header1.xml.rels", rels(image("rIdLogo", "media/logo.png")));
     zip.file("word/media/logo.png", look.logoPng!);
-    if (hasSeal) zip.file("word/media/seal.png", look.sealPng!);
   }
+  if (hasSeal) zip.file("word/media/seal.png", look.sealPng!);
+  if (crest) zip.file("word/_rels/header2.xml.rels", rels(hasSeal ? image("rIdCrest", "media/seal.png") : image("rIdLogo", "media/logo.png")));
   const toc = spec.blocks.some((b) => b.kind === "toc");
   zip.file(
     "word/settings.xml",
@@ -383,7 +453,7 @@ export async function writeDocx(spec: DocumentSpec): Promise<Uint8Array> {
   zip.file("word/styles.xml", stylesXml(look));
   zip.file("word/document.xml", document);
   zip.file("word/header1.xml", header);
-  if (coverLogo) zip.file("word/header2.xml", headerWith(false));
+  zip.file("word/header2.xml", firstHeader);
   zip.file("word/footer1.xml", footer);
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }

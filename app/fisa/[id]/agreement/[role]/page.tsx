@@ -3,6 +3,7 @@ import { requireSession, requireTenant } from "@/lib/request";
 import { canAny } from "@/lib/rbac";
 import { confidentialityDetails, FisaError } from "@/lib/fisa";
 import { AppShell } from "@/components/app-shell";
+import { PrintedDocument } from "@/components/printed-document";
 
 /**
  * The confidentiality agreement, as the template lays it out.
@@ -83,6 +84,7 @@ export default async function AgreementPage({
         </p>
       </div>
 
+      <PrintedDocument tenant={tenant} line={`${details.saqaId ? `${details.saqaId} | ` : ""}${details.programme}: FISA Confidentiality Agreement`}>
       <article className="agreement mx-auto max-w-3xl rounded-lg border border-[var(--border)] bg-[var(--surface)] p-8">
         <h1 className="text-center text-lg font-semibold uppercase tracking-wide">
           FISA Confidentiality Agreement
@@ -142,6 +144,7 @@ export default async function AgreementPage({
           </p>
         ) : null}
       </article>
+      </PrintedDocument>
     </AppShell>
   );
 }

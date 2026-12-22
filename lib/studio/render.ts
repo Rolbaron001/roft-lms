@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-assign-module-variable -- "module" here is a curriculum module in a local variable, never Node's module object. */
-import { box, details, grid, h1, h2, h3, p, writeDocx, hex, type Block, type Cell, type Look, type Table } from "./ooxml";
+import { box, declaration, details, grid, h1, h2, h3, options, p, writeDocx, hex, type Block, type Cell, type Look, type Table } from "./ooxml";
 import { programmeId, programmeKind, programmeLabel, type Activity, type CheckedReading, type FacilitationPlanContent, type HandbookFront, type HandbookPart, type JobAidsContent, type ProgrammeSource, type SourceModule, type StudyUnitPlan, type SummativeContent, type WorkbookContent } from "./model";
 import { moduleByCode, topicByCode, type DocumentPlan, type Schedule, type WorkbookPlan } from "./plan";
 import { SUMMATIVE } from "./prompts";
@@ -26,9 +26,16 @@ export type Context = {
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const days = (credits: number | null) => (credits ? `${(credits * 1.25).toFixed(2).replace(/\.?0+$/, "")} days` : "as stated in the curriculum");
 
+/** The footer's copyright: the material's owner ("© 2027 Curiosa Foundation NPC", Heidi's example, 22 December 2026). */
 export function footer(ctx: Context) {
-  return `© ${ctx.year} ${ctx.look.providerName}`;
+  return `© ${ctx.year} ${owner(ctx)}`;
 }
+
+export function owner(ctx: Context) {
+  return ctx.look.ownerName || ctx.look.providerName;
+}
+
+export { declaration, options };
 
 export function qualificationLine(ctx: Context) {
   return ctx.source.kind === "skills_programme" ? `${ctx.source.title} (${ctx.source.saqaId})` : `${ctx.source.title} (SAQA ID: ${ctx.source.saqaId})`;
@@ -167,8 +174,13 @@ function learnerItems(a: Activity, look: Look): Block[] {
     const tf = a.type === "true_false";
     out.push(p(`${i + 1}. ${item.prompt}${tf ? " [True / False]" : ""}`, { keepNext: true, after: 3 }));
     if (item.options?.length) {
-      item.options.forEach((o, j) => out.push(p(`${LETTERS[j]}. ${o}`, { indent: 0.6, after: 1 })));
-      if (a.type === "multi_select") out.push(p("Select TWO answers.", { style: "Small", italic: true, indent: 0.6 }));
+      // The question and its options on one page (Heidi, 21 December 2026: "Multiple-choice questions cannot span across page breaks").
+      const opts = options(item.options);
+      if (a.type === "multi_select") {
+        opts[opts.length - 1] = { ...opts[opts.length - 1], keepNext: true, after: 1 };
+        opts.push(p("Select TWO answers.", { style: "Small", italic: true, indent: 0.6 }));
+      }
+      out.push(...opts);
     }
     if (tf) out.push(p("Justification:", { italic: true, after: 2 }), writingSpace(2));
     else if (!item.options?.length) out.push(writingSpace(a.type === "long" || a.type === "task" || a.type === "compare" ? 6 : 3));
@@ -187,18 +199,19 @@ export async function renderWorkbook(ctx: Context, wb: WorkbookPlan, content: Wo
     h2("Learner and Assessment Administration Details"),
     blankForm([["Learner full name", "Learner contact details"], ["Training provider", "Facilitator / Assessor"], ["Date issued", "Date submitted"], ["Learner signature", "Assessor verification and date"]], ctx.look),
     h2("Learner Authenticity Declaration"),
-    box([`I declare that all responses in this formative workbook are my own original work, completed in accordance with the assessment guidelines of ${programmeId(ctx.source)} (${module.code}).`, "Learner signature: ____________________     Date: ____________"], ctx.look),
+    declaration(`I declare that all responses in this formative workbook are my own original work, completed in accordance with the assessment guidelines of ${programmeId(ctx.source)} (${module.code}).`, ctx.look),
     h2("Curriculum Coverage and Workbook Activity Map"),
     coverageTable(ctx, wb, module, groups),
   ];
   groups.forEach((g, gi) => {
     const topic = module.topics.find((t) => t.code === g.topic);
     learner.push(h1(`${topicLabel(module)} ${gi + 1}: ${g.topic} ${topic?.title ?? ""}`, true));
-    for (const n of g.activities) {
-      learner.push(h2(activityHeading(n)), alignmentLine(n.activity), p(n.activity.instructions));
+    g.activities.forEach((n, ai) => {
+      // Every activity on a new page (Heidi, 21 December 2026); the first follows its topic's heading, which already starts one.
+      learner.push({ ...h2(activityHeading(n)), pageBreakBefore: ai > 0 }, alignmentLine(n.activity), p(n.activity.instructions));
       if (n.activity.scenario) learner.push(box(n.activity.scenario.split(/\n+/), ctx.look));
       learner.push(...learnerItems(n.activity, ctx.look));
-    }
+    });
   });
   learner.push(h2("Assessor Formative Feedback"), writingSpace(5));
 
@@ -318,11 +331,10 @@ export async function renderSummative(
       [
         `You have ${rules.minutes / 60} hours (${rules.minutes} minutes) to answer every question in all ${content.sections.length} sections (${total} marks). You need ${pass} marks (${rules.passPercent}%) to ${mock ? "pass" : "be judged competent"}.`,
         "Answer in the spaces provided. Apply South African workplace practice and law to each scenario. No notes, devices or other help may be used unless the invigilator says so.",
-        `Declaration: I declare that all answers in this assessment are my own unaided work, completed under assessment conditions in accordance with the assessment guidelines of ${programmeId(ctx.source)}.`,
-        "Learner signature: ____________________     Date: ____________",
       ],
       ctx.look,
     ),
+    declaration(`Declaration: I declare that all answers in this assessment are my own unaided work, completed under assessment conditions in accordance with the assessment guidelines of ${programmeId(ctx.source)}.`, ctx.look),
     h2("Mark Allocation"),
     grid(
       [30, 30, 15, 12, 13],
@@ -367,7 +379,7 @@ export async function renderSummative(
       const marks = `[${q.marks} Mark${q.marks === 1 ? "" : "s"}]`;
       script.push(p(`${n}. ${s.type === "match" ? `${q.prompt}  Answer: ______` : q.prompt}${tf ? " [True / False]" : ""} ${marks}`, { keepNext: !!q.options?.length || !keyed, after: 3 }));
       if (s.type !== "match") {
-        q.options?.forEach((o, k) => script.push(p(`${LETTERS[k]}. ${o}`, { indent: 0.6, after: 1 })));
+        if (q.options?.length) script.push(...options(q.options));
         if (tf) script.push(p("Rationale:", { italic: true, after: 2 }), writingSpace(2));
         else if (!q.options?.length) script.push(writingSpace(Math.min(10, 2 + q.marks)));
         else if (s.type === "short") script.push(p("Justification:", { italic: true, after: 2 }), writingSpace(2));
@@ -402,20 +414,22 @@ function tfVerdict(type: string, answer: string): string {
 
 export async function renderHandbook(ctx: Context, front: HandbookFront, parts: Map<string, HandbookPart>, order: SourceModule[], docs: DocumentPlan): Promise<Uint8Array> {
   const look = ctx.look;
+  const providerName = owner(ctx);
   const blocks: Block[] = [
-    { kind: "logo", widthCm: 6 },
+    // The handbook's cover carries the crest itself, centred (the Learning Material style, 22 December 2026).
+    { kind: "logo", widthCm: 6, seal: true },
     p("", { after: 60 }),
     { kind: "p", style: "Title", align: "center", runs: [{ text: ctx.source.title }] },
     { kind: "p", style: "Subtitle", align: "center", runs: [{ text: "Learner Handbook" }] },
     p(`${programmeId(ctx.source)}  |  NQF Level ${ctx.source.nqfLevel ?? ""}  |  ${ctx.source.totalCredits ?? ""} Credits`, { align: "center" }),
     p(`Curriculum ${ctx.source.curriculumCode ?? ""}`, { align: "center", style: "Small" }),
     p("", { after: 120 }),
-    p(look.providerName, { align: "center", bold: true, colour: hex(look.primary) }),
+    p(owner(ctx), { align: "center", bold: true, colour: hex(look.primary) }),
     p(String(ctx.year), { align: "center" }),
     { kind: "pageBreak" },
     h1("Copyright"),
-    p(`© ${ctx.year} ${look.providerName}. All rights reserved.`),
-    p(`This handbook was developed by ${look.providerName} for learners on the ${ctx.source.title}. No part of it may be reproduced, stored or transmitted in any form without the written permission of ${look.providerName}.`),
+    p(`© ${ctx.year} ${owner(ctx)}. All rights reserved.`),
+    p(`This handbook was developed by ${providerName} for learners on the ${ctx.source.title}. No part of it may be reproduced, stored or transmitted in any form without the written permission of ${providerName}.`),
     p("The curriculum codes, topics and internal assessment criteria referred to are those of the curriculum registered with the Quality Council for Trades and Occupations. Legislation is summarised for learning purposes; consult the Acts themselves for their exact wording."),
     { kind: "pageBreak" },
     { kind: "toc", title: "Contents" },
@@ -739,7 +753,6 @@ export async function renderFacilitationPlan(ctx: Context, lecture: LectureInfo,
     ],
   };
   const blocks: Block[] = [
-    { kind: "logo", widthCm: 4 },
     { kind: "p", style: "Title", runs: [{ text: "Facilitation Plan" }] },
     template,
     { kind: "pageBreak" },

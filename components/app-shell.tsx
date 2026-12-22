@@ -146,6 +146,7 @@ export async function AppShell({
   return (
     <div
       className="min-h-screen"
+      data-shell=""
       style={
         {
           "--brand-primary": tenant.primaryColour,

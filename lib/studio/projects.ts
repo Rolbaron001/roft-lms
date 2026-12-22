@@ -1,10 +1,8 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import JSZip from "jszip";
 import { withTenant } from "@/db/client";
-import { aiImportJobs, organisations, sessions, studioAnswers, studioFiles, studioProjects, users } from "@/db/schema";
+import { aiImportJobs, sessions, studioAnswers, studioFiles, studioProjects, users } from "@/db/schema";
 
 /** The approver's name, for "Approved by". */
 const approverName = sql<string | null>`${users.firstName} || ' ' || ${users.lastName}`;
@@ -16,6 +14,7 @@ import { runExtension, extensionState } from "../extensions";
 import { holidayDates } from "../public-holidays";
 import { ingestUpload } from "../folder-import";
 import { recordAudit } from "../audit";
+import { documentLook } from "../document-look";
 import type { AuthenticatedSession } from "../session";
 import { buildProgramme, expectedAnswers, studyUnitsFor, type Ask, type BuildInput, type Store } from "./build";
 import { runCheck, writingStatus, type StudioCheck } from "./check";
@@ -205,32 +204,14 @@ function sessionAsk(session: AuthenticatedSession): Ask {
   };
 }
 
+/**
+ * The provider's look for the documents (lib/document-style.ts): its colours,
+ * logo and typefaces; for the Foundation also the crest, Brown and Charcoal
+ * (Curious Clara) and the owner the footer names ("Curiosa Foundation NPC").
+ */
 async function lookFor(session: AuthenticatedSession): Promise<Look> {
-  const [org] = await withTenant(session.organisationId, (tx) => tx.select().from(organisations).where(eq(organisations.id, session.organisationId)).limit(1));
-  // The provider's logo: stored, or shipped in /public with the deployment.
-  let logoPng: Uint8Array | null = null;
-  if (org?.logoStorageKey && org.logoMimeType === "image/png") logoPng = await getObject(org.logoStorageKey).catch(() => null);
-  else if (org?.logoUrl?.startsWith("/") && org.logoUrl.toLowerCase().endsWith(".png")) {
-    logoPng = await readFile(join(process.cwd(), "public", org.logoUrl.slice(1))).then((b) => new Uint8Array(b)).catch(() => null);
-  }
-  const isPng = !!logoPng && logoPng.length > 24 && logoPng[1] === 0x50;
-  const view = isPng ? new DataView(logoPng!.buffer, logoPng!.byteOffset) : null;
-  const montserrat = org?.typeface === "montserrat-open-sans";
-  return {
-    providerName: org?.displayName ?? "",
-    primary: org?.primaryColour ?? "#0D1E32",
-    accent: org?.accentColour ?? "#B9975B",
-    soft: org?.backgroundColour ?? "#F4F1EC",
-    headingFont: montserrat ? "Montserrat" : "Calibri",
-    bodyFont: montserrat ? "Open Sans" : "Calibri",
-    // The Foundation's Brown for sub-clause headings and Charcoal for text
-    // (Curious Clara, the Curiosa style guide, 18 December 2026). The studio is
-    // Roland's and Heidi's only, so the Foundation typeface stands for the
-    // Foundation look; any other provider keeps its accent and near-black.
-    ...(montserrat ? { secondary: "#74423F", text: "#1C1C1C" } : {}),
-    logoPng: isPng ? logoPng : null,
-    logoAspect: view ? view.getUint32(16) / view.getUint32(20) : 1,
-  };
+  const look = await documentLook(session.organisationId);
+  return look ?? { providerName: "", primary: "#0D1E32", accent: "#B9975B", soft: "#F4F1EC", headingFont: "Calibri", bodyFont: "Calibri", logoPng: null, logoAspect: 1 };
 }
 
 /** Everything the Studio keeps for a programme, by key. */

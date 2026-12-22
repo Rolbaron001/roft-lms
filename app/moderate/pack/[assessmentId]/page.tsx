@@ -4,6 +4,7 @@ import { pageLocale, requirePermission, requireTenant } from "@/lib/request";
 import { assembleModerationPack } from "@/lib/moderation-pack";
 import { maybe } from "@/lib/i18n/maybe";
 import { AppShell, Card } from "@/components/app-shell";
+import { PrintedDocument } from "@/components/printed-document";
 
 /**
  * The pack an accreditation visit asks for, assembled in one action.
@@ -39,6 +40,7 @@ export default async function ModerationPackPage({
         <p className="mt-2 text-sm text-[var(--muted)]">{t("pack.print")}</p>
       </div>
 
+      <PrintedDocument tenant={tenant} line={pack.assessment.title}>
       <header className="mb-6 border-b border-[var(--border)] pb-4">
         <h1 className="text-xl font-semibold">{pack.assessment.title}</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
@@ -198,6 +200,7 @@ export default async function ModerationPackPage({
           {t("pack.assembled", { date: when(pack.assembledAt) })}
         </p>
       </div>
+      </PrintedDocument>
     </AppShell>
   );
 }

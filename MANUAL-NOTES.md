@@ -2245,6 +2245,37 @@ changed. What a provider needs: anyone opening a downloaded file in Word should
 have the typeface's fonts installed (Open Sans and Montserrat are free from
 Google Fonts), or Word substitutes its own.
 
+**The Learning Material style (22 December 2026, providers with their own
+typeface).** Every document such a provider's programmes carry looks like one
+example (for Curiosa, Heidi's example workbook): the provider's crest in the
+first page's top right corner; on every other page the logo on the left of the
+header and the document's line on the right; a thin accent-coloured line under
+the header and over the footer, with an empty line between them and the text;
+"© year" and the provider's name on the left of the footer and "Page n of m" on
+the right; A4 with 2 cm margins; space after every paragraph; no single line
+left alone at the top or foot of a page.
+
+- **What the studio writes** is made this way, with each activity on a new
+  page, a question kept on one page with its options and the declaration's
+  three lines (name, signature, date).
+- **What is uploaded** (Programme files, a folder upload, the studio's
+  hand-over) is given the same header, footer, crest, page and spacing as it
+  arrives. Its words, its own headings, colours and tables are left as the
+  author made them. A header the author wrote keeps its words as the header's
+  line; where there was none, the line is the file's name. A file is put into
+  the style once; uploading it again changes nothing.
+- **Pages printed from a screen** (a session's facilitation plan, an assessor
+  report, a moderation pack, a FISA confidentiality agreement, class notes)
+  print with the same footer and header line and the crest on the first page.
+  The logo is left off the header of a printed screen: browsers print a
+  picture in the margin badly.
+- **The name on these documents** is the provider's owner name (Curiosa
+  Foundation NPC). Certificates, Statements of Results, EISA registrations and
+  the enrolment form keep the legal name.
+- **What a provider needs:** its crest as a square PNG and its logo, both with a
+  transparent background. A provider without its own typeface gets its files
+  exactly as uploaded.
+
 **Fonts in the document reader (18 December 2026, every provider).** A Word
 file is drawn with the fonts it names. Where a device lacks one, the reader
 uses a face this site serves (Carlito for Calibri, which has the same letter

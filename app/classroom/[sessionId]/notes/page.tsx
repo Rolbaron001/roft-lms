@@ -8,6 +8,7 @@ import { maybe } from "@/lib/i18n/maybe";
 import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui";
 import { PrintButton } from "@/components/print-button";
+import { PrintedDocument } from "@/components/printed-document";
 
 /**
  * A class's published notes (job sheet D41, phase C), for its learners and
@@ -46,6 +47,7 @@ export default async function ClassNotesPage({ params }: { params: Promise<{ ses
 
   return (
     <AppShell tenant={tenant} session={session}>
+      <PrintedDocument tenant={tenant} line={`${notes.cohortName}: ${heading}`}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm text-[var(--muted)]">{t("notes.eyebrow", { cohort: notes.cohortName })}</p>
@@ -117,6 +119,7 @@ export default async function ClassNotesPage({ params }: { params: Promise<{ ses
           {t("notes.home")}
         </Link>
       </div>
+      </PrintedDocument>
     </AppShell>
   );
 }

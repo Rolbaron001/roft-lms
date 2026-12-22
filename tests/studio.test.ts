@@ -12,7 +12,7 @@ import { readProgrammeSources } from "@/lib/studio/sources";
 import { buildSchedule, checkStudyUnits, documentPlan, lectureDates, names } from "@/lib/studio/plan";
 import { tidy } from "@/lib/studio/tidy";
 import { writeDocx, p, grid, type Look } from "@/lib/studio/ooxml";
-import { renderWorkbook, renderSummative } from "@/lib/studio/render";
+import { renderWorkbook, renderSummative, options, declaration } from "@/lib/studio/render";
 import type { ProgrammeSource, StudyUnitPlan, WorkbookContent, SummativeContent } from "@/lib/studio/model";
 import { holidayDates } from "@/lib/public-holidays";
 import { navigationCatalogue } from "@/lib/navigation";
@@ -235,10 +235,51 @@ describe("one logo on the first page (Roland, 19 December 2026)", () => {
     expect(await zip.file("word/header1.xml")!.async("string")).toContain("wp:inline");
   });
 
-  it("keeps the header's logo on the first page when the page has no logo of its own", async () => {
-    const zip = await JSZip.loadAsync(await writeDocx({ look, title: "T", headerText: "H", footerText: "F", blocks: [p("A workbook"), { kind: "pageBreak" }, { kind: "logo", widthCm: 4 }] }));
-    expect(await zip.file("word/document.xml")!.async("string")).not.toContain("titlePg");
-    expect(zip.file("word/header2.xml")).toBeNull();
+  it("puts the crest in the first page's top corner, and no book icon, where the page has no logo of its own (22 December 2026)", async () => {
+    const seal = new Uint8Array([...logo]);
+    const zip = await JSZip.loadAsync(await writeDocx({ look: { ...look, sealPng: seal, sealAspect: 1 }, title: "T", headerText: "H", footerText: "F", blocks: [p("A workbook"), { kind: "pageBreak" }, p("Two")] }));
+    expect(await zip.file("word/document.xml")!.async("string")).toContain("<w:titlePg/>");
+    const first = await zip.file("word/header2.xml")!.async("string");
+    expect(first).toContain("wp:anchor");
+    expect(first).toContain("<wp:align>right</wp:align>");
+    expect(first).not.toContain("wp:inline");
+    expect(await zip.file("word/_rels/header2.xml.rels")!.async("string")).toContain("media/seal.png");
+  });
+});
+
+describe("the Learning Material style (Heidi's example, 22 December 2026)", () => {
+  const logo = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 200, 0, 0, 0, 200]);
+  const look = { ...LOOK, accent: "#CB876E", logoPng: logo, logoAspect: 1, ownerName: "Curiosa Foundation NPC" };
+
+  it("draws a thin Copper line under the header and over the footer, each with an empty line beside the text", async () => {
+    const zip = await JSZip.loadAsync(await writeDocx({ look, title: "T", headerText: "SAQA ID 118706 | Workbook 2", footerText: "© 2027 Curiosa Foundation NPC", blocks: [p("Text")] }));
+    const header = await zip.file("word/header1.xml")!.async("string");
+    const footer = await zip.file("word/footer1.xml")!.async("string");
+    expect(header).toContain('<w:bottom w:val="single" w:sz="2" w:space="4" w:color="CB876E"/>');
+    expect(footer).toContain('<w:top w:val="single" w:sz="2" w:space="4" w:color="CB876E"/>');
+    expect(header.match(/<w:p>/g)!.length).toBe(2);
+    expect(footer.match(/<w:p>/g)!.length).toBe(2);
+    expect(footer).toContain("© 2027 Curiosa Foundation NPC");
+    expect(footer).toContain("NUMPAGES");
+    // The book icon on the left, 1.26 cm, and nothing in italics.
+    expect(header).toContain(`cx="${Math.round(1.26 * 360000)}"`);
+    expect(header + footer).not.toContain("<w:i/>");
+  });
+
+  it("keeps widows and orphans off and spaces paragraphs apart", async () => {
+    const zip = await JSZip.loadAsync(await writeDocx({ look, title: "T", headerText: "H", footerText: "F", blocks: [p("Text")] }));
+    const styles = await zip.file("word/styles.xml")!.async("string");
+    expect(styles).toContain("<w:widowControl/>");
+    expect(styles).toMatch(/<w:pPrDefault><w:pPr><w:widowControl\/><w:spacing w:before="0" w:after="200"/);
+  });
+
+  it("keeps a question's options together and gives the declaration three lines of its own", () => {
+    const opts = options(["One", "Two", "Three"]);
+    expect(opts.map((o) => !!o.keepNext)).toEqual([true, true, false]);
+    expect(opts[2].after).toBeGreaterThan(opts[0].after!);
+    const box = declaration("I declare.", look);
+    const text = JSON.stringify(box);
+    for (const line of ["Learner name:", "Learner signature:", "Date:"]) expect(text).toContain(line);
   });
 });
 

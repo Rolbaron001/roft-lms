@@ -32,6 +32,8 @@ import { qualificationWithSaqaId, readQualificationSources } from "./qualificati
 import { assertSessionCan, type AuthenticatedSession } from "./session";
 import { buildStorageKey, hashBytes, putObject } from "./storage";
 import { inProviderFonts } from "./document-fonts";
+import { documentLine, toLearningMaterial } from "./document-style";
+import { documentLook, restylesUploads } from "./document-look";
 import { libraryFilingPreview } from "./records";
 
 /**
@@ -168,9 +170,14 @@ export async function ingestUpload(
   // reads or compares it, so what is filed is what was checked (serif fonts
   // out, Heidi, 18 December 2026; lib/document-fonts.ts).
   // One at a time: a folder can hold a hundred files and the server is small.
+  // Then each Word file in the provider's Learning Material style (Roland and
+  // Heidi, 22 December 2026; lib/document-style.ts), where it has one.
   const converted: { path: string; bytes: Uint8Array }[] = [];
+  const look = await documentLook(session.organisationId);
   for (const file of incoming) {
-    converted.push({ ...file, bytes: (await inProviderFonts(session.organisationId, file.path, file.bytes)).bytes });
+    let bytes = (await inProviderFonts(session.organisationId, file.path, file.bytes)).bytes;
+    if (restylesUploads(look)) bytes = (await toLearningMaterial(bytes, file.path, look, documentLine(file.path), `© ${new Date().getFullYear()} ${look.ownerName}`)).bytes;
+    converted.push({ ...file, bytes });
   }
   const shaped = shapeUpload(converted);
   if (shaped.files.length === 0) {

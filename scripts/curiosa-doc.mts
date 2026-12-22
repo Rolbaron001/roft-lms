@@ -35,18 +35,35 @@
  *   | | |  as the header row             a details table: no header, labels on Blush
  *   \newpage                             a page break
  *
+ *   declaration: I declare that ...      the learner's declaration, with lines
+ *                                        for name, signature and date
+ *
  * Numbers are typed (# 1. ..., 1. Question); nothing is numbered automatically,
  * so the LMS can read them. Pictures are not placed by this script: add them in
  * Word afterwards, In Line with Text.
+ *
+ * The Learning Material style (Heidi's example workbook, 22 December 2026)
+ * comes with the writer: the crest on the first page, the book icon and the
+ * Copper lines on the others, "© year Curiosa Foundation NPC" in the footer.
+ * Here, too: a heading "## Activity ..." starts a new page, unless it comes
+ * straight after a major heading; a question and its options A. to D. stay on
+ * one page, with a line's space after the last option.
+ *
+ * An existing Word document put into the same style (its words untouched):
+ *
+ *   npx tsx scripts/curiosa-doc.mts --restyle <input.docx> <output.docx> ["header line"]
  */
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { writeDocx, p, h1, h2, h3, grid, details, box, inline, type Look, type Block, type Para } from "../lib/studio/ooxml";
+import { basename, join } from "node:path";
+import { writeDocx, p, h1, h2, h3, grid, details, box, inline, declaration, type Look, type Block, type Para } from "../lib/studio/ooxml";
+import { documentLine, toLearningMaterial } from "../lib/document-style";
 
-const [input, output] = process.argv.slice(2);
+const restyle = process.argv[2] === "--restyle";
+const [input, output, line] = process.argv.slice(restyle ? 3 : 2);
 if (!input || !output) {
   console.log("Usage: npx tsx scripts/curiosa-doc.mts <input.md> <output.docx>");
+  console.log("   or: npx tsx scripts/curiosa-doc.mts --restyle <input.docx> <output.docx> [\"header line\"]");
   process.exit(1);
 }
 
@@ -76,7 +93,16 @@ export const CURIOSA: Look = {
   logoAspect: aspect(logoPng),
   sealPng,
   sealAspect: aspect(sealPng),
+  ownerName: "Curiosa Foundation NPC",
 };
+const FOOTER = `© ${new Date().getFullYear()} Curiosa Foundation NPC`;
+
+if (restyle) {
+  const result = await toLearningMaterial(new Uint8Array(await readFile(input)), basename(input), CURIOSA, line ?? documentLine(input), FOOTER);
+  await writeFile(output, result.bytes);
+  console.log(result.changed ? `restyled ${output}` : `left as it was (${result.reason}): ${output}`);
+  process.exit(0);
+}
 
 const source = (await readFile(input, "utf8")).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 let lines = source.split("\n");
@@ -136,9 +162,18 @@ for (let i = 0; i < lines.length; i++) {
   }
   const heading = /^(#{1,3})\s+(.*)$/.exec(trimmed);
   if (heading) {
-
     const make = [h1, h2, h3][heading[1].length - 1];
-    blocks.push(make(heading[2]));
+    const made = make(heading[2]);
+    // Every activity on a new page (Heidi, 21 December 2026), unless its section's heading has just started one.
+    const previous = blocks[blocks.length - 1];
+    const afterSection = previous?.kind === "p" && previous.style === "Heading1";
+    if (heading[1].length === 2 && /^Activity\b/i.test(heading[2]) && !afterSection && blocks.length > 2) made.pageBreakBefore = true;
+    blocks.push(made);
+    continue;
+  }
+  const declared = /^declaration:\s*(.+)$/i.exec(trimmed);
+  if (declared) {
+    blocks.push(declaration(declared[1], CURIOSA));
     continue;
   }
   const share = /^widths:\s*([\d\s,]+)$/i.exec(trimmed);
@@ -182,15 +217,24 @@ for (let i = 0; i < lines.length; i++) {
     }
     continue;
   }
-  // An option line (A. ...) sits close under its question.
-  blocks.push(p(trimmed, /^[A-H][.)]\s/.test(trimmed) ? { after: 2, indent: 0.63 } : {}));
+  // An option line (A. ...) sits close under its question, and the question
+  // and its options stay on one page, with a line's space after the last
+  // (Heidi, 21 December 2026).
+  if (/^[A-H][.)]\s/.test(trimmed)) {
+    const previous = blocks[blocks.length - 1];
+    if (previous?.kind === "p") previous.keepNext = true;
+    const last = !/^[A-H][.)]\s/.test(lines[i + 1]?.trim() ?? "");
+    blocks.push(p(trimmed, { after: last ? 10 : 1, indent: 0.63, keepNext: !last }));
+    continue;
+  }
+  blocks.push(p(trimmed));
 }
 
 const bytes = await writeDocx({
   look: CURIOSA,
   title,
   headerText: settings.header ?? title,
-  footerText: settings.footer ?? `© ${new Date().getFullYear()} Curiosa Foundation`,
+  footerText: settings.footer ?? FOOTER,
   landscape: yes("landscape"),
   blocks,
 });

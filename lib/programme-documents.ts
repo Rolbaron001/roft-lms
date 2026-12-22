@@ -11,6 +11,8 @@ import {
 import { detectMedia, describeSize, SIZE_LIMITS } from "./media";
 import { buildStorageKey, getObject, putObject } from "./storage";
 import { inProviderFonts } from "./document-fonts";
+import { documentLine } from "./document-style";
+import { inProviderStyle } from "./document-look";
 import {
   readDocxText,
   readPdfText,
@@ -271,6 +273,9 @@ export async function uploadProgrammeDocument(
   // In the provider's own faces before anything else: serif fonts out (Heidi,
   // 18 December 2026; lib/document-fonts.ts). Checked, hashed and filed as converted.
   file = { ...file, bytes: (await inProviderFonts(session.organisationId, file.filename, file.bytes)).bytes };
+  // Then in the provider's Learning Material style, where it has one (Roland
+  // and Heidi, 22 December 2026; lib/document-style.ts).
+  file = { ...file, bytes: (await inProviderStyle(session.organisationId, file.filename, file.bytes, documentLine(file.filename))).bytes };
 
   const detected = detectMedia(file.bytes, file.filename);
   if (!detected.ok) {

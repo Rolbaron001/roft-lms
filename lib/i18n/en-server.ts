@@ -1946,7 +1946,6 @@ export const server = {
   "said.studio-render.30f88974": "Roll-Out Schedule",
   "said.studio-render.319b4c09": "Activity {label}: {type}: {title} ({topic})",
   "said.studio-render.36639db2": "In the workplace",
-  "said.studio-render.3c70a4d3": "Learner signature: ____________________ Date: ____________",
   "said.studio-render.3da8975c": "Nothing to report.",
   "said.studio-render.46af5094": "Blueprint and Alignment Matrix",
   "said.studio-render.47f0482f": "Alternative instrument for re-assessment of learners judged Not Yet Competent on the first attempt",
