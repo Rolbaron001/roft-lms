@@ -32,6 +32,8 @@ export type StudioCheck = {
   written: { kind: string; done: number; total: number }[];
   /** Pieces kept with problems the AI could not put right in three tries. */
   troubled: string[];
+  /** Pieces written with gaps that Continue goes back to and closes (23 December 2026). */
+  repairs?: number;
   /** When `written` was counted, if after the check itself (the page counts it as it opens). */
   countedAt?: string;
 };
@@ -46,6 +48,7 @@ const shortKey = (code: string) => /(KM|PM|WM)[\s\-]?(\d{2})\s*$/i.exec(code.rep
 export function correctFromDocuments(source: ProgrammeSource): { source: ProgrammeSource; corrected: string[]; warnings: string[]; criteriaAdded: string[] } {
   const corrected: string[] = [];
   const criteriaAdded: string[] = [];
+  let renamed = 0;
   const warnings: string[] = [];
   const text = source.text?.curriculum ?? "";
   if (!text.trim()) return { source, corrected, warnings: ["The curriculum document's text is not held, so its figures could not be checked."], criteriaAdded };
@@ -55,6 +58,10 @@ export function correctFromDocuments(source: ProgrammeSource): { source: Program
     const fresh = read.get(shortKey(m.code));
     if (!fresh) return m;
     const next = { ...m };
+    // Names and weights a better reading settles (23 December 2026: titles
+    // that had run on into the next line of a list, weights not read).
+    if (fresh.title && fresh.title !== m.title) next.title = fresh.title;
+    if (fresh.criteriaForWholeModule && !m.criteriaForWholeModule) next.criteriaForWholeModule = true;
     if (fresh.credits && fresh.credits !== m.credits) {
       corrected.push(`${m.code}: ${m.credits ?? 0} credits corrected to ${fresh.credits}, as the curriculum gives them.`);
       next.credits = fresh.credits;
@@ -67,7 +74,17 @@ export function correctFromDocuments(source: ProgrammeSource): { source: Program
     // curriculum numbers them 1, 2, 3 and every topic was held without any).
     const topics = new Map(fresh.topics.map((t) => [t.code, t]));
     let added = 0;
-    next.topics = m.topics.map((t) => {
+    next.topics = m.topics.map((held) => {
+      const again = topics.get(held.code);
+      const missing = again?.elements.filter((e) => !held.elements.some((h) => h.code === e.code)) ?? [];
+      const t = {
+        ...held,
+        title: again?.title || held.title,
+        weightPercent: held.weightPercent ?? again?.weightPercent ?? null,
+        elements: missing.length ? [...held.elements, ...missing.map((e) => ({ code: e.code, kind: e.kind, description: e.description }))] : held.elements,
+      };
+      if (t.title !== held.title || t.weightPercent !== held.weightPercent) renamed += 1;
+      if (missing.length) corrected.push(`${t.code}: ${missing.length} more lines to teach added from the curriculum (${missing.map((e) => e.code).join(", ")}).`);
       const criteria = topics.get(t.code)?.criteria ?? [];
       if (t.criteria.length) {
         // The next section's heading had run on into a module's last criterion
@@ -85,9 +102,11 @@ export function correctFromDocuments(source: ProgrammeSource): { source: Program
       added += criteria.length;
       return { ...t, criteria: criteria.map((c) => ({ code: c.code, description: c.description })) };
     });
+    if (next.title !== m.title) renamed += 1;
     if (added) corrected.push(`${m.code}: ${added} internal assessment criteria added from the curriculum.`);
     return next;
   });
+  if (renamed) corrected.push(`${renamed} module and topic titles or weights completed from the curriculum.`);
   const curriculumCode = source.curriculumCode ?? parsed.qualification.curriculumCode;
   if (curriculumCode && !source.curriculumCode) corrected.push(`Curriculum code ${curriculumCode} added from the curriculum.`);
   for (const note of parsed.notes.filter((n) => /structure table/.test(n))) warnings.push(note);
@@ -103,7 +122,8 @@ export function correctFromDocuments(source: ProgrammeSource): { source: Program
 
 /** The knowledge and practical topics held without internal assessment criteria. */
 function withoutCriteria(modules: ProgrammeSource["modules"]): { missing: string[]; total: number } {
-  const topics = modules.filter((m) => m.component !== "workplace").flatMap((m) => m.topics);
+  // Not where one list of criteria serves the whole module: they stand under its first topic.
+  const topics = modules.filter((m) => m.component !== "workplace" && !(m.criteriaForWholeModule && m.topics.some((t) => t.criteria.length))).flatMap((m) => m.topics);
   return { missing: topics.filter((t) => !t.criteria.length).map((t) => t.code), total: topics.length };
 }
 
@@ -122,6 +142,7 @@ export function criteriaBlock(source: ProgrammeSource): string | null {
 }
 
 const KINDS: [RegExp, string][] = [
+  [/^ld-/, "Learning designs, with research"],
   [/^wb-/, "Workbooks"],
   [/^sa-/, "Summative assessments (two versions each)"],
   [/^hb-front$/, "Handbook front matter"],
@@ -160,16 +181,23 @@ export function writingStatus(expected: string[], answers: Map<string, unknown>)
 }
 
 /** The whole check, from the programme as held and everything kept for it. */
-export function runCheck(source: ProgrammeSource, plan: StudyUnitPlan | null, expected: (s: ProgrammeSource) => string[], answers: Map<string, unknown>): { check: StudioCheck; source: ProgrammeSource } {
+export function runCheck(source: ProgrammeSource, plan: StudyUnitPlan | null, expected: (s: ProgrammeSource) => string[], answers: Map<string, unknown>, measure?: (s: ProgrammeSource) => Map<string, string[]>): { check: StudioCheck; source: ProgrammeSource } {
   const fixed = correctFromDocuments(source);
   const blocking: string[] = [];
   const unread = criteriaBlock(fixed.source);
   if (unread) blocking.push(unread);
+  if (!fixed.source.exitLevelOutcomes.length) blocking.push("No exit level outcomes were read from the programme's own document. Everything is written towards them, so nothing can be written yet. Report it to platform support with the document.");
   if (!plan) blocking.push("The study units have not been proposed yet.");
   else blocking.push(...checkStudyUnits(fixed.source, plan));
-  const status = plan ? writingStatus(expected(fixed.source), answers) : { written: [], troubled: [] };
+  const keys = plan ? expected(fixed.source) : [];
+  // The gaps as they are now, where they can be measured, rather than as noted when a piece was written.
+  const gaps = plan && measure ? measure(fixed.source) : new Map<string, string[]>();
+  const now = new Map(answers);
+  for (const [key, found] of gaps) now.set(`${key}.gaps`, found);
+  const status = plan ? writingStatus(keys, now) : { written: [], troubled: [] };
+  const repairs = [...gaps].filter(([key, found]) => keys.includes(key) && found.length && ((answers.get(`${key}.tried`) as { times?: number } | undefined)?.times ?? 0) < 2).length;
   return {
     source: fixed.source,
-    check: { at: new Date().toISOString(), corrected: fixed.corrected, warnings: fixed.warnings, blocking, ...status },
+    check: { at: new Date().toISOString(), corrected: fixed.corrected, warnings: fixed.warnings, blocking, ...status, repairs },
   };
 }

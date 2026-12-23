@@ -45,6 +45,12 @@ describe("the studio's steps", () => {
     expect(next.button).toBe("Go to Continue");
   });
 
+  it("ask for nothing to be pressed while the clock carries it on (23 December 2026)", () => {
+    const next = nextStudioStep(steps({ ...built, status: "failed", waiting: true, stillToWrite: 88 }));
+    expect(next).toMatchObject({ key: "build", button: "See how far it is" });
+    expect(next.prompt).toMatch(/^Nothing to press/);
+  });
+
   it("name the documents still marked for editing before the approval", () => {
     expect(nextStudioStep(steps(built, { markedCount: 2 })).prompt).toMatch(/^2 documents are marked for editing/);
   });

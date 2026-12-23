@@ -227,6 +227,10 @@ else
   # live that predates them must not fail the clearing above.
   dev exec -T db psql -U "$DB_USER" -d "$DB_NAME" -q -c \
     "do \$\$ begin if to_regclass('public.record_store_connections') is not null then delete from record_store_connections; delete from record_store_deliveries; end if; if to_regclass('public.sign_in_providers') is not null then delete from sign_in_providers; end if; if to_regclass('public.meeting_connections') is not null then delete from meeting_connections; end if; end \$\$;"
+  # A Studio build in progress on live is live's: the token clock here must not
+  # take up a copy of it (23 December 2026). Only where the column exists.
+  dev exec -T db psql -U "$DB_USER" -d "$DB_NAME" -q -c \
+    "do \$\$ begin if exists (select 1 from information_schema.columns where table_name = 'studio_projects' and column_name = 'run_by_id') then update studio_projects set run_by_id = null, resume_at = null; end if; end \$\$;"
   # The last of those, a provider's Google Meet or Teams account (D41), for the
   # same reason as the record store: a test site would create meetings in the
   # provider's real account.

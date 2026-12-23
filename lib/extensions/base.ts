@@ -155,6 +155,12 @@ export type AiProvider = {
      * answer used. Ignored with a workdir, which needs the agent.
      */
     plain?: boolean;
+    /**
+     * With `plain`: the provider may search and read the web for this
+     * request, and nothing else (the Studio's learning designs, 23 December
+     * 2026). A provider that cannot answers from what it knows.
+     */
+    research?: boolean;
     /** Whose working directory to use. Each tenant has its own. */
     tenantId?: string;
     /**

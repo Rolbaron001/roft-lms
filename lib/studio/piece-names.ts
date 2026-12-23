@@ -8,6 +8,9 @@ export function pieceName(key: string): string {
   const k = key.replace(/-again$/, "");
   let m: RegExpExecArray | null;
   if (k === "study-units") return "the study units";
+  if ((m = /^ld-(\d+)$/.exec(k))) return `the learning design for study unit ${m[1]}, with research`;
+  if ((m = /^read-(.+)$/.exec(k))) return `nothing yet: reading ${m[1]} in the curriculum`;
+  if ((m = /^(.+)-fix$/.exec(k))) return `corrections to ${pieceName(m[1])}`;
   if ((m = /^wb-(\d+)-extra$/.exec(k))) return `workbook ${m[1]}, the topics it missed`;
   if ((m = /^wb-(\d+)$/.exec(k))) return `workbook ${m[1]}`;
   if ((m = /^sa-(\d+)-v(\d)$/.exec(k))) return `the summative assessment for study unit ${m[1]}, version ${m[2]}`;

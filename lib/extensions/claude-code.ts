@@ -222,7 +222,8 @@ function explain(message: string): string {
     return "Claude Code is installed but not signed in. Open a terminal, run claude, then /login. Complete the sign-in in the browser. You do this once.";
   }
   if (lowered.includes("usage limit") || lowered.includes("rate limit")) {
-    return "Your Claude subscription's usage limit has been reached. Try again after it resets.";
+    // The provider's own words after it: they hold the time it opens again, which the Studio's clock reads.
+    return `Your Claude subscription's usage limit has been reached. Try again after it resets. (${message.trim().slice(0, 200)})`;
   }
 
   /*
@@ -356,6 +357,8 @@ export const claudeCodeProvider: AiProvider & { runOnce(input: Parameters<Run>[0
     const plain = !!input.plain && !input.workdir && plainRefused === null;
     const result = await this.runOnce(input, plain);
     if (!plain || result.ok || !refusesPlain(result.error)) return result;
+    // Research refused (a sign-in without web search) says nothing about plain runs: the same request without it.
+    if (input.research) return this.run({ ...input, research: false });
     plainRefused = result.error ?? "refused";
     return this.runOnce(input, false);
   },
@@ -380,7 +383,10 @@ export const claudeCodeProvider: AiProvider & { runOnce(input: Parameters<Run>[0
     if (plain) {
       // The caller's prompt in place of the agent's, no tools, no MCP
       // servers and nothing saved: one question, one answer.
-      args.push("--system-prompt", input.system ?? "Answer the request exactly as asked.", "--tools", "", "--strict-mcp-config", "--no-session-persistence");
+      // Research may use the web and nothing else: no files, no commands.
+      const tools = input.research ? "WebSearch,WebFetch" : "";
+      if (input.research) args.push("--allowedTools", "WebSearch,WebFetch");
+      args.push("--system-prompt", input.system ?? "Answer the request exactly as asked.", "--tools", tools, "--strict-mcp-config", "--no-session-persistence");
     } else if (input.system) args.push("--append-system-prompt", input.system);
 
     // A workspace is only useful if it may actually be read and written, and

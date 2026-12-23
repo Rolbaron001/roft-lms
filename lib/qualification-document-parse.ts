@@ -112,9 +112,13 @@ const CURRICULUM_CODE =
  * title welded onto it. Both are the registered document as published, so the
  * reader accommodates them rather than losing a module over a typesetting
  * slip.
+ *
+ * An older registration writes the curriculum code as nine digits,
+ * "242203000-KM-01" (104991, a part of 104989). Until 23 December 2026 those
+ * were not read, so the part took its parent's whole curriculum.
  */
 const RULE_MODULE =
-  /^([0-9]{4,8}-[0-9]{2,4}-[0-9]{2,4})-+(KM|PM|WM)-?\s*([0-9])\s*([0-9])?/i;
+  /^([0-9]{4,8}-[0-9]{2,4}-[0-9]{2,4}|[0-9]{9})-+\s*(KM|PM|WM)-?\s*([0-9])\s*([0-9])?/i;
 
 /** The type sits under "FIELD SUBFIELD" and is the first thing on its line. */
 const PART_TYPE = /^Part-?Qualification\b/i;
@@ -138,7 +142,7 @@ const CRITERIA_HEADING = /^ASSOCIATED\s+ASSESSMENT\s+CRITERIA\s*$/i;
 const NUMBERED = /^([0-9]{1,2})\.\s+(.+)$/;
 const CRITERIA_FOR = /^Associated Assessment Criteria for Exit Level Outcome\s+([0-9]{1,2})\s*[:.]?\s*$/i;
 /** The document restates the outcome under its own criteria heading. */
-const RESTATEMENT = /^ELO\s+[0-9]{1,2}\s*[:.]/i;
+const RESTATEMENT = /^ELO\s+([0-9]{1,2})\s*[:.]\s*(.*)$/i;
 
 /**
  * Where the criteria stop.
@@ -260,7 +264,13 @@ export function parseQualificationDocument(
     }
   }
 
-  const summary = lines.find((line) => LEVEL_AND_CREDITS.test(line));
+  // A narrow table breaks the row: "Undefined 240 Not" / "Applicable" / "NQF
+  // Level 06 Regular-ELOAC" (91671).
+  const summary =
+    lines.find((line) => LEVEL_AND_CREDITS.test(line)) ??
+    lines
+      .map((line, index) => (/^Undefined\s+[0-9]{2,4}\b/i.test(line) ? lines.slice(index, index + 4).join(" ") : ""))
+      .find((row) => LEVEL_AND_CREDITS.test(row));
   if (summary) {
     const match = LEVEL_AND_CREDITS.exec(summary)!;
     result.totalCredits = Number(match[1]);
@@ -293,6 +303,20 @@ export function parseQualificationDocument(
     }
     // A line that is not numbered continues the outcome above it.
     if (current) current.description = `${current.description} ${line}`.trim();
+  }
+
+  // 121152 numbers its outcomes only where they are restated: "Associated
+  // Assessment Criteria for Exit Level Outcome 1:" over "ELO 1: Use globally
+  // recognised methods ...".
+  if (outcomes.size === 0) {
+    for (let index = outcomesAt + 1; index < end; index++) {
+      const restated = RESTATEMENT.exec(lines[index]);
+      if (!restated) continue;
+      let description = restated[2];
+      while (!/[.]$/.test(description) && index + 1 < end && !CRITERIA_FOR.test(lines[index + 1])) description = `${description} ${lines[++index]}`;
+      outcomes.set(restated[1], { number: restated[1], description: description.trim(), criteria: [] });
+    }
+    if (outcomes.size === 0) result.notes.push("The document has a heading for Exit Level Outcomes, but none could be read under it.");
   }
 
   // --- associated assessment criteria -------------------------------------

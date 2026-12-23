@@ -14,6 +14,10 @@ import type { Ask } from "./build";
 export const REPLY_ONLY =
   "Reply with that JSON object and nothing else. No explanation before it, no commentary after it and no code fence around it. Do not use any tool and do not write a file: your reply is the answer.";
 
+/** The same, for the one kind of request that may read the web. */
+export const RESEARCH_REPLY =
+  "When your research is done, reply with that JSON object and nothing else. No explanation before it, no commentary after it and no code fence around it. Use no tool but the web search and the web page reader and do not write a file: your reply is the answer.";
+
 /** A whole workbook is a long answer: the reply limit the studio asks for. */
 export const STUDIO_MAX_OUTPUT = 64_000;
 

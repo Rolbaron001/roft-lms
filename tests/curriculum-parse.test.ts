@@ -80,10 +80,9 @@ describe("parseCurriculumText", () => {
      */
     it("reports the document's own numbering faults, and nothing else", () => {
       expect(parsed.notes).toEqual([
-        // Its statement of work experience lists "WM04: Organisational
-        // Communication Processes", which is WM03's title everywhere else.
-        // A real fault, first reported 17 November 2026.
-        'The curriculum heads "Organisational Communication Processes" as WM04 in one place; its module list gives it as WM03. It is read as WM03. Check the document.',
+        // Its statement of work experience also lists "WM04: Organisational
+        // Communication Processes", WM03's title. Nothing is read from that
+        // row since 23 December 2026, so there is nothing to report.
         // Since 23 November (D58) every one is kept and named, not dropped.
         'WM01 / WE0102: the curriculum document gives five activities the same code, WA0201: "Verify the accuracy and completeness of the data being processed.", "Enter data into the appropriate HRM systems or databases.", "Maintain the security and confidentiality of the data being processed.", "Perform quality control checks to identify and correct errors in the processed data." and "Generate reports and analyses of the processed data to inform HRM decision- making.". All five are kept; the others are stored as WA0201 (2), WA0201 (3), WA0201 (4) and WA0201 (5). The curriculum document has a numbering slip here, which its author may wish to correct.',
       ]);

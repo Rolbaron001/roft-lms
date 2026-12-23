@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageLocale, requirePermission, requireTenant } from "@/lib/request";
-import { BUILDING, getProject, hasStudio, isRunning, PROPOSING, runningSince, writingNow, type StudioSettings } from "@/lib/studio/projects";
+import { BUILDING, getProject, hasStudio, isRunning, PROPOSING, piecesLeft, runningSince, writingNow, writingTimeLeft, type StudioSettings } from "@/lib/studio/projects";
 import { Working } from "../working";
+import { TokenClock } from "../token-clock";
+import { requirementsOf } from "@/lib/studio/requirements";
 import { documentPlan, moduleByCode, type DocumentPlan } from "@/lib/studio/plan";
 import type { ProgrammeSource, SourceModule } from "@/lib/studio/model";
 import { AppShell, Card } from "@/components/app-shell";
 import { fileTree } from "@/lib/programme-filing";
-import { ApproveForm, BriefForm, BuildForm, CheckForm, ProposeForm, RecallForm, RewriteForm, SignOffForm } from "../studio-forms";
+import { ApproveForm, BriefForm, BuildForm, CheckForm, ProposeForm, RecallForm, RewriteForm, SignOffForm, StopForm } from "../studio-forms";
 import type { StudioCheck } from "@/lib/studio/check";
 import { Refresh } from "../refresh";
 import { studioDocuments } from "../documents";
@@ -29,6 +31,9 @@ export default async function StudioProjectPage({ params, searchParams }: { para
   const source = project.source as ProgrammeSource;
   const working = isRunning(project.id);
   const interrupted = !working && (project.message ?? "").startsWith(PROPOSING);
+  // Waiting for the token allowance, or cut off by a restart: either way it carries on by itself (23 December 2026).
+  const waiting = !working && !!project.runById;
+  const minutesLeft = working || waiting ? await writingTimeLeft(session, found.remaining) : 0;
   const buildInterrupted = !working && (project.message ?? "").startsWith(BUILDING);
   const built = files.filter((f) => f.kind === "built");
   const groups = studioDocuments(files);
@@ -44,8 +49,9 @@ export default async function StudioProjectPage({ params, searchParams }: { para
     signedOffAt: project.signedOffAt,
     builtCount: built.length,
     working,
-    stillToWrite: found.check ? found.check.written.reduce((a, w) => a + w.total - w.done, 0) : 0,
-    allWritten: !!found.check?.written.length && found.check.written.every((w) => w.done >= w.total),
+    waiting,
+    stillToWrite: piecesLeft(found.check),
+    allWritten: !!found.check?.written.length && found.check.written.every((w) => w.done >= w.total) && !found.check.repairs,
     ingestJobId: project.ingestJobId,
     importStatus: found.importStatus,
     qualificationId: found.qualificationId,
@@ -79,7 +85,7 @@ export default async function StudioProjectPage({ params, searchParams }: { para
 
   return (
     <AppShell tenant={tenant} session={session}>
-      {working ? <Refresh seconds={5} /> : null}
+      {working ? <Refresh seconds={5} /> : waiting ? <Refresh seconds={30} /> : null}
       <div className="mb-6">
         <Link href="/studio" className="text-sm text-[var(--muted)] hover:underline">← Programme studio</Link>
         <h1 className="mt-2 text-xl font-semibold">
@@ -89,13 +95,15 @@ export default async function StudioProjectPage({ params, searchParams }: { para
         <p className="mt-1 text-sm text-[var(--muted)]">
           {working
             ? "Working"
+            : waiting
+            ? "Waiting to carry on by itself"
             : !plan && project.status === "units"
               ? "Study units not proposed yet"
               : (handoverStatus(state) ?? (project.status === "built" && facts.stillToWrite ? `Built in part: ${facts.stillToWrite} pieces still to write` : project.status === "approved" && facts.allWritten ? "Everything written: the documents to put together" : (STATUS[project.status] ?? project.status)))}
           {project.status === "building" ? ` · ${project.done} of ${project.total} pieces written` : ""}
           {` · ${source.modules.length} modules, ${source.exitLevelOutcomes.length} exit level outcomes`}
         </p>
-        {project.message && !working ? (
+        {project.message && !working && !waiting ? (
           <p className="mt-2 max-w-3xl rounded-md bg-amber-50 p-3 text-sm text-amber-900">
             {/* Left by work that the server's restart cut off: say so, rather than seem to be working still. */}
             {interrupted
@@ -119,13 +127,27 @@ export default async function StudioProjectPage({ params, searchParams }: { para
           progress={project.status === "building" ? `${project.done} of ${project.total} pieces written` : undefined}
           building={project.status === "building"}
           {...writingNow(project.id)}
+          minutesLeft={minutesLeft}
+          runBy={found.runBy}
+          stop={<StopForm projectId={project.id} />}
         />
+      ) : waiting ? (
+        <TokenClock
+          resumeAt={project.resumeAt?.toISOString() ?? null}
+          message={interrupted || buildInterrupted ? "The server was restarted while it was working." : project.message}
+          left={found.remaining.length}
+          minutesLeft={minutesLeft}
+          runBy={found.runBy}
+        >
+          {project.runStage === "units" ? null : <BuildForm projectId={project.id} label="Try now" quietly />}
+          <StopForm projectId={project.id} />
+        </TokenClock>
       ) : null}
 
       <StudioGuide
         steps={steps}
         actions={
-          working
+          working || waiting
             ? undefined
             : !plan
             ? // The step's own button starts the work, rather than jumping to a button further down (19 December 2026).
@@ -151,6 +173,10 @@ export default async function StudioProjectPage({ params, searchParams }: { para
       />
 
       <div className="space-y-6">
+        <Card title="What the programme requires">
+          <RequirementsPanel source={source} />
+        </Card>
+
         <div id="study-units" />
         <Card title="1. Study units">
           {plan ? (
@@ -216,9 +242,9 @@ export default async function StudioProjectPage({ params, searchParams }: { para
                 <ApproveForm projectId={project.id} />
               )}
               {/* Not once approved for the LMS: a recall comes first. */}
-              {!working && !locked ? <ProposeForm projectId={project.id} again /> : null}
+              {!working && !waiting && !locked ? <ProposeForm projectId={project.id} again /> : null}
             </div>
-          ) : working ? (
+          ) : working || waiting ? (
             <p className="text-sm text-[var(--muted)]">Proposing the study units...</p>
           ) : (
             <ProposeForm projectId={project.id} again={false} />
@@ -235,6 +261,8 @@ export default async function StudioProjectPage({ params, searchParams }: { para
             ) : null}
             {working ? (
               <p className="text-sm">Building: {project.done} of {project.total}. You can leave this page.</p>
+            ) : waiting ? (
+              <p className="text-sm">{project.total ? `${project.done} of ${project.total} written. ` : ""}It carries on by itself; the clock at the top of the page says when.</p>
             ) : locked ? (
               // Approved for the LMS: building again would change what the LMS uploads (20 December 2026).
               <p className="text-sm text-[var(--muted)]">
@@ -378,9 +406,61 @@ export default async function StudioProjectPage({ params, searchParams }: { para
   );
 }
 
+/**
+ * What the regulator's documents require, set out before anything is built
+ * (Roland, 23 December 2026), so the person approving the study units has it
+ * beside them. Read from the documents by rules; what could not be found says so.
+ */
+function RequirementsPanel({ source }: { source: ProgrammeSource }) {
+  const r = requirementsOf(source);
+  const list = (title: string, items: string[]) =>
+    items.length ? (
+      <div>
+        <p className="font-medium">{title}</p>
+        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[var(--muted)]">{items.map((i) => <li key={i}>{i}</li>)}</ul>
+      </div>
+    ) : null;
+  return (
+    <div className="space-y-3 text-sm">
+      <p className="max-w-4xl">{r.purpose ?? "No purpose statement could be read from the documents."}</p>
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          ["Learners enter with", r.entry ?? "Not found in the documents"],
+          ["Outcomes to reach", `${r.outcomes} exit level outcomes with ${r.outcomeCriteria} assessment criteria`],
+          ["To teach and assess", `${r.topics} topics with ${r.criteria} internal assessment criteria`],
+          ["Hours of learning", `${r.hours.knowledge} knowledge, ${r.hours.practical} practical, ${r.hours.workplace} in the workplace`],
+        ].map(([term, detail]) => (
+          <div key={term} className="rounded-md border border-[var(--border)] bg-white p-3">
+            <dt className="text-xs text-[var(--muted)]">{term}</dt>
+            <dd className="mt-0.5 font-medium">{detail}</dd>
+          </div>
+        ))}
+      </dl>
+      {r.tasks.length + r.physical.length + r.human.length + r.legal.length ? (
+        <details>
+          <summary className="cursor-pointer font-medium text-[var(--brand-primary)]">The occupation&apos;s tasks and what the provider must have</summary>
+          <div className="mt-2 grid gap-4 lg:grid-cols-2">
+            {list("The occupation's tasks", r.tasks)}
+            {list("Facilities and resources", r.physical)}
+            {list("People", r.human)}
+            {list("Legal requirements", r.legal)}
+          </div>
+        </details>
+      ) : null}
+      {source.notes.length ? (
+        <details>
+          <summary className="cursor-pointer font-medium text-[var(--brand-primary)]">Where the documents disagree or leave something out ({source.notes.length})</summary>
+          <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[var(--muted)]">{source.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 /** The Studio's last check (D148): what it corrected, what is written and what is left. */
 function CheckReport({ check }: { check: StudioCheck }) {
   const left = check.written.reduce((a, w) => a + w.total - w.done, 0);
+  const repairs = check.repairs ?? 0;
   const when = new Date(check.at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return (
     <div className="mt-4 rounded-md border border-[var(--border)] p-4 text-sm">
@@ -391,7 +471,7 @@ function CheckReport({ check }: { check: StudioCheck }) {
           <ul className="mt-1 list-disc pl-5">{check.blocking.map((b) => <li key={b}>{b}</li>)}</ul>
         </div>
       ) : (
-        <p className="mt-1 text-[var(--muted)]">{left ? `Ready to continue: ${left} pieces still to write.` : "Everything is written."}</p>
+        <p className="mt-1 text-[var(--muted)]">{left || repairs ? `Ready to continue: ${[left ? `${left} pieces still to write` : "", repairs ? `${repairs} written pieces with gaps to close` : ""].filter(Boolean).join(" and ")}.` : "Everything is written."}</p>
       )}
       {check.corrected.length ? (
         <div className="mt-2">

@@ -24,6 +24,9 @@ export function Working({
   building,
   pieces = [],
   lastPieceAt = null,
+  minutesLeft = 0,
+  runBy = null,
+  stop,
 }: {
   since: string | null;
   message: string | null;
@@ -31,6 +34,10 @@ export function Working({
   building: boolean;
   pieces?: { key: string; since: string; attempt: number }[];
   lastPieceAt?: string | null;
+  /** Writing time left at the usual pace, waits for the allowance not counted. */
+  minutesLeft?: number;
+  runBy?: string | null;
+  stop?: React.ReactNode;
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -59,6 +66,7 @@ export function Working({
             ))}
           </ul>
         ) : null}
+        {building && minutesLeft ? <p className="mt-0.5">About {howLong(minutesLeft * 60_000)} of writing left at the usual pace, not counting waits for the AI&apos;s allowance.</p> : null}
         {building && lastPieceAt ? <p className="mt-0.5 text-[var(--muted)]">Last piece finished {ago(lastPieceAt)} ago.</p> : null}
         <p className="mt-1 text-xs text-[var(--muted)]">
           {/* Only what applies to the work in hand (Roland, 21 December 2026: a build still spoke of proposing study units). */}
@@ -67,8 +75,9 @@ export function Working({
             ? // Live's own timings, 21 December 2026 (ai_runs, most requests): workbooks 4 to 7 minutes, summatives 8 to 12.
               "A whole programme takes several hours. A workbook usually takes 4 to 7 minutes and a summative assessment 8 to 12, so the count can stand still while one is written."
             : "Proposing the study units usually takes 3 to 10 minutes."}{" "}
-          You can leave the page and come back: the work carries on.
+          You can leave the page or sign out: the work carries on{runBy ? ` with ${runBy}'s AI extension` : ""} until it is finished or stopped. When the AI&apos;s allowance runs out it waits and carries on by itself.
         </p>
+        {stop ? <div className="mt-2">{stop}</div> : null}
       </div>
     </div>
   );

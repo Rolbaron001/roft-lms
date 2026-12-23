@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/request";
-import { approveStudyUnits, checkStudio, createProject, recallFromLms, sendToLms, signOffProgramme, startStudio, StudioAccessError, StudioError, updateBrief, type StudioSettings } from "@/lib/studio/projects";
+import { approveStudyUnits, checkStudio, createProject, recallFromLms, sendToLms, signOffProgramme, startStudio, stopStudio, StudioAccessError, StudioError, updateBrief, type StudioSettings } from "@/lib/studio/projects";
 import { StudioSourceError } from "@/lib/studio/sources";
 import { IngestError } from "@/lib/folder-import";
 import { PermissionDeniedError } from "@/lib/rbac";
@@ -105,7 +105,20 @@ export async function buildAction(_: StudioActionState, formData: FormData): Pro
     return failed(error);
   }
   revalidatePath(`/studio/${id}`);
-  return { done: "Building. Documents already written are kept; the rest are written now." };
+  return { done: "Building. Documents already written are kept; the rest are written now. It carries on after you sign out, until it is finished or you press Stop." };
+}
+
+/** Stops the work, also while it waits for the token allowance (23 December 2026). */
+export async function stopAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const session = await requireSession();
+  const id = text(formData, "projectId");
+  try {
+    await stopStudio(session, id);
+  } catch (error) {
+    return failed(error);
+  }
+  revalidatePath(`/studio/${id}`);
+  return { done: "Stopped. What is written is kept." };
 }
 
 /** The Studio's check on its own (D148): no AI, so no tokens. */

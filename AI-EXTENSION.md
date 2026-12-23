@@ -117,6 +117,13 @@ The one credential this platform stores, and it took a decision to do it.
   person has one *available*; this sitting has it *on*. Only the third licenses
   a run, and it is false at the start of every sitting and forced false at sign
   out.
+- **One exception, by Roland's decision (23 December 2026): a Studio build.**
+  Pressing Build or Continue is the person's permission for that one programme
+  until it is finished or somebody presses Stop. The permission is a named
+  person on the programme (`studio_projects.run_by_id`), read before every
+  request; the token itself is still unsealed only at the moment of a run.
+  Withdrawing the person's account, their studio access or their token ends
+  it. Nothing else may run without a sitting.
 - Supplied to `run()` **per call**. The registry reads it at the moment of a
   run and does not return it.
 

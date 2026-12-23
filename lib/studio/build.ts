@@ -24,8 +24,11 @@ import {
   handbookFrontPrompt,
   handbookPartPrompt,
   jobAidsPrompt,
+  learningDesignPrompt,
   mockEisaPrompt,
+  paperFixPrompt,
   readingListPrompt,
+  readMissingPrompt,
   studyUnitsPrompt,
   summativePrompt,
   summativeRules,
@@ -33,12 +36,14 @@ import {
   workbookExtraPrompt,
   workbookPrompt,
   SUMMATIVE,
+  topicExcerpts,
 } from "./prompts";
+import { isLimit, resumeAfter, RETRY_FAULT } from "./clock";
 import { fisaRules, type FisaRules } from "./fisa";
 import { fisaPracticalSchema, fisaWrittenSchema, PROBING_CATEGORIES, PROBING_LABELS, type FisaPracticalContent, type FisaWrittenContent } from "./model";
 import { fisaWrittenTotal, renderFisaPractical, renderFisaWritten } from "./render-fisa";
 import { z } from "zod";
-import { activitySchema, facilitationPlanSchema, jobAidsSchema, readingListSchema, type CheckedReading } from "./model";
+import { activitySchema, facilitationPlanSchema, jobAidsSchema, learningDesignSchema, questionSchema, readingListSchema, type CheckedReading, type LearningDesign } from "./model";
 import { checkReadingList } from "./reading-check";
 import {
   renderAlignment,
@@ -68,7 +73,14 @@ import type { Look } from "./ooxml";
  * passes Claude Code on the developer's machine.
  */
 
-export type Ask = (input: { task: string; system: string; prompt: string; lighter?: boolean }) => Promise<string>;
+export type Ask = (input: {
+  task: string;
+  system: string;
+  prompt: string;
+  lighter?: boolean;
+  /** The provider may search and read the web for this one, where it can. */
+  research?: boolean;
+}) => Promise<string>;
 
 /**
  * The pieces a lighter model writes (Roland, 20 December 2026: "I need proper
@@ -90,6 +102,8 @@ export function writtenLighter(key: string): boolean {
 export type Store = {
   read(key: string): Promise<unknown | null>;
   write(key: string, value: unknown): Promise<void>;
+  /** Every key held, where the store can say so at once. */
+  keys?(): Promise<Set<string>>;
 };
 
 export type BuildInput = {
@@ -114,6 +128,10 @@ export type BuildInput = {
   kept?: (key: string) => void;
   /** How reading-list links are opened; the platform's own fetch unless a test gives another. */
   fetch?: (url: string, init?: RequestInit) => Promise<Response>;
+  /** Only putting documents together from what is written: nothing is asked and no gap is gone back to. */
+  noAi?: boolean;
+  /** Waits between tries after a passing fault; a test gives its own. */
+  wait?: (ms: number) => Promise<void>;
 };
 
 export type BuildOutput = {
@@ -132,9 +150,30 @@ export class StudioBuildError extends Error {}
  * counted as a failure against every remaining document, three attempts
  * each, in under a minute.
  */
-export class StudioPausedError extends Error {}
+export class StudioPausedError extends Error {
+  /** When the build may carry on by itself; null when a person has to act first. */
+  constructor(message: string, readonly resumeAt: Date | null = null) {
+    super(message);
+  }
+}
 
-const LIMIT = /usage limit|session limit|rate limit|limit reached|quota|resets? (at )?\d|RESOURCE_EXHAUSTED|\b429\b/i;
+/** Asked while making documents only: there is no AI to ask, so nothing is tried twice. */
+export class StudioNoAiError extends Error {}
+
+/** A piece the service failed on time after time, though nothing was wrong with the answer. */
+export class StudioFaultError extends StudioBuildError {}
+
+/**
+ * The person's own set-up stands in the way: no later try helps until they
+ * put it right. Until 23 December 2026 a token withdrawn mid-build failed
+ * every remaining piece, three tries each.
+ */
+const NEEDS_PERSON = /no longer valid|not signed in|not set up an AI extension|is disabled on your account|is off for this session|token could not be read|provider is no longer available|not installed where/i;
+
+/** Waits after a passing fault (an overloaded service, a lost connection) before asking the same again. */
+const FAULT_WAITS = [15_000, 60_000, 180_000];
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function parseJson(text: string): unknown {
   const trimmed = (text ?? "").trim();
@@ -180,8 +219,19 @@ function escapeControlsInStrings(text: string): string {
 }
 
 /** Asks, checks the answer against its shape, and asks once more with the problems if it does not fit. */
-async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, prompt: string, extra?: (value: T) => string[]): Promise<T> {
-  const cached = await input.store.read(key);
+/** Pieces in a row the service would not answer, over the whole build. */
+const unanswered = new WeakMap<Store, number>();
+
+type AskOptions = {
+  /** Problems that are closed by a smaller request afterwards, so the whole piece is not written again for them. */
+  accept?: (problems: string[]) => boolean;
+  /** Asked again although an answer is held. */
+  fresh?: boolean;
+  research?: boolean;
+};
+
+async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, prompt: string, extra?: (value: T) => string[], options: AskOptions = {}): Promise<T> {
+  const cached = options.fresh ? null : await input.store.read(key);
   if (cached && !(input.only && input.only(key))) {
     const ok = schema.safeParse(cached);
     // Tidied again, so a house-style rule added later reaches answers already written.
@@ -194,6 +244,7 @@ async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, pro
   const note = input.guidance?.[key];
   if (note) prompt = `${prompt}\n\nThe instructional designer has asked for this to be written again, with this instruction, which takes precedence over anything above it:\n${note}`;
   let lastProblems: string[] = [];
+  let faults = 0;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     const ask = lastProblems.length
       ? `${prompt}\n\nYour previous answer could not be used, for these reasons:\n${lastProblems.map((x) => `- ${x}`).join("\n")}\nAnswer again in full, correcting them.`
@@ -201,13 +252,27 @@ async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, pro
     input.log?.(`  asking: ${key}${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
     let text: string;
     try {
-      text = await input.ask({ task: `studio:${key}`, system, prompt: ask, lighter: writtenLighter(key) });
+      text = await input.ask({ task: `studio:${key}`, system, prompt: ask, lighter: writtenLighter(key), research: options.research });
     } catch (err) {
+      if (err instanceof StudioPausedError || err instanceof StudioNoAiError) throw err;
       const message = (err as Error).message;
-      if (LIMIT.test(message)) throw new StudioPausedError(`Paused: the AI subscription's usage limit was reached (${message}). Everything written so far is kept; continue once it resets.`);
-      lastProblems = [`The request failed: ${message}`];
+      if (NEEDS_PERSON.test(message)) throw new StudioPausedError(`${message} Everything written so far is kept.`);
+      if (isLimit(message)) throw new StudioPausedError(`The AI subscription's allowance is used up (${message}). Everything written so far is kept.`, resumeAfter(message));
+      // Nothing was answered, so nothing was wrong with an answer: the same
+      // question again after a wait, without using up one of the three tries.
+      if (faults >= FAULT_WAITS.length) {
+        // One piece after another unanswered is the service, not the pieces.
+        const inARow = (unanswered.get(input.store) ?? 0) + 1;
+        unanswered.set(input.store, inARow);
+        if (inARow >= 3) throw new StudioPausedError(`The AI service is not answering (${message}). Everything written so far is kept.`, new Date(Date.now() + RETRY_FAULT));
+        throw new StudioFaultError(`${key}: the AI service did not answer after ${faults + 1} tries (${message}).`);
+      }
+      await (input.wait ?? pause)(FAULT_WAITS[faults]);
+      faults += 1;
+      attempt -= 1;
       continue;
     }
+    unanswered.delete(input.store);
     const json = parseJson(text);
     if (json === null) {
       // Kept, so that a failure can be read rather than guessed at.
@@ -222,7 +287,7 @@ async function askFor<T>(input: BuildInput, key: string, schema: ZodType<T>, pro
     }
     const value = tidyDeep(parsed.data);
     const problems = extra ? extra(value) : [];
-    if (problems.length && attempt < 3) {
+    if (problems.length && attempt < 3 && !options.accept?.(problems)) {
       lastProblems = problems;
       continue;
     }
@@ -248,6 +313,7 @@ async function pool<T>(items: T[], size: number, work: (item: T) => Promise<void
         } catch (err) {
           if (err instanceof StudioPausedError) paused = err;
           else failures.push((err as Error).message);
+
         }
       }
     }),
@@ -264,7 +330,9 @@ function workbookGaps(source: ProgrammeSource, topics: string[], content: Workbo
     if (!topic) continue;
     const acts = content.activities.filter((a) => a.topic === code);
     if (!acts.length) gaps.push(`No activity covers ${code}.`);
-    const covered = new Set(acts.flatMap((a) => [...a.elements, ...a.criteria]).map((c) => c.toUpperCase()));
+    // One list of criteria for the whole module: an activity on any of its topics may show them.
+    const shared = source.modules.find((m) => m.topics.includes(topic))?.criteriaForWholeModule ? content.activities : acts;
+    const covered = new Set([...acts.flatMap((a) => a.elements), ...shared.flatMap((a) => a.criteria)].map((c) => c.toUpperCase()));
     for (const e of topic.elements) if (!covered.has(e.code)) gaps.push(`${code}: element ${e.code} is not covered by any activity.`);
     for (const c of topic.criteria) if (!covered.has(c.code)) gaps.push(`${code}: criterion ${c.code} is not covered by any activity.`);
   }
@@ -289,6 +357,20 @@ function summativeGaps(source: ProgrammeSource, modules: string[], content: Summ
     }
   }
   for (const s of content.sections) if ((s.type === "mcq" || s.type === "multi_select") && s.questions.some((q) => !q.options || q.options.length < 4)) gaps.push(`Section "${s.title}": every multiple-choice question needs four or more options.`);
+  return gaps;
+}
+
+/** What the Mock EISA must have that this one does not: until 23 December 2026 only its marks and options were checked. */
+export function mockGaps(source: ProgrammeSource, plan: StudyUnitPlan, content: SummativeContent): string[] {
+  const gaps: string[] = [];
+  const total = content.sections.reduce((a, s) => a + s.questions.reduce((b, q) => b + q.marks, 0), 0);
+  if (total !== SUMMATIVE.marks) gaps.push(`The marks total ${total}; they must total exactly ${SUMMATIVE.marks}.`);
+  for (const s of content.sections) if ((s.type === "mcq" || s.type === "multi_select") && s.questions.some((q) => !q.options || q.options.length < 4)) gaps.push(`Section "${s.title}": every multiple-choice question needs four or more options.`);
+  const drawn = content.sections.flatMap((s) => s.questions.flatMap((q) => q.criteria)).join(" ").toUpperCase().replace(/([KP]M)-?(\d\d)/g, "$1-$2");
+  for (const u of plan.studyUnits) {
+    const taught = u.primary.map((c) => moduleByCode(source, c)).filter((m): m is SourceModule => !!m && m.component !== "workplace");
+    if (taught.length && !taught.some((m) => drawn.includes(m.code))) gaps.push(`No question draws on Study Unit ${u.number} (${taught.map((m) => m.code).join(", ")}), so outcome ${u.outcomes.join(", ")} is not rehearsed.`);
+  }
   return gaps;
 }
 
@@ -372,6 +454,9 @@ export function fisaPracticalGaps(source: ProgrammeSource, content: FisaPractica
   return gaps;
 }
 
+/** A paper with this few problems is corrected question by question rather than written again. */
+const FEW = (problems: string[]) => problems.length <= 12;
+
 const COVERAGE = /is not covered by any activity|^No activity covers/;
 
 const workbookExtraSchema = z.object({
@@ -396,13 +481,99 @@ async function completeWorkbook(input: BuildInput, plan: StudyUnitPlan, wb: Work
       rubric: [...content.rubric, ...extra.rubric.filter((r) => !known.has(r.criterion.toUpperCase()))],
     };
   };
-  const extra = await askFor(input, `wb-${wb.number}-extra`, workbookExtraSchema, workbookExtraPrompt(input.source, plan, wb, missing), (e) => [
+  const key = `wb-${wb.number}`;
+  const left = (e: z.infer<typeof workbookExtraSchema>) => [
     ...workbookGaps(input.source, wb.topics, merge(e)).filter((g) => COVERAGE.test(g)),
     ...workbookGaps(input.source, wb.topics, { ...content, activities: e.activities }).filter((g) => !COVERAGE.test(g)),
-  ]);
-  const merged = merge(extra);
-  await input.store.write(`wb-${wb.number}.gaps`, workbookGaps(input.source, wb.topics, merged));
-  return merged;
+  ];
+  return closing(input, key, content, async (again) => {
+    const extra = await askFor(input, `${key}-extra`, workbookExtraSchema, workbookExtraPrompt(input.source, plan, wb, missing), left, { fresh: again });
+    const merged = merge(extra);
+    return { content: merged, gaps: workbookGaps(input.source, wb.topics, merged) };
+  });
+}
+
+/** How often a gap in a written piece is gone back to before it is left for a person to look at. */
+export const REPAIR_TRIES = 2;
+
+/**
+ * Closes the gaps of a written piece with a smaller request, twice at most
+ * over all builds, and keeps the piece with its gaps named when that does not
+ * help. With no AI to ask (the documents only put together again) or a
+ * request that fails, the piece stays as it is: a repair never costs a
+ * document that is written.
+ */
+async function closing<T>(input: BuildInput, key: string, written: T, repair: (again: boolean) => Promise<{ content: T; gaps: string[] }>): Promise<T> {
+  let content = written;
+  const start = input.only?.(key) ? 0 : (((await input.store.read(`${key}.tried`)) as { times?: number } | null)?.times ?? 0);
+  // Tried twice with nothing to show for it: not asked for again.
+  if (start >= REPAIR_TRIES && !(await input.store.read(`${key}-extra`))) return written;
+  // The first pass uses the additions already held, which asks nothing.
+  for (let times = Math.min(start, REPAIR_TRIES); ; times += 1) {
+    const again = times > 0 && times < REPAIR_TRIES;
+    try {
+      const result = await repair(again);
+      content = result.content;
+      await input.store.write(`${key}.gaps`, result.gaps);
+      if (!result.gaps.length) return content;
+    } catch (err) {
+      if (err instanceof StudioPausedError) throw err;
+      // An answer that would not come right counts as a try, or Continue would be offered for ever; no answer at all does not.
+      if (!(err instanceof StudioNoAiError) && !(err instanceof StudioFaultError)) await input.store.write(`${key}.tried`, { times: times + 1 });
+      return content;
+    }
+    if (times >= REPAIR_TRIES || input.noAi) return content;
+    await input.store.write(`${key}.tried`, { times: times + 1 });
+  }
+}
+
+const paperFixSchema = z.object({
+  replace: z.array(z.object({ section: z.number().int(), question: z.number().int(), with: questionSchema })).default([]),
+  add: z.array(z.object({ section: z.number().int(), with: questionSchema })).default([]),
+  remove: z.array(z.object({ section: z.number().int(), question: z.number().int() })).default([]),
+});
+type PaperFix = z.infer<typeof paperFixSchema>;
+
+/** The paper with the corrections made: replaced and removed by the numbers it had, added at the end of a section. */
+export function applyPaperFix(content: SummativeContent, fix: PaperFix): SummativeContent {
+  return {
+    ...content,
+    sections: content.sections
+      .map((s, i) => ({
+        ...s,
+        questions: [
+          ...s.questions.flatMap((q, j) => {
+            const here = (x: { section: number; question: number }) => x.section === i + 1 && x.question === j + 1;
+            if (fix.remove.some(here)) return [];
+            return [fix.replace.find(here)?.with ?? q];
+          }),
+          ...fix.add.filter((a) => a.section === i + 1).map((a) => a.with),
+        ],
+      }))
+      .filter((s) => s.questions.length),
+  };
+}
+
+/** A paper's gaps closed by correcting the questions concerned, not by writing the whole paper again. */
+async function completePaper(input: BuildInput, key: string, content: SummativeContent, modules: string[], gapsOf: (c: SummativeContent) => string[]): Promise<SummativeContent> {
+  if (!gapsOf(content).length) return content;
+  let best = content;
+  if (input.noAi) {
+    await input.store.write(`${key}.gaps`, gapsOf(content));
+    return content;
+  }
+  return closing(input, key, content, async () => {
+    const before = gapsOf(best);
+    const tried = ((await input.store.read(`${key}.tried`)) as { times?: number } | null)?.times ?? 0;
+    if (tried >= REPAIR_TRIES && !input.only?.(key)) return { content: best, gaps: before };
+    const fix = await askFor(input, `${key}-fix`, paperFixSchema, paperFixPrompt(input.source, modules, best, before, SUMMATIVE.marks), (f) => gapsOf(applyPaperFix(best, f)), { fresh: true, accept: (p) => p.length < before.length });
+    const next = summativeSchema.safeParse(applyPaperFix(best, fix));
+    if (next.success && gapsOf(next.data).length < before.length) {
+      best = next.data;
+      await input.store.write(key, best);
+    }
+    return { content: best, gaps: gapsOf(best) };
+  });
 }
 
 /** Elements of a topic that no section of its handbook part teaches. */
@@ -419,12 +590,170 @@ async function completeHandbookPart(input: BuildInput, module: SourceModule, cod
   if (!topic) return part;
   const missing = handbookGaps(topic, part);
   if (!missing.length) return part;
-  const extra = await askFor(input, `hb-${code}-extra`, handbookExtraSchema, handbookExtraPrompt(input.source, module, code, missing), (e) =>
-    handbookGaps(topic, { ...part, sections: [...part.sections, ...e.sections] }),
+  return closing(input, `hb-${code}`, part, async (again) => {
+    const extra = await askFor(
+      input,
+      `hb-${code}-extra`,
+      handbookExtraSchema,
+      handbookExtraPrompt(input.source, module, code, missing),
+      (e) => handbookGaps(topic, { ...part, sections: [...part.sections, ...e.sections] }),
+      { fresh: again },
+    );
+    const merged = { ...part, sections: [...part.sections, ...extra.sections] };
+    return { content: merged, gaps: handbookGaps(topic, merged) };
+  });
+}
+
+/** The knowledge and practical topics a study unit teaches, in teaching order. */
+function unitTopics(source: ProgrammeSource, plan: StudyUnitPlan, unitNumber: number): string[] {
+  const unit = plan.studyUnits.find((u) => u.number === unitNumber);
+  return handbookOrder(source, plan).filter((m) => unit?.primary.includes(m.code)).flatMap((m) => m.topics.map((t) => t.code));
+}
+
+/** The pieces of a study unit that are written from its learning design. */
+function designedPieces(source: ProgrammeSource, plan: StudyUnitPlan, docs: DocumentPlan, unitNumber: number): string[] {
+  return [
+    ...unitTopics(source, plan, unitNumber).map((code) => `hb-${code}`),
+    ...docs.workbooks.filter((w) => w.studyUnit === unitNumber).map((w) => `wb-${w.number}`),
+  ];
+}
+
+/**
+ * The study units that need a learning design: those with a design already,
+ * and those with something still to write. A unit written in full before the
+ * Studio made designs is not asked for one.
+ */
+function unitsToDesign(source: ProgrammeSource, plan: StudyUnitPlan, docs: DocumentPlan, held: Set<string>): number[] {
+  return plan.studyUnits
+    .map((u) => u.number)
+    .filter((n) => unitTopics(source, plan, n).length && (held.has(`ld-${n}`) || designedPieces(source, plan, docs, n).some((key) => !held.has(key))));
+}
+
+/**
+ * A study unit's learning design, researched and checked: every fact's source
+ * is opened, and a fact whose page does not hold is dropped before anything
+ * is written from it.
+ */
+async function learningDesignFor(input: BuildInput, plan: StudyUnitPlan, unit: number): Promise<{ design: LearningDesign; dropped: string[] }> {
+  const key = `ld-${unit}`;
+  const saved = (await input.store.read(`${key}.checked`)) as { design: LearningDesign; dropped: string[] } | null;
+  if (saved && !input.only?.(key)) {
+    input.kept?.(key);
+    return saved;
+  }
+  const topics = unitTopics(input.source, plan, unit);
+  const design = await askFor(
+    input,
+    key,
+    learningDesignSchema,
+    learningDesignPrompt(input.source, plan, unit, topics),
+    (d) => topics.filter((code) => !d.topics.some((t) => t.topic === code)).map((code) => `No entry for ${code}.`),
+    { research: true },
   );
-  const merged = { ...part, sections: [...part.sections, ...extra.sections] };
-  await input.store.write(`hb-${code}.gaps`, handbookGaps(topic, merged));
-  return merged;
+  const facts = design.topics.flatMap((t) => t.facts);
+  const sources = [...new Map(facts.map((f) => [`${f.title}|${f.url}`, f])).values()];
+  const checked = await checkReadingList({ items: sources.map((f) => ({ kind: "web" as const, title: f.title, author: "", publisher: "", year: "", url: f.url || "none", topics: [], why: "" })) }, input.fetch);
+  const good = new Set(checked.kept.map((k) => k.title));
+  const result = {
+    design: { ...design, topics: design.topics.map((t) => ({ ...t, facts: t.facts.filter((f) => f.url && good.has(f.title)) })) },
+    dropped: checked.dropped,
+  };
+  await input.store.write(`${key}.checked`, result);
+  return result;
+}
+
+const readMissingSchema = z.object({
+  topics: z.array(z.object({ topic: z.string(), elements: z.array(z.object({ code: z.string().default(""), description: z.string() })).default([]), criteria: z.array(z.object({ code: z.string().default(""), description: z.string() })).default([]) })),
+});
+
+/** Whether the document itself says this, whatever its spacing, line breaks and punctuation. */
+export function saidIn(document: string, words: string): boolean {
+  const flat = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const wanted = flat(words);
+  return wanted.length >= 8 && flat(document).includes(wanted);
+}
+
+/**
+ * Where the reading rules found nothing to teach or no criteria under a
+ * topic, the AI reads those pages (Roland, 23 December 2026: "teach those
+ * same reading skills to Studio. Studio is really a thinking machine"). The
+ * rules come first, because they are free and never invent; the AI's reading
+ * is taken only word for word from the document, so it cannot either. One
+ * small request per module concerned, kept, so it is asked once.
+ */
+export async function readMissing(input: BuildInput): Promise<{ source: ProgrammeSource; found: string[] }> {
+  const { source } = input;
+  const found: string[] = [];
+  const modules: SourceModule[] = [];
+  for (const m of source.modules) {
+    const bare = m.topics.filter((t) => !t.elements.length || (m.component !== "workplace" && !m.criteriaForWholeModule && !t.criteria.length)).map((t) => t.code);
+    const excerpt = bare.length ? topicExcerpts(source, m, bare, 40_000) : "";
+    if (!excerpt) {
+      modules.push(m);
+      continue;
+    }
+    let read: z.infer<typeof readMissingSchema>;
+    try {
+      read = await askFor(input, `read-${m.code}`, readMissingSchema, readMissingPrompt(m, bare, excerpt));
+    } catch (err) {
+      if (err instanceof StudioPausedError) throw err;
+      modules.push(m);
+      continue;
+    }
+    modules.push({
+      ...m,
+      topics: m.topics.map((t) => {
+        const said = bare.includes(t.code) ? read.topics.find((r) => r.topic === t.code) : undefined;
+        if (!said) return t;
+        const place = /(\d{2})$/.exec(t.code)?.[1] ?? "01";
+        const coded = (list: { code: string; description: string }[], prefix: string, form: RegExp) =>
+          list
+            .filter((x) => saidIn(source.text.curriculum, x.description))
+            .map((x, i) => ({ code: form.test(x.code.replace(/\s/g, "")) ? x.code.replace(/\s/g, "").toUpperCase() : `${prefix}${place}${String(i + 1).padStart(2, "0")}`, description: x.description.trim() }));
+        const elements = t.elements.length ? [] : coded(said.elements, m.component === "knowledge" ? "KT" : m.component === "practical" ? "PA" : "WA", /^(?:KT|PA|AK|WA|SE)\d{4}$/i);
+        const criteria = t.criteria.length || m.component === "workplace" ? [] : coded(said.criteria, "IAC", /^IAC\d{4}$/i);
+        if (elements.length) found.push(`${t.code}: ${elements.length} lines to teach read from the curriculum by the AI, word for word.`);
+        if (criteria.length) found.push(`${t.code}: ${criteria.length} assessment criteria read from the curriculum by the AI, word for word.`);
+        return {
+          ...t,
+          elements: elements.length ? elements.map((e) => ({ ...e, kind: /^AK/.test(e.code) ? "applied_knowledge" : m.component === "knowledge" ? "topic_element" : m.component === "practical" ? "practical_activity" : "work_activity" })) : t.elements,
+          criteria: criteria.length ? criteria : t.criteria,
+        };
+      }),
+    });
+  }
+  return { source: found.length ? { ...source, modules } : source, found };
+}
+
+/**
+ * Every written piece's gaps, measured now against the programme as it is
+ * now, by the same rules the build writes them by. The figures kept with a
+ * piece date from the day it was written (23 December 2026).
+ */
+export function measureGaps(source: ProgrammeSource, plan: StudyUnitPlan, answers: Map<string, unknown>): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const docs = documentPlan(source, plan);
+  for (const wb of docs.workbooks) {
+    const held = workbookSchema.safeParse(answers.get(`wb-${wb.number}`));
+    if (!held.success) continue;
+    const extra = workbookExtraSchema.safeParse(answers.get(`wb-${wb.number}-extra`));
+    out.set(`wb-${wb.number}`, workbookGaps(source, wb.topics, extra.success ? { ...held.data, activities: [...held.data.activities, ...extra.data.activities] } : held.data));
+  }
+  for (const sa of docs.summatives) {
+    for (const key of [`sa-${sa.studyUnit}-v1`, `sa-${sa.studyUnit}-v2`]) {
+      const held = summativeSchema.safeParse(answers.get(key));
+      if (held.success) out.set(key, summativeGaps(source, sa.modules, held.data));
+    }
+  }
+  for (const topic of handbookOrder(source, plan).flatMap((m) => m.topics)) {
+    const held = handbookPartSchema.safeParse(answers.get(`hb-${topic.code}`));
+    if (!held.success) continue;
+    const extra = handbookExtraSchema.safeParse(answers.get(`hb-${topic.code}-extra`));
+    out.set(`hb-${topic.code}`, handbookGaps(topic, extra.success ? { ...held.data, sections: [...held.data.sections, ...extra.data.sections] } : held.data));
+  }
+  const mock = summativeSchema.safeParse(answers.get("mock-eisa"));
+  if (mock.success) out.set("mock-eisa", mockGaps(source, plan, mock.data));
+  return out;
 }
 
 /** "18:30 to 20:30" is 120 minutes. */
@@ -492,11 +821,12 @@ export async function studyUnitsFor(input: BuildInput): Promise<StudyUnitPlan> {
  * front, the facilitation plans, the handouts and reading lists and the final
  * assessment were still to come.
  */
-export function expectedAnswers(source: ProgrammeSource, plan: StudyUnitPlan, rules: BuildInput["rules"]): string[] {
+export function expectedAnswers(source: ProgrammeSource, plan: StudyUnitPlan, rules: BuildInput["rules"], held: Set<string> = new Set()): string[] {
   const docs = documentPlan(source, plan);
   const fisa = source.kind === "skills_programme" ? fisaRules(source) : null;
   const order = handbookOrder(source, plan);
   const keys: string[] = [
+    ...unitsToDesign(source, plan, docs, held).map((n) => `ld-${n}`),
     ...docs.workbooks.map((wb) => `wb-${wb.number}`),
     ...docs.summatives.flatMap((sa) => [`sa-${sa.studyUnit}-v1`, `sa-${sa.studyUnit}-v2`]),
     ...order.flatMap((m) => m.topics.map((t) => `hb-${t.code}`)),
@@ -532,11 +862,46 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   const fisa = skills ? fisaRules(source) : null;
   const saRules = summativeRules(source, fisa);
 
+  // First how each study unit is best taught, with research; then the
+  // handbook, which teaches it; then the workbooks, which practise what the
+  // handbook teaches; then the summatives, which assess it. Until 23 December
+  // 2026 the workbooks came first, written without sight of the handbook.
+  const held = input.store.keys ? await input.store.keys() : new Set<string>();
+  const designs = new Map<number, LearningDesign>();
+  const researchNotes: string[] = [];
+  const toDesign = unitsToDesign(source, plan, docs, held);
+  if (toDesign.length) log(`Learning designs: ${toDesign.length}`);
+  failures.push(
+    ...(await pool(toDesign, concurrency, async (unit) => {
+      const { design, dropped } = await learningDesignFor(input, plan, unit);
+      designs.set(unit, design);
+      for (const f of design.topics.flatMap((t) => t.facts)) researchNotes.push(`Study Unit ${unit}: ${f.title} (${f.url}): ${f.statement}`);
+      for (const d of dropped) researchNotes.push(`Study Unit ${unit}: not used, ${d}`);
+    })),
+  );
+  const unitOf = (module: string) => plan.studyUnits.find((u) => u.primary.includes(module))?.number ?? 0;
+
+  // The handbook, a topic at a time.
+  const order = handbookOrder(source, plan);
+  const topics = order.flatMap((m) => m.topics.map((t) => ({ module: m, code: t.code })));
+  log(`Handbook: ${topics.length} parts`);
+  const parts = new Map<string, HandbookPart>();
+  failures.push(
+    ...(await pool(topics, concurrency, async ({ module, code }) => {
+      const written = await askFor(input, `hb-${code}`, handbookPartSchema, handbookPartPrompt(source, module, code, { plan, number: unitOf(module.code) }, designs.get(unitOf(module.code))));
+      const part = await completeHandbookPart(input, module, code, written);
+      parts.set(code, part);
+      style.push(...styleFindings(part, `Handbook ${code}`));
+    })),
+  );
   // Workbooks.
   log(`${docs.workbooks.length} workbooks`);
   failures.push(
     ...(await pool(docs.workbooks, concurrency, async (wb) => {
-      const first = await askFor(input, `wb-${wb.number}`, workbookSchema, workbookPrompt(source, plan, wb), (c) => workbookGaps(source, wb.topics, c));
+      const first = await askFor(input, `wb-${wb.number}`, workbookSchema, workbookPrompt(source, plan, wb, designs.get(wb.studyUnit), handbookDigest(parts, wb.topics)), (c) => workbookGaps(source, wb.topics, c), {
+        // A few codes missed cost one or two more activities, not the whole workbook again.
+        accept: (problems) => problems.length <= 8 && problems.every((x) => COVERAGE.test(x)),
+      });
       const content = await completeWorkbook(input, plan, wb, first);
       style.push(...styleFindings(content, names.workbook(n, wb)));
       const out = await renderWorkbook(ctx, wb, content);
@@ -550,9 +915,16 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   log(`${docs.summatives.length} summative assessments, two versions each`);
   failures.push(
     ...(await pool(docs.summatives, concurrency, async (sa) => {
-      const v1 = await askFor(input, `sa-${sa.studyUnit}-v1`, summativeSchema, summativePrompt(source, plan, sa.studyUnit, sa.modules, 1, [], saRules), (c) => summativeGaps(source, sa.modules, c));
+      const gapsOf = (c: SummativeContent) => summativeGaps(source, sa.modules, c);
+      const taught = handbookDigest(parts, unitTopics(source, plan, sa.studyUnit));
+      const write = async (version: 1 | 2, avoid: string[]) => {
+        const key = `sa-${sa.studyUnit}-v${version}`;
+        const written = await askFor(input, key, summativeSchema, summativePrompt(source, plan, sa.studyUnit, sa.modules, version, avoid, saRules, taught), gapsOf, { accept: FEW });
+        return completePaper(input, key, written, sa.modules, gapsOf);
+      };
+      const v1 = await write(1, []);
       const avoid = v1.sections.flatMap((s) => [s.scenario ?? "", ...s.questions.map((q) => q.prompt)]).filter(Boolean);
-      const v2 = await askFor(input, `sa-${sa.studyUnit}-v2`, summativeSchema, summativePrompt(source, plan, sa.studyUnit, sa.modules, 2, avoid, saRules), (c) => summativeGaps(source, sa.modules, c));
+      const v2 = await write(2, avoid);
       for (const [version, content] of [[1, v1], [2, v2]] as const) {
         style.push(...styleFindings(content, names.summative(n, sa.studyUnit, version)));
         const out = await renderSummative(ctx, sa.studyUnit, version, content, undefined, skills ? saRules : undefined);
@@ -563,19 +935,6 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
     })),
   );
 
-  // The handbook, a topic at a time.
-  const order = handbookOrder(source, plan);
-  const topics = order.flatMap((m) => m.topics.map((t) => ({ module: m, code: t.code })));
-  log(`Handbook: ${topics.length} parts`);
-  const parts = new Map<string, HandbookPart>();
-  failures.push(
-    ...(await pool(topics, concurrency, async ({ module, code }) => {
-      const written = await askFor(input, `hb-${code}`, handbookPartSchema, handbookPartPrompt(source, module, code));
-      const part = await completeHandbookPart(input, module, code, written);
-      parts.set(code, part);
-      style.push(...styleFindings(part, `Handbook ${code}`));
-    })),
-  );
   // The introduction and conclusion: a failure here costs the handbook, not the build.
   failures.push(
     ...(await pool(["hb-front"], 1, async () => {
@@ -608,7 +967,9 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
         facilitationPlanPrompt(source, plan, { number: row.lecture!, studyUnit: row.studyUnit!, minutes, topics: topicsOf, consolidation: !workbook, workbook: workbook ? `Workbook ${workbook.replace(/^SU\d+\s*WB/, "")}` : null }, handbookDigest(parts, topicsOf)),
         (c) => {
           const total = c.segments.reduce((a, s) => a + s.minutes, 0);
-          return total === minutes ? [] : [`The segments add up to ${total} minutes; they must add up to exactly ${minutes}.`];
+          const problems = total === minutes ? [] : [`The segments add up to ${total} minutes; they must add up to exactly ${minutes}.`];
+          if (workbook) for (const code of topicsOf) if (!c.segments.some((s) => s.topic.includes(code) || (s.heading + s.points.join(" ")).includes(code))) problems.push(`No segment teaches ${code}.`);
+          return problems;
         },
       );
       style.push(...styleFindings(content, `Facilitation plan ${row.lecture}`));
@@ -685,12 +1046,9 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
   // skills programme, which has no EISA.
   if (!skills) failures.push(
     ...(await pool(["mock-eisa"], 1, async () => {
-      const mock = await askFor(input, "mock-eisa", summativeSchema, mockEisaPrompt(source, plan), (c) => {
-        const total = c.sections.reduce((a, s) => a + s.questions.reduce((b, q) => b + q.marks, 0), 0);
-        const problems = total === SUMMATIVE.marks ? [] : [`The marks total ${total}; they must total exactly ${SUMMATIVE.marks}.`];
-        for (const s of c.sections) if ((s.type === "mcq" || s.type === "multi_select") && s.questions.some((q) => !q.options || q.options.length < 4)) problems.push(`Section "${s.title}": every multiple-choice question needs four or more options.`);
-        return problems;
-      });
+      const gapsOf = (c: SummativeContent) => mockGaps(source, plan, c);
+      const written = await askFor(input, "mock-eisa", summativeSchema, mockEisaPrompt(source, plan), gapsOf, { accept: FEW });
+      const mock = await completePaper(input, "mock-eisa", written, source.modules.filter((m) => m.component !== "workplace").map((m) => m.code), gapsOf);
       style.push(...styleFindings(mock, "Mock EISA"));
       const out = await renderSummative(ctx, 0, 1, mock, eisaRules(source));
       files.set(`${names.mockEisa(n)}.docx`, out.script);
@@ -703,15 +1061,18 @@ export async function buildProgramme(input: BuildInput): Promise<BuildOutput> {
     ...docs.workbooks.map((w) => `wb-${w.number}`),
     ...docs.summatives.flatMap((s) => [`sa-${s.studyUnit}-v1`, `sa-${s.studyUnit}-v2`]),
     ...topics.map((t) => `hb-${t.code}`),
+    ...(skills ? [] : ["mock-eisa"]),
     ...(fisa ? ["fisa-v1-written", "fisa-v2-written", ...(fisa.practical ? ["fisa-v1-practical", "fisa-v2-practical"] : [])] : []),
   ];
   for (const key of keys) {
     const found = (await input.store.read(`${key}.gaps`)) as string[] | null;
-    if (found?.length) gaps.push(...found.map((g) => `${key}: ${g}`));
+    // Once each: a build that was continued had left the same line several times.
+    if (found?.length) gaps.push(...[...new Set(found)].map((g) => `${key}: ${g}`));
   }
   notes.push({ title: "Source documents", lines: [...source.notes, ...(fisa?.notes ?? [])] });
   notes.push({ title: "Coverage still to check", lines: gaps });
   notes.push({ title: "Documents not built", lines: failures });
+  if (researchNotes.length) notes.push({ title: "Research: facts checked at their source and offered to the handbook", lines: researchNotes });
   notes.push({ title: "Reading lists: sources removed by the check", lines: readingNotes });
   notes.push({ title: "House style to check by eye", lines: style });
   notes.push({

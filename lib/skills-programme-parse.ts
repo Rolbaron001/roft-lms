@@ -103,7 +103,11 @@ function parseOqsf2021(lines: string[], all: string): ParsedSkillsProgramme {
   const spId = /\bSP-?\s?(\d{5,})\b/.exec(all)?.[1];
   const firstNumber = (heading: RegExp, stop: RegExp) => number(/(\d+)/.exec(under(lines, heading, stop).join(" "))?.[1]);
 
-  const title = joined(under(lines, /^1\.3\s+Title\s+Descriptor/i, /^1\.4\b/));
+  // The template's own instruction is sometimes left above the answer: "State
+  // the Occupation, Specialisation, context or Skills Programme context".
+  // SP-260321 answers on the heading's own line: "1.3 Title Descriptor: Moderator".
+  const inline = lines.map((line) => /^1\.3\s+Title\s+Descriptor\s*:\s*(\S.*)$/i.exec(line)?.[1]).find(Boolean);
+  const title = inline ?? joined(under(lines, /^1\.3\s+Title\s+Descriptor/i, /^1\.4\b/).filter((line) => !/^State\s+the\s+Occupation\b/i.test(line)));
   const nqfLevel = firstNumber(/^1\.4\s+NQF\s+Level/i, /^1\.5\b/);
   const totalCredits = firstNumber(/^1\.5\s+Credits/i, /^1\.6\b/);
   const qualityPartner = joined(under(lines, /^1\.8\.1\b/, /^1\.8\.2\b|^1\.9\b/));
@@ -120,9 +124,12 @@ function parseOqsf2021(lines: string[], all: string): ParsedSkillsProgramme {
   const dates = cover ? Array.from(cover[1].matchAll(/\d{1,2}\s+[A-Za-z]+\s+\d{4}/g)).map((one) => dayInWords(one[0])) : [];
 
   // The modules, as listed under 6.1 Components: "900537-000-00-KM-01".
+  // "900449-000-00- KM-01" with a space, in SP-250708.
   const components = under(lines, /^6\.\s+RULES\s+OF\s+COMBINATION/i, /^7\.\s/).join(" ");
   const moduleCodes = [
-    ...new Set(Array.from(components.matchAll(/\b(\d{6}-\d{3}-\d{2})-(KM|PM|WM)-(\d{2})\b/g)).map((match) => match[0])),
+    ...new Set(
+      Array.from(components.matchAll(/\b(\d{6}-\d{3}-\d{2})(?:-\d{2})?-?\s*(KM|PM|WM)-?\s*(\d{2})\b/g)).map((match) => `${match[1]}-${match[2]}-${match[3]}`),
+    ),
   ];
 
   // 7.1 Exit Level Outcomes (ELO) 1: the outcome, then its criteria as bullets
@@ -149,8 +156,13 @@ function parseOqsf2021(lines: string[], all: string): ParsedSkillsProgramme {
     else if (!inCriteria) current.description = current.description ? `${current.description} ${line}` : line;
   }
 
+  // The template prints room for more outcomes than a programme has: "7.3 Exit
+  // Level Outcomes (ELO) 3:" over "N/A" (SP-250805).
+  const outcomes = exitLevelOutcomes.filter((one) => !/^(?:N\/?A\.?)?$/i.test(one.description.trim()));
+
   if (!spId) notes.push("No Skills Programme ID (SP-number) was found. Enter it by hand.");
-  if (exitLevelOutcomes.length === 0) notes.push("No Exit Level Outcomes were found in the Skills Programme Document.");
+  if (outcomes.length === 0) notes.push("No Exit Level Outcomes were found in the Skills Programme Document.");
+  for (const one of outcomes) if (one.criteria.length === 0) notes.push(`Exit Level Outcome ${one.number} has no associated assessment criteria. Check the document.`);
   if (moduleCodes.length === 0) notes.push("The Skills Programme Document lists no module codes under Rules of Combination.");
 
   return {
@@ -169,7 +181,7 @@ function parseOqsf2021(lines: string[], all: string): ParsedSkillsProgramme {
     lastEnrolmentDate: dates[2] ?? null,
     lastAchievementDate: dates[3] ?? null,
     moduleCodes,
-    exitLevelOutcomes,
+    exitLevelOutcomes: outcomes,
     notes,
   };
 }
@@ -226,8 +238,9 @@ export function parseSkillsProgrammeDocument(text: string): ParsedSkillsProgramm
   const content = detail(lines, 10) ?? all;
   const moduleCodes = [
     ...new Set(
-      Array.from(content.matchAll(/\b(\d{6}-?\d{3})-((?:KM|PM|WM))-(\d{2})\b/g)).map(
-        (match) => `${match[1].replace("-", "")}-${match[2]}-${match[3]}`,
+      // "900045-000-00-KM-01" in SP-211007, which keeps its hyphens.
+      Array.from(content.matchAll(/\b(\d{6}-?\d{3}(?:-\d{2})?)-((?:KM|PM|WM))-(\d{2})\b/g)).map(
+        (match) => `${match[1].length > 10 ? match[1] : match[1].replace("-", "")}-${match[2]}-${match[3]}`,
       ),
     ),
   ];
@@ -241,22 +254,47 @@ export function parseSkillsProgrammeDocument(text: string): ParsedSkillsProgramm
     const block = lines.slice(eloStart + 1, eloEnd === -1 ? undefined : eloEnd);
     let current: (typeof exitLevelOutcomes)[number] | null = null;
     let inCriteria = false;
-    for (const line of block) {
+    // Four layouts, all published: outcomes numbered 1, 2, 3; numbered as in the
+    // qualification they come from, with criteria headed "for Exit Level Outcome
+    // 4" (SP-220322); one outcome with no number (SP-220319, SP-220321); and
+    // "ELO 1:" over "AAC for ELO 1:" (SP-211007). Only the first was read until
+    // 23 December 2026.
+    const start = (number: number, description: string) => {
+      current = { number, description: description.trim(), criteria: [] };
+      exitLevelOutcomes.push(current);
+      inCriteria = false;
+    };
+    for (const written of block) {
+      const line = written.replace(/^\([a-z]\)\s+/i, "");
+      const elo = /^ELO\s*(\d+)\s*[:.]\s*(.+)/i.exec(line);
+      if (elo) {
+        start(Number(elo[1]), elo[2]);
+        continue;
+      }
+      const criteriaFor = /^(?:AAC|Associated\s+Assessment\s+Criteria)\s+for\s+(?:ELO|Exit\s+Level\s+Outcome)\s*(\d+)/i.exec(line);
+      if (criteriaFor) {
+        current = exitLevelOutcomes.find((one) => one.number === Number(criteriaFor[1])) ?? null;
+        if (!current) notes.push(`Criteria are listed for Exit Level Outcome ${criteriaFor[1]}, but no such outcome was found.`);
+        inCriteria = true;
+        continue;
+      }
       if (/^Exit\s+Level\s+Outcome\b/i.test(line) || /^and\s+Associated\s+Assessment/i.test(line) || /^Criteria\s+\(AAC\)/i.test(line)) {
         inCriteria = false;
         continue;
       }
       const outcome = /^(\d+)\.\s+(.+)/.exec(line);
       if (outcome && !inCriteria) {
-        current = { number: Number(outcome[1]), description: outcome[2].trim(), criteria: [] };
-        exitLevelOutcomes.push(current);
+        start(Number(outcome[1]), outcome[2]);
         continue;
       }
       if (/^Associated\s+Assessment\s+Criteria/i.test(line)) {
         inCriteria = true;
         continue;
       }
-      if (!current) continue;
+      if (!current) {
+        if (!inCriteria && exitLevelOutcomes.length === 0) start(1, line);
+        continue;
+      }
       const bullet = /^(?:o|•||-)\s+(.+)/.exec(line);
       if (inCriteria && bullet) {
         current.criteria.push(bullet[1].trim());

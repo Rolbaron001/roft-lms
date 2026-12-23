@@ -32,6 +32,8 @@ export type SourceModule = {
   credits: number | null;
   nqfLevel: number | null;
   topics: SourceTopic[];
+  /** The curriculum gives one list of criteria for all of the module's topics; the first topic holds it. */
+  criteriaForWholeModule?: boolean;
 };
 
 export type ExitLevelOutcome = { number: string; description: string; criteria: string[] };
@@ -386,6 +388,40 @@ export const readingListSchema = z.object({
     .min(4),
 });
 export type ReadingListContent = z.infer<typeof readingListSchema>;
+
+/* ------------------------------------------------------------------ */
+/* The learning design of a study unit, thought out before it is written */
+
+/**
+ * How a study unit is best taught, with what the web says about its topics
+ * (Roland, 23 December 2026: the Studio must "conduct research to populate
+ * learning material and also add creativity to determine how to best convey
+ * the learning to students. All this focused on the learning objectives").
+ * The handbook, workbooks and summatives of the unit are written from it, so
+ * they tell one story rather than three.
+ */
+export const learningDesignSchema = z.object({
+  /** How the unit leads a learner from where they enter to its outcome. */
+  approach: z.string().min(20),
+  /** One fictional workplace the unit's examples and activities return to. */
+  workplace: z.object({ organisation: z.string(), context: z.string(), people: z.array(z.string()).default([]) }),
+  topics: z
+    .array(
+      z.object({
+        topic: z.string(),
+        /** The way in: an analogy, a problem, a worked case, a comparison. */
+        approach: z.string(),
+        /** What learners usually get wrong. */
+        misconception: z.string().default(""),
+        example: z.string(),
+        /** What the learner does to show the criteria are met. */
+        practice: z.string(),
+        facts: z.array(z.object({ statement: z.string().min(10), title: z.string().min(3), url: z.string().default("") })).default([]),
+      }),
+    )
+    .min(1),
+});
+export type LearningDesign = z.infer<typeof learningDesignSchema>;
 
 /** A reading-list entry after the studio has checked it, with what the check found. */
 export type CheckedReading = ReadingListContent["items"][number] & { checked: string };

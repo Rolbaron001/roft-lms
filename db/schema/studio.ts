@@ -51,6 +51,25 @@ export const studioProjects = pgTable(
      */
     signedOffAt: timestamp("signed_off_at", { withTimezone: true }),
     signedOffById: uuid("signed_off_by_id").references(() => users.id, { onDelete: "set null" }),
+    /**
+     * The run in progress (23 December 2026). Pressing Build or Continue
+     * lets the Studio use that person's own AI extension for this one
+     * programme until it is finished or somebody presses Stop, also after
+     * they sign out (Roland's decision). `runById` is that permission: no
+     * person, no run. Everything else the extension does still ends with the
+     * sitting.
+     */
+    runById: uuid("run_by_id").references(() => users.id, { onDelete: "set null" }),
+    /** units or build. */
+    runStage: text("run_stage"),
+    /** The instructions of a document being written again, by key. */
+    runGuidance: jsonb("run_guidance"),
+    /** The token clock: when a run that ran out of allowance carries on by itself. */
+    resumeAt: timestamp("resume_at", { withTimezone: true }),
+    /** Written every minute by the server doing the work, so a run cut off by a restart is seen and taken up again. */
+    heartbeatAt: timestamp("heartbeat_at", { withTimezone: true }),
+    /** Times in a row it carried on by itself without finishing a piece. */
+    runRetries: integer("run_retries").notNull().default(0),
     /** The folder import it was sent to, once sent. */
     ingestJobId: uuid("ingest_job_id"),
     createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),

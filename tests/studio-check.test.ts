@@ -36,7 +36,10 @@ describe("the check before Continue (D148)", () => {
   it("corrects credits the documents settle, and says what it changed", () => {
     const fixed = correctFromDocuments(source);
     expect(fixed.source.modules.map((m) => m.credits)).toEqual([4, 12]);
-    expect(fixed.corrected).toHaveLength(2);
+    expect(fixed.corrected).toHaveLength(3);
+    // Names a better reading gives, in one line (23 December 2026).
+    expect(fixed.corrected[2]).toContain("titles or weights completed from the curriculum");
+    expect(fixed.source.modules[0].title).toBe("Introduction to occupational training");
     expect(fixed.corrected[0]).toContain("KM-01: 0 credits corrected to 4");
     expect(fixed.warnings).toEqual([]);
   });

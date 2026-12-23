@@ -93,7 +93,8 @@ describe("what the document actually holds", () => {
     // "KM-02-KT02" in the document, a misprinted module number, and was
     // dropped with its six criteria. 190 since 22 December: KM-03-KT06's two
     // are coded "IAC00601" and "IAC00602", a zero too many, and were not read.
-    expect(criteria.length).toBe(190);
+    // 194 since 23 December: PM-01-PS03's four, headed PM-01-PS02 by a slip.
+    expect(criteria.length).toBe(194);
     const misprinted = criteria.filter((c) => /grooming standards|appearance for commercial cleaner/.test(c.description));
     expect(misprinted.map((c) => c.code)).toEqual(["IAC0601", "IAC0602"]);
     expect(misprinted.some((c) => /IAC/.test(c.description))).toBe(false);
@@ -105,7 +106,8 @@ describe("what the document actually holds", () => {
     );
 
     // 595, not 592: the same topic's three elements.
-    expect(elements.length).toBe(595);
+    // 604 since 23 December: PM-01-PS03's nine.
+    expect(elements.length).toBe(604);
   });
 
   it("reads a topic whose heading misprints its module number as its own module's", () => {
@@ -209,9 +211,10 @@ describe("what it still refuses to guess at", () => {
   it("reports the faults the document really has", () => {
     const notes = parsed.notes ?? [];
 
-    // A module lists a practical skill in its summary and then never gives
-    // guidelines for it.
-    expect(notes.join(" ")).toContain("PM-01-PS03");
+    // PM-01-PS03 was reported here as having no guidelines. It has them, under
+    // the heading "1.2.3 PM-01-PS02: Collect consumables and chemicals".
+    expect(notes.join(" ")).not.toContain("PM-01-PS03");
+    expect(parsed.modules.flatMap((module) => module.topics).find((one) => one.code === "PM-01-PS03")?.elements.length).toBe(9);
     // Two codes are used twice in the document; both are kept and named (D58).
     expect(notes.join(" ")).toContain("the same code");
     // One module's topic weights do not come to 100.

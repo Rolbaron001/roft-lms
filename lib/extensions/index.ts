@@ -433,6 +433,8 @@ export async function runExtension(
     answerFile?: string;
     /** A writing task that reads no files: see the provider contract (lib/extensions/base.ts). */
     plain?: boolean;
+    /** With `plain`: may search and read the web, where the provider can. */
+    research?: boolean;
     /**
      * Writing that only rearranges content already written by the person's
      * own model and checked: asked of the provider's lighter model where it
@@ -525,6 +527,7 @@ export async function runExtension(
     maxOutputTokens: input.maxOutputTokens,
     workdir: input.workdir,
     plain: input.plain,
+    research: input.research,
     tenantId: session.organisationId,
     token,
   });

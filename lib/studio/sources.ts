@@ -106,13 +106,47 @@ function titleFromQualification(fullCode: string, text: string): string | null {
   const at = flat.indexOf(fullCode);
   if (at < 0) return null;
   const rest = flat.slice(at + fullCode.length, at + fullCode.length + 300).replace(/^[\s,:-]+/, "");
-  const m = rest.match(/^(.*?)(?:,\s*(?:NQF\s*)?Level\b|\s+(?:NQF\s*)?Level\s*\d|,\s*\d+\s*Credits)/i);
+  const m = rest.match(/^(.*?)(?:,\s*(?:NQF\s*)?Level\b|\s+(?:NQF\s*)?Level\s*\d|[,;]\s*NQF\s*\d|,\s*\d+\s*Credits)/i);
   return m ? m[1].trim() : null;
 }
 
 function shortCode(code: string): string {
   const m = code.match(/([KPW]M)-?(\d{1,2})$/i);
   return m ? `${m[1].toUpperCase()}-${m[2].padStart(2, "0")}` : code;
+}
+
+/**
+ * Which of the curriculum's modules the programme's own document lists.
+ *
+ * By title first, then by code: a skills programme's document may keep the
+ * codes of the qualification its modules came from. SP-260321 lists KM-07
+ * Moderation principles and practices, which its curriculum calls KM-02;
+ * SP-250710 lists five knowledge modules numbered 01 and 03 to 06 that its
+ * curriculum numbers 01 to 05. By code alone each lost a module.
+ */
+export function listedModules(moduleCodes: string[], modules: SourceModule[], text: string): { own: Set<string>; notes: string[]; missing: string[] } {
+  const key = (title: string) => title.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const flat = text.replace(/\s+/g, " ");
+  const own = new Set<string>();
+  const notes: string[] = [];
+  const missing: string[] = [];
+  for (const full of moduleCodes) {
+    const code = shortCode(full);
+    const title = key(flat.match(new RegExp(`${code.replace("-", "-?\\s*")}\\b[\\s,:.-]*([A-Za-z][^,;]{8,160})`))?.[1] ?? "");
+    const same = modules.filter((m) => {
+      const k = key(m.title);
+      return m.code.slice(0, 2) === code.slice(0, 2) && k.length >= 10 && title.length >= 10 && (title.startsWith(k.slice(0, 40)) || k.startsWith(title.slice(0, 40)));
+    });
+    const byCode = modules.find((m) => m.code === code);
+    const found = same.length === 1 ? same[0] : byCode;
+    if (!found) {
+      missing.push(code);
+      continue;
+    }
+    own.add(found.code);
+    if (found.code !== code) notes.push(`The programme's own document lists "${found.title}" as ${code}; the curriculum specifies it as ${found.code}. The curriculum's code is used.`);
+  }
+  return { own, notes, missing };
 }
 
 export async function readProgrammeSources(files: SourceFile[]): Promise<ProgrammeSource> {
@@ -158,7 +192,8 @@ export async function readProgrammeSources(files: SourceFile[]): Promise<Program
       component: m.component,
       title: tidyTitle(title),
       credits: m.credits,
-      nqfLevel: m.nqfLevel ?? qualification.nqfLevel,
+      nqfLevel: m.nqfLevel || qualification.nqfLevel,
+      ...(m.criteriaForWholeModule ? { criteriaForWholeModule: true } : {}),
       topics: m.topics.map((t) => ({
         code: t.code,
         title: tidyTitle(mendTitle(t.title, t.code, curriculumText)),
@@ -171,7 +206,8 @@ export async function readProgrammeSources(files: SourceFile[]): Promise<Program
 
   // A part qualification or skills programme is built from its own modules
   // only: its curriculum is often the whole qualification's.
-  const listed = new Set((qualification.moduleCodes ?? []).map(shortCode));
+  const { own: listed, notes: renamed, missing } = listedModules(qualification.moduleCodes ?? [], all, qualificationText);
+  notes.push(...renamed);
   const own = listed.size ? all.filter((m) => listed.has(m.code)) : all;
   const narrow = (qualification.kind === "part" || qualification.kind === "skills_programme") && own.length > 0 && own.length < all.length;
   const modules = narrow ? own : all;
@@ -193,7 +229,10 @@ export async function readProgrammeSources(files: SourceFile[]): Promise<Program
   if (listed.size && !narrow) {
     for (const m of modules) if (!listed.has(m.code)) notes.push(`${m.code} is in the curriculum but not in the ${qualification.kind === "skills_programme" ? "Skills Programme Document" : "qualification document's rules"}.`);
   }
-  for (const code of listed) if (!modules.some((m) => m.code === code)) notes.push(`${code} is listed in the ${qualification.kind === "skills_programme" ? "Skills Programme Document" : "qualification document"} but could not be read from the curriculum.`);
+  if (which.assessment >= 0 && !assessmentText.trim()) {
+    notes.push(`The assessment specification (${files[which.assessment].filename}) has no text that can be read; it is probably a scan. The Mock EISA would be written without it. Upload a copy whose text can be selected.`);
+  }
+  for (const code of missing) notes.push(`${code} is listed in the ${qualification.kind === "skills_programme" ? "Skills Programme Document" : "qualification document"} but could not be read from the curriculum.`);
 
   const saqaId = qualification.saqaId ?? files.map((f) => f.filename.match(/\b(\d{5,6})\b/)?.[1]).find(Boolean) ?? "";
   const title = qualification.title ?? (curriculum.qualification.title && curriculum.qualification.title.length < 90 ? curriculum.qualification.title : "") ?? "";

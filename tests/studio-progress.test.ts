@@ -45,7 +45,7 @@ describe("the working panel", () => {
   it("shows what is being written now and when the last piece finished", () => {
     expect(working).toMatch(/Now writing \{pieceName\(p\.key\)\}/);
     expect(working).toMatch(/Last piece finished \{ago\(lastPieceAt\)\} ago/);
-    expect(projects).toMatch(/ask: watched\(id, sessionAsk\(session\)\)/);
+    expect(projects).toMatch(/ask: watched\(id, extensionAsk\(session, id\)\)/);
     expect(projects).toMatch(/forgetWriting\(id\)/);
     expect(read("app/studio/[id]/page.tsx")).toMatch(/\{\.\.\.writingNow\(project\.id\)\}/);
   });

@@ -1,8 +1,8 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import JSZip from "jszip";
-import { withTenant } from "@/db/client";
-import { aiImportJobs, sessions, studioAnswers, studioFiles, studioProjects, users } from "@/db/schema";
+import { withPlatformScope, withTenant } from "@/db/client";
+import { aiImportJobs, aiRuns, studioAnswers, studioFiles, studioProjects, users } from "@/db/schema";
 
 /** The approver's name, for "Approved by". */
 const approverName = sql<string | null>`${users.firstName} || ' ' || ${users.lastName}`;
@@ -16,10 +16,11 @@ import { ingestUpload } from "../folder-import";
 import { recordAudit } from "../audit";
 import { documentLook } from "../document-look";
 import type { AuthenticatedSession } from "../session";
-import { afterCriteria, buildProgramme, expectedAnswers, studyUnitsFor, type Ask, type BuildInput, type Store } from "./build";
+import { afterCriteria, buildProgramme, expectedAnswers, measureGaps, readMissing, StudioNoAiError, StudioPausedError, studyUnitsFor, type Ask, type BuildInput, type Store } from "./build";
 import { correctFromDocuments, criteriaBlock, runCheck, writingStatus, type StudioCheck } from "./check";
 import { readProgrammeSources } from "./sources";
-import { REPLY_ONLY, STUDIO_MAX_OUTPUT } from "./ask";
+import { REPLY_ONLY, RESEARCH_REPLY, STUDIO_MAX_OUTPUT } from "./ask";
+import { minutesLeft, RETRY_FAULT, USUAL_SECONDS } from "./clock";
 import { checkStudyUnits } from "./plan";
 import { studyUnitsSchema, type ProgrammeSource, type StudyUnitPlan } from "./model";
 import type { Look } from "./ooxml";
@@ -86,9 +87,14 @@ export async function listProjects(session: AuthenticatedSession) {
     const checks = rows.length
       ? await tx.select({ projectId: studioAnswers.projectId, value: studioAnswers.value }).from(studioAnswers).where(and(eq(studioAnswers.key, "check"), inArray(studioAnswers.projectId, rows.map((r) => r.project.id))))
       : [];
-    const left = new Map(checks.map((c) => [c.projectId, ((c.value as StudioCheck).written ?? []).reduce((a, w) => a + w.total - w.done, 0)]));
+    const left = new Map(checks.map((c) => [c.projectId, piecesLeft(c.value as StudioCheck)]));
     return rows.map((r) => ({ ...r.project, approvedBy: r.approvedBy, signedOffBy: r.signedOffBy, stillToWrite: left.get(r.project.id) ?? 0 }));
   });
+}
+
+/** What Continue still has to do: pieces not written, and written ones with gaps it goes back to. */
+export function piecesLeft(check: Pick<StudioCheck, "written" | "repairs"> | null | undefined): number {
+  return (check?.written ?? []).reduce((a, w) => a + w.total - w.done, 0) + (check?.repairs ?? 0);
 }
 
 /** Changes the programme's brief; what is written from now on follows it, what is written already stays until it is written again. */
@@ -127,12 +133,16 @@ export async function getProject(session: AuthenticatedSession, id: string) {
     // build the check is hours old (101321, 21 December 2026: "3 of 141" above
     // a table that still said 0). Only the keys are read, never the documents.
     let check = (checkRow?.value as StudioCheck | undefined) ?? null;
-    if (check && plan?.success) {
-      const keys = await tx.select({ key: studioAnswers.key }).from(studioAnswers).where(eq(studioAnswers.projectId, id));
-      const expected = expectedAnswers(project.source as ProgrammeSource, plan.data, scheduleRules(project.settings as StudioSettings));
-      check = { ...check, written: writingStatus(expected, new Map(keys.map((k) => [k.key, true]))).written, countedAt: new Date().toISOString() };
+    let remaining: string[] = [];
+    if (plan?.success) {
+      const keys = new Set((await tx.select({ key: studioAnswers.key }).from(studioAnswers).where(eq(studioAnswers.projectId, id))).map((k) => k.key));
+      const expected = expectedAnswers(project.source as ProgrammeSource, plan.data, scheduleRules(project.settings as StudioSettings), keys);
+      remaining = expected.filter((key) => !keys.has(key) && !keys.has(`${key}.checked`));
+      if (check) check = { ...check, written: writingStatus(expected, new Map([...keys].map((k) => [k, true]))).written, countedAt: new Date().toISOString() };
     }
-    return { project, files, plan: plan?.success ? plan.data : null, check, qualificationId: sent?.qualificationId ?? null, importStatus: sent?.status ?? null };
+    // Who the run in progress belongs to, for "started by".
+    const [runBy] = project.runById ? await tx.select({ name: approverName }).from(users).where(eq(users.id, project.runById)).limit(1) : [];
+    return { project, files, plan: plan?.success ? plan.data : null, check, remaining, runBy: runBy?.name ?? null, qualificationId: sent?.qualificationId ?? null, importStatus: sent?.status ?? null };
   });
 }
 
@@ -178,26 +188,69 @@ function storeFor(session: AuthenticatedSession, projectId: string): Store {
           .onConflictDoUpdate({ target: [studioAnswers.projectId, studioAnswers.key], set: { value: value as object, updatedAt: new Date() } }),
       );
     },
+    async keys() {
+      const rows = await withTenant(session.organisationId, (tx) => tx.select({ key: studioAnswers.key }).from(studioAnswers).where(eq(studioAnswers.projectId, projectId)));
+      return new Set(rows.map((r) => r.key));
+    },
   };
 }
 
-/** The person's sitting still has the extension on: checked before every question, so signing out stops a build. */
-async function stillOn(session: AuthenticatedSession): Promise<boolean> {
-  const [row] = await withTenant(session.organisationId, (tx) =>
-    tx.select({ on: sessions.aiOnSince, revoked: sessions.revokedAt, ends: sessions.absoluteExpiresAt }).from(sessions).where(eq(sessions.id, session.sessionId)).limit(1),
+/**
+ * The session a run works under, for the person who started it.
+ *
+ * Until 23 December 2026 a build belonged to the sitting it was started in and
+ * stopped when the person signed out, so a build of many hours needed them to
+ * stay. Roland's decision that day: pressing Build or Continue lets the Studio
+ * use their AI extension for that one programme until it is finished or
+ * stopped. The person must still be active, hold the studio grant and have
+ * their extension set up and enabled in Settings; `runExtension` checks the
+ * last two at every request. No roles or permissions come with it.
+ */
+async function runSession(organisationId: string, userId: string): Promise<AuthenticatedSession | null> {
+  const [person] = await withTenant(organisationId, (tx) =>
+    tx.select({ email: users.email, firstName: users.firstName, lastName: users.lastName, status: users.status, studio: users.programmeStudio }).from(users).where(eq(users.id, userId)).limit(1),
   );
-  return !!row && row.on !== null && row.revoked === null && row.ends > new Date();
+  if (!person || person.status !== "active" || !person.studio) return null;
+  return { sessionId: "", userId, organisationId, email: person.email, firstName: person.firstName, lastName: person.lastName, roles: [], permissions: [], mustChangePassword: false, aiOn: true, programmeStudio: true };
+}
+
+const STOPPED = "Stopped. Everything written so far is kept; press Continue to carry on.";
+
+/** The run is still allowed: asked before every question, so Stop takes effect at the next one. */
+async function assertRunAllowed(session: AuthenticatedSession, id: string) {
+  const [row] = await withTenant(session.organisationId, (tx) => tx.select({ runById: studioProjects.runById }).from(studioProjects).where(eq(studioProjects.id, id)).limit(1));
+  if (row?.runById !== session.userId) throw new StudioPausedError(STOPPED);
+}
+
+/**
+ * Two requests at a time over all programmes: each runs a program of its own
+ * on a server with 2 GB, and two programmes waiting for the same allowance
+ * start together when it opens.
+ */
+const SLOTS = 2;
+let inUse = 0;
+const queue: (() => void)[] = [];
+async function withSlot<T>(work: () => Promise<T>): Promise<T> {
+  if (inUse >= SLOTS) await new Promise<void>((resolve) => queue.push(resolve));
+  else inUse += 1;
+  try {
+    return await work();
+  } finally {
+    const next = queue.shift();
+    if (next) next();
+    else inUse -= 1;
+  }
 }
 
 /** The person's own AI extension, Gemini or Claude, as the studio's question. */
-function sessionAsk(session: AuthenticatedSession): Ask {
-  return async ({ task, system, prompt, lighter }) => {
-    if (!(await stillOn(session))) throw new StudioError("Your AI extension was switched off or you signed out; the build has paused. Switch it on and press Continue.");
+function extensionAsk(session: AuthenticatedSession, projectId: string): Ask {
+  return async ({ task, system, prompt, lighter, research }) => {
+    await assertRunAllowed(session, projectId);
     // In the reply, for every provider: see lib/studio/ask.ts for why not a file.
     const result = await runExtension(
-      { ...session, aiOn: true },
+      session,
       // Plain: the Studio's own prompt and no agent around it (20 December 2026).
-      { task, system, prompt: `${prompt}\n\n${REPLY_ONLY}`, timeoutMs: 30 * 60_000, maxOutputTokens: STUDIO_MAX_OUTPUT, plain: true, lighter },
+      { task, system, prompt: `${prompt}\n\n${research ? RESEARCH_REPLY : REPLY_ONLY}`, timeoutMs: 30 * 60_000, maxOutputTokens: STUDIO_MAX_OUTPUT, plain: true, lighter, research },
     );
     if (!result.ok) throw new StudioError(result.error ?? "The AI extension did not answer.");
     return result.text ?? "";
@@ -239,6 +292,8 @@ async function answerToCriteria(session: AuthenticatedSession, id: string, sourc
   for (const [key, value] of rewritten) await store.write(key, value);
   if (!aside.length) return null;
   await withTenant(session.organisationId, async (tx) => {
+    // The tries at closing its gaps belong to the old piece, not to the one written in its place.
+    await tx.delete(studioAnswers).where(and(eq(studioAnswers.projectId, id), inArray(studioAnswers.key, aside.map((key) => `${key}.tried`))));
     const keys = aside.flatMap((key) => [key, `${key}.gaps`]);
     await tx.delete(studioAnswers).where(and(eq(studioAnswers.projectId, id), inArray(studioAnswers.key, keys.map((key) => `${SET_ASIDE}${key}`))));
     await tx
@@ -251,10 +306,12 @@ async function answerToCriteria(session: AuthenticatedSession, id: string, sourc
 }
 
 /** Runs the check (D148), keeps the corrected programme and the report. */
-async function checkAndSave(session: AuthenticatedSession, id: string, source: ProgrammeSource, plan: StudyUnitPlan | null, rules: BuildInput["rules"]) {
+async function checkAndSave(session: AuthenticatedSession, id: string, source: ProgrammeSource, plan: StudyUnitPlan | null, rules: BuildInput["rules"], found: string[] = []) {
   const criteria = plan ? await answerToCriteria(session, id, source, plan) : null;
-  const result = runCheck(source, plan, (s) => expectedAnswers(s, plan!, rules), await answersOf(session, id));
+  const answers = await answersOf(session, id);
+  const result = runCheck(source, plan, (s) => expectedAnswers(s, plan!, rules, new Set(answers.keys())), answers, (s) => measureGaps(s, plan!, answers));
   if (criteria) result.check.corrected.push(criteria);
+  result.check.corrected.push(...found);
   if (result.check.corrected.length) await setStatus(session, id, { source: result.source });
   await storeFor(session, id).write("check", result.check);
   return result;
@@ -337,7 +394,7 @@ export function writingNow(projectId: string): WritingNow {
 
 /** The ask, with what is being written recorded for the page while it is. */
 function watched(projectId: string, ask: Ask): Ask {
-  return async (input) => {
+  return (input) => withSlot(async () => {
     const key = input.task.replace(/^studio:/, "");
     const counts = tries.get(projectId) ?? new Map<string, number>();
     tries.set(projectId, counts);
@@ -351,7 +408,7 @@ function watched(projectId: string, ask: Ask): Ask {
     } finally {
       now.delete(key);
     }
-  };
+  });
 }
 
 function forgetWriting(projectId: string) {
@@ -366,6 +423,7 @@ export const BUILDING = "Building the programme.";
 
 /** What the build says it has started on, said to the person watching. */
 const STAGES: [RegExp, string][] = [
+  [/^Learning designs:/, "Working out how each study unit is best taught, with research."],
   [/^\d+ workbooks/, "Writing the workbooks."],
   [/^\d+ summative/, "Writing the summative assessments, two versions each."],
   [/^Handbook:/, "Writing the learner handbook, one topic at a time."],
@@ -373,6 +431,11 @@ const STAGES: [RegExp, string][] = [
   [/^Handouts for/, "Writing the handouts and checking the reading lists."],
   [/^FISA:/, "Writing the FISA, two versions."],
 ];
+
+/** Says the run is alive; a missed beat is made up a minute later. */
+async function setHeartbeat(session: AuthenticatedSession, id: string) {
+  await withTenant(session.organisationId, (tx) => tx.update(studioProjects).set({ heartbeatAt: new Date() }).where(eq(studioProjects.id, id))).catch(() => {});
+}
 
 async function setStatus(session: AuthenticatedSession, id: string, values: Partial<typeof studioProjects.$inferInsert>) {
   await withTenant(session.organisationId, (tx) => tx.update(studioProjects).set({ ...values, updatedAt: new Date() }).where(eq(studioProjects.id, id)));
@@ -390,6 +453,11 @@ export function handEdited(files: { path: string; kind: string; editedAt: Date |
 /**
  * Starts work in the background and returns at once; the page shows progress.
  * `stage` "units" proposes the study units; "build" writes every document.
+ *
+ * It also records that this person lets the Studio use their AI extension for
+ * this programme until the work is finished or somebody presses Stop; the
+ * clock (`takeUpRuns`) carries on by that record after the allowance resets or
+ * the server restarts.
  */
 export async function startStudio(session: AuthenticatedSession, id: string, stage: "units" | "build", guidance?: Record<string, string>) {
   assertStudio(session);
@@ -397,7 +465,11 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
   if (!state.on) throw new StudioError("Switch on your AI extension first, at the top of the page.");
   const found = await getProject(session, id);
   if (!found) throw new StudioError("That project was not found.");
-  if (running.has(id)) return;
+  if (running.has(id)) {
+    // Stopped and started again before the pieces in hand were finished: the same run carries on.
+    if (!found.project.runById) await setStatus(session, id, { runById: session.userId, runStage: stage });
+    return;
+  }
   // Nothing written or proposed again once it is approved for the LMS: the LMS would upload a different programme from the one signed off.
   if (signedOff(found.project)) throw new StudioError(LOCKED);
   if (stage === "build" && !found.project.approvedAt) throw new StudioError("Approve the study units first.");
@@ -406,18 +478,118 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
     const edited = Object.keys(guidance).flatMap((key) => handEdited(found.files, key));
     if (edited.length) throw new StudioError(`${edited.join(", ")} ${edited.length === 1 ? "was" : "were"} corrected by hand, so writing it again would not replace the corrections. Mark it for editing and correct it by hand instead.`);
   }
-  running.set(id, new Date());
+  const own = await runSession(session.organisationId, session.userId);
+  if (!own) throw new StudioAccessError("Not found.");
+  await setStatus(session, id, { runById: session.userId, runStage: stage, runGuidance: guidance ?? null, resumeAt: null, runRetries: 0, heartbeatAt: new Date() });
+  await launch(own, id, stage, guidance);
+}
 
+/**
+ * Stops the work on a programme, now or while it waits for the allowance.
+ * Anyone with the studio may: the pieces being written at this moment are
+ * finished and kept, and nothing further is asked of anybody's AI extension.
+ */
+export async function stopStudio(session: AuthenticatedSession, id: string) {
+  assertStudio(session);
+  const found = await getProject(session, id);
+  if (!found) throw new StudioError("That project was not found.");
+  if (!found.project.runById && !running.has(id)) return;
+  await setStatus(session, id, { ...NO_RUN, ...(running.has(id) ? { message: `${found.project.status === "building" ? BUILDING : PROPOSING} Stopping: what is being written now is finished and kept.` } : { message: STOPPED }) });
+  await withTenant(session.organisationId, (tx) =>
+    recordAudit(tx, { organisationId: session.organisationId, actorId: session.userId, actorRole: session.roles[0], action: "studio.stopped", entityType: "studio_project", entityId: id, after: { startedBy: found.project.runById } }),
+  );
+}
+
+/** No run: nobody's permission is held and no clock is set. */
+const NO_RUN = { runById: null, runStage: null, runGuidance: null, resumeAt: null, runRetries: 0 } as const;
+
+/** A run whose server has not been heard from for this long was cut off. */
+const SILENT = 3 * 60_000;
+/**
+ * How often in a row a run carries on by itself without a single piece
+ * finished, before it waits for a person. Asking again after a refusal costs
+ * nothing, and a weekly allowance can take days; writing a piece again that
+ * failed on its content does cost.
+ */
+const MOST_WAITS = 200;
+const MOST_REWRITES = 1;
+
+/**
+ * The clock (Roland, 23 December 2026): takes up every run whose time has
+ * come, either because the allowance has reset or because the server that was
+ * working on it stopped. Called every minute by the app itself
+ * (instrumentation.ts). Each run is claimed in the database first, so two
+ * servers can never take up the same one.
+ */
+export async function takeUpRuns(now: Date = new Date()): Promise<string[]> {
+  const due = sql`${studioProjects.runById} is not null and ${studioProjects.signedOffAt} is null and (${studioProjects.resumeAt} <= ${now.toISOString()}::timestamptz or (${studioProjects.resumeAt} is null and (${studioProjects.heartbeatAt} is null or ${studioProjects.heartbeatAt} < ${new Date(now.getTime() - SILENT).toISOString()}::timestamptz)))`;
+  const claimed = await withPlatformScope("taking up Studio builds whose token allowance has reset or whose server restarted, for every provider", (tx) =>
+    tx.update(studioProjects).set({ heartbeatAt: now, resumeAt: null }).where(due).returning({ id: studioProjects.id, organisationId: studioProjects.organisationId, runById: studioProjects.runById, stage: studioProjects.runStage, guidance: studioProjects.runGuidance }),
+  );
+  const taken: string[] = [];
+  for (const run of claimed) {
+    if (running.has(run.id)) continue;
+    const session = await runSession(run.organisationId, run.runById!);
+    const anyone = { organisationId: run.organisationId } as AuthenticatedSession;
+    if (!session) {
+      await setStatus(anyone, run.id, { ...NO_RUN, message: "The person who started this work no longer has the studio, so it has stopped. Press Continue to carry on with your own AI extension." });
+      continue;
+    }
+    try {
+      await launch(session, run.id, run.stage === "units" ? "units" : "build", (run.guidance as Record<string, string> | null) ?? undefined);
+    } catch (error) {
+      // One programme that cannot be started must not keep the others waiting.
+      await setStatus(anyone, run.id, { ...NO_RUN, message: `The Studio could not carry on by itself: ${(error as Error).message} Press Continue to try again.` }).catch(() => {});
+      continue;
+    }
+    await withTenant(run.organisationId, (tx) => recordAudit(tx, { organisationId: run.organisationId, actorId: session.userId, action: "studio.resumed", entityType: "studio_project", entityId: run.id, after: { stage: run.stage, by: "the Studio's clock" } }));
+    taken.push(run.id);
+  }
+  return taken;
+}
+
+/** What is left to write and about how long it takes, from this provider's own record; for the page. */
+const usualKept = new Map<string, { at: number; usual: Record<string, number> }>();
+export async function writingTimeLeft(session: AuthenticatedSession, remaining: string[]): Promise<number> {
+  const kept = usualKept.get(session.organisationId);
+  if (kept && Date.now() - kept.at < 10 * 60_000) return minutesLeft(remaining, kept.usual);
+  const kind = sql<string>`substring(${aiRuns.task} from '^studio:([a-z]+)')`;
+  const rows = await withTenant(session.organisationId, (tx) =>
+    tx.select({ kind, seconds: sql<number>`(avg(${aiRuns.durationMs}) / 1000)::int`, n: sql<number>`count(*)::int` }).from(aiRuns).where(sql`${aiRuns.outcome} = 'ok' and ${aiRuns.task} like 'studio:%'`).groupBy(kind),
+  );
+  const usual = { ...USUAL_SECONDS, ...Object.fromEntries(rows.filter((r) => r.kind && r.n >= 3).map((r) => [r.kind, r.seconds])) };
+  usualKept.set(session.organisationId, { at: Date.now(), usual });
+  return minutesLeft(remaining, usual);
+}
+
+/** Does the work, for a run already recorded. Returns once it is under way. */
+async function launch(session: AuthenticatedSession, id: string, stage: "units" | "build", guidance?: Record<string, string>) {
+  if (running.has(id)) return;
+  running.set(id, new Date());
+  try {
+    await work(session, id, stage, guidance);
+  } catch (err) {
+    running.delete(id);
+    throw err;
+  }
+}
+
+async function work(session: AuthenticatedSession, id: string, stage: "units" | "build", guidance?: Record<string, string>) {
+  const found = await getProject(session, id);
+  if (!found) throw new StudioError("That project was not found.");
+  let finishedHere = 0;
   const source = found.project.source as ProgrammeSource;
   const settings = found.project.settings as StudioSettings;
   const store = storeFor(session, id);
+  // Written again on somebody's instruction: once written it counts as done, also when the run is interrupted and carries on.
+  const again = new Set(Object.keys(guidance ?? {}));
   if (guidance) for (const [key, note] of Object.entries(guidance)) await store.write(`${key}.note`, note);
   const notes: Record<string, string> = {};
   for (const key of Object.keys(guidance ?? {})) notes[key] = guidance![key];
 
   const input = {
     source,
-    ask: watched(id, sessionAsk(session)),
+    ask: watched(id, extensionAsk(session, id)),
     store,
     look: await lookFor(session),
     naming: { provider: settings.prefix, programme: source.saqaId },
@@ -426,9 +598,24 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
     year: settings.year,
     concurrency: 2,
     guidance: notes,
-    only: guidance ? (key: string) => key in guidance : undefined,
+    only: guidance ? (key: string) => again.has(key) : undefined,
+  };
+  /** The run is over, finished or not: nobody's permission is held any longer. */
+  const ended = (values: Partial<typeof studioProjects.$inferInsert>) => setStatus(session, id, { ...NO_RUN, ...values });
+
+  /**
+   * Sets the clock to carry on by itself, unless Stop was pressed or it has
+   * carried on several times without finishing anything, which no waiting cures.
+   */
+  const waitAndTryAgain = async (at: Date, why: string, most: number): Promise<boolean> => {
+    const [row] = await withTenant(session.organisationId, (tx) => tx.select({ runById: studioProjects.runById, retries: studioProjects.runRetries }).from(studioProjects).where(eq(studioProjects.id, id)).limit(1));
+    const retries = finishedHere ? 0 : (row?.retries ?? 0) + 1;
+    if (row?.runById !== session.userId || retries > most) return false;
+    await setStatus(session, id, { status: stage === "units" ? "units" : "failed", message: why, resumeAt: at, runRetries: retries, ...(guidance ? { runGuidance: Object.fromEntries(Object.entries(guidance).filter(([key]) => again.has(key))) } : {}) });
+    return true;
   };
 
+  const heart = setInterval(() => void setHeartbeat(session, id), 60_000);
   void (async () => {
     try {
       if (stage === "units") {
@@ -436,12 +623,18 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
         // proposed on half the curriculum. Used here, not saved: the check
         // saves them, once it has measured what is written against them.
         input.source = correctFromDocuments(source).source;
+        await setStatus(session, id, { status: "units", message: PROPOSING });
+        // What the rules could not read, read by the AI in the document's own words.
+        const read = await readMissing(input);
+        if (read.found.length) {
+          input.source = read.source;
+          await setStatus(session, id, { source: read.source });
+        }
         const unread = criteriaBlock(input.source);
         if (unread) {
-          await setStatus(session, id, { status: "units", message: unread });
+          await ended({ status: "units", message: unread });
           return;
         }
-        await setStatus(session, id, { status: "units", message: PROPOSING });
         // Each attempt is shown, so a long wait says what is happening.
         const plan = await studyUnitsFor({
           ...input,
@@ -453,8 +646,8 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
               });
           },
         });
-        const problems = checkStudyUnits(source, plan);
-        await setStatus(session, id, { status: "units", message: problems.length ? problems.join(" ") : null, approvedAt: null, approvedById: null });
+        const problems = checkStudyUnits(input.source, plan);
+        await ended({ status: "units", message: problems.length ? problems.join(" ") : null, approvedAt: null, approvedById: null });
         return;
       }
       const plan = (await store.read("study-units")) as StudyUnitPlan;
@@ -462,15 +655,19 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
       // corrected, what is written and what is left, and nothing asked of the
       // AI while something would make the writing wrong.
       await setStatus(session, id, { status: "building", message: `${BUILDING} Checking the programme against its documents first.` });
-      const checked = await checkAndSave(session, id, source, plan, input.rules);
+      // The rules' reading first, then the AI's for what they left open: the
+      // rules' is free, and what is written is measured against both.
+      let checked = await checkAndSave(session, id, source, plan, input.rules);
+      const read = await readMissing({ ...input, source: checked.source });
+      if (read.found.length) checked = await checkAndSave(session, id, read.source, plan, input.rules, read.found);
       input.source = checked.source;
       if (checked.check.blocking.length) {
-        await setStatus(session, id, { status: "failed", message: `The check found something to put right before writing more: ${checked.check.blocking.join(" ")}` });
+        await ended({ status: "failed", message: `The check found something to put right before writing more: ${checked.check.blocking.join(" ")}` });
         return;
       }
       // Every answer the build needs, counted when it is in hand, so the page
       // never says "all done" while work remains (19 December 2026).
-      const expected = new Set(expectedAnswers(input.source, plan, input.rules));
+      const expected = new Set(expectedAnswers(input.source, plan, input.rules, await store.keys!()));
       const total = expected.size;
       const answered = new Set<string>();
       await setStatus(session, id, { status: "building", done: 0, total, message: null });
@@ -479,6 +676,10 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
         kept: (key) => {
           if (!expected.has(key) || answered.has(key)) return;
           answered.add(key);
+          if (tries.get(id)?.has(key)) {
+            again.delete(key);
+            finishedHere += 1;
+          }
           // Only a piece written in this run counts as finished just now; those kept from before are counted at the start.
           if (tries.get(id)?.has(key)) lastPiece.set(id, new Date());
           void setStatus(session, id, { done: answered.size }).catch(() => {});
@@ -509,10 +710,14 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
       // what it found before writing (20 December 2026: a finished 97154
       // still showed the morning's "26 pieces still to write").
       await checkAndSave(session, id, input.source, plan, input.rules).catch(() => {});
-      await setStatus(session, id, { status: failed.length ? "failed" : "built", done: total, message: failed.length ? failed.join(" ") : null });
+      if (failed.length && (await waitAndTryAgain(new Date(Date.now() + RETRY_FAULT), `Some pieces were not finished: ${failed.join(" ")}`, MOST_REWRITES))) return;
+      await ended({ status: failed.length ? "failed" : "built", done: total, message: failed.length ? failed.join(" ") : null });
     } catch (err) {
-      await setStatus(session, id, { status: stage === "units" ? "units" : "failed", message: (err as Error).message });
+      const at = err instanceof StudioPausedError ? err.resumeAt : null;
+      if (at && (await waitAndTryAgain(at, (err as Error).message, MOST_WAITS))) return;
+      await ended({ status: stage === "units" ? "units" : "failed", message: (err as Error).message });
     } finally {
+      clearInterval(heart);
       running.delete(id);
       forgetWriting(id);
     }
@@ -539,7 +744,7 @@ export async function rebuildDocuments(organisationId: string, id: string): Prom
   const source = project.source as ProgrammeSource;
   const settings = project.settings as StudioSettings;
   const ask: Ask = async ({ task }) => {
-    throw new StudioError(`${task} is not written yet; it needs the AI.`);
+    throw new StudioNoAiError(`${task} is not written yet; it needs the AI.`);
   };
   const out = await buildProgramme({
     source,
@@ -552,6 +757,7 @@ export async function rebuildDocuments(organisationId: string, id: string): Prom
     year: settings.year,
     concurrency: 2,
     guidance: {},
+    noAi: true,
   });
   const notBuilt = out.notes.find((n) => n.title === "Documents not built")?.lines ?? [];
   if (notBuilt.length) return { files: 0, kept: 0, notBuilt };
@@ -594,7 +800,7 @@ export async function approveStudyUnits(session: AuthenticatedSession, id: strin
     const before = wasRecalled ?? wasApproved;
     // Compared by content: the database returns the fields in its own order.
     const changed = !!before && !sameUnits(before.value, found.plan);
-    if (changed) await tx.delete(studioAnswers).where(and(eq(studioAnswers.projectId, id), sql`(${studioAnswers.key} like 'wb-%' or ${studioAnswers.key} like 'sa-%' or ${studioAnswers.key} like 'hb-front%' or ${studioAnswers.key} like 'fp-%' or ${studioAnswers.key} like 'ho-%' or ${studioAnswers.key} like 'rl-%' or ${studioAnswers.key} like 'fisa-%' or ${studioAnswers.key} like 'mock-eisa%')`));
+    if (changed) await tx.delete(studioAnswers).where(and(eq(studioAnswers.projectId, id), sql`(${studioAnswers.key} like 'wb-%' or ${studioAnswers.key} like 'sa-%' or ${studioAnswers.key} like 'hb-front%' or ${studioAnswers.key} like 'fp-%' or ${studioAnswers.key} like 'ho-%' or ${studioAnswers.key} like 'ld-%' or ${studioAnswers.key} like 'rl-%' or ${studioAnswers.key} like 'fisa-%' or ${studioAnswers.key} like 'mock-eisa%')`));
     await tx.delete(studioAnswers).where(and(eq(studioAnswers.projectId, id), eq(studioAnswers.key, RECALLED)));
     await tx
       .insert(studioAnswers)
@@ -630,8 +836,8 @@ export async function signOffProgramme(session: AuthenticatedSession, id: string
   if (found.project.status !== "built" || !found.files.some((f) => f.kind === "built")) throw new StudioError("Finish building the programme first: some documents are not written yet.");
   // The check again, so the sign-off rests on what is there now rather than on the last report.
   const { check } = await checkAndSave(session, id, found.project.source as ProgrammeSource, found.plan, scheduleRules(found.project.settings as StudioSettings));
-  const left = check.written.reduce((a, w) => a + w.total - w.done, 0);
-  if (check.blocking.length || left) throw new StudioError(check.blocking.length ? check.blocking.join(" ") : `${left} pieces are still to write. Press Continue under 2. Build the programme first.`);
+  const left = piecesLeft(check);
+  if (check.blocking.length || left) throw new StudioError(check.blocking.length ? check.blocking.join(" ") : `${left} pieces are still to write or to put right. Press Continue under 2. Build the programme first.`);
   const marked = found.files.filter((f) => f.markedAt).map((f) => f.path.split("/").pop());
   if (marked.length) throw new StudioError(`${marked.length === 1 ? "One document is" : `${marked.length} documents are`} still marked for editing (${marked.join(", ")}). Bring the corrected ${marked.length === 1 ? "copy" : "copies"} back through the holding folder, or untick ${marked.length === 1 ? "it" : "them"}, then approve.`);
   await withTenant(session.organisationId, async (tx) => {

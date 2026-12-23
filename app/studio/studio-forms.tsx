@@ -12,6 +12,7 @@ import {
   rewriteAction,
   sendAction,
   signOffAction,
+  stopAction,
   type StudioActionState,
 } from "./actions";
 
@@ -166,13 +167,27 @@ export function SignOffForm({ projectId, documents }: { projectId: string; docum
   );
 }
 
-export function BuildForm({ projectId, label }: { projectId: string; label: string }) {
+export function BuildForm({ projectId, label, quietly = false }: { projectId: string; label: string; quietly?: boolean }) {
   const [state, act, pending] = useActionState(buildAction, {});
   return (
     <form action={act} className="flex items-center gap-3">
       <input type="hidden" name="projectId" value={projectId} />
-      <button type="submit" disabled={pending} className={button} style={{ background: "var(--brand-primary)" }}>
+      <button type="submit" disabled={pending} className={quietly ? quiet : button} style={quietly ? undefined : { background: "var(--brand-primary)" }}>
         {label}
+      </button>
+      <Said state={state} />
+    </form>
+  );
+}
+
+/** Stops the work now or while it waits; nothing written is lost (23 December 2026). */
+export function StopForm({ projectId }: { projectId: string }) {
+  const [state, act, pending] = useActionState(stopAction, {});
+  return (
+    <form action={act} className="flex items-center gap-3">
+      <input type="hidden" name="projectId" value={projectId} />
+      <button type="submit" disabled={pending} className={quiet}>
+        {pending ? "Stopping..." : "Stop"}
       </button>
       <Said state={state} />
     </form>

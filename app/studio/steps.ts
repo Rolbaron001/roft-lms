@@ -43,6 +43,8 @@ export type HandoverFacts = {
   signedOffAt: Date | null;
   builtCount: number;
   working: boolean;
+  /** Stopped for now, with the clock set to carry on by itself. */
+  waiting?: boolean;
   /** Pieces the last check found still to write; a build is not finished while any are. */
   stillToWrite?: number;
   /** The last check found every piece written: a build would only put the documents together, with no AI. */
@@ -156,6 +158,8 @@ export function studioSteps(
       done: readyForCheck(p),
       prompt: p.working
         ? "The programme is being written. You can leave this page; it carries on, and this page shows how far it has got."
+        : p.waiting
+          ? "Nothing to press: the Studio carries on by itself at the time on the clock above. Everything already written is kept and is not paid for again."
         : stopped
           ? "Press Continue where it stopped. Only what is still missing is written; everything already written is kept and is not paid for again. You can leave the page and come back."
           : p.allWritten
@@ -164,7 +168,7 @@ export function studioSteps(
             ? "Press Build again. If the study units changed, the workbooks and summative assessments are written again; the handbook's topics are kept. You can leave the page and come back."
             : "Press Build the programme. A full qualification takes a few hours; you can leave the page and come back.",
       href: `${base}#build`,
-      button: p.working ? "See how far it is" : stopped ? "Go to Continue" : p.allWritten ? "Go to Put the documents together" : "Go to Build",
+      button: p.working || p.waiting ? "See how far it is" : stopped ? "Go to Continue" : p.allWritten ? "Go to Put the documents together" : "Go to Build",
     },
     {
       key: "check",

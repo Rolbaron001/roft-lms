@@ -2365,8 +2365,8 @@ are an example worked from a planned first lecture (the induction a week
 before). Each cohort's own schedule, with its dates and people, is made in the
 LMS. While the Studio works, its page shows a turning circle, the time elapsed
 and what it is doing, and updates itself every 5 seconds; proposing study units
-usually takes 3 to 10 minutes. If the server restarts in the middle, the page
-says the work was interrupted; press the button again.
+usually takes 3 to 10 minutes. If the server restarts in the middle, the
+Studio carries on by itself within a few minutes.
 
 **The Studio checks itself (19 December 2026).** Before it writes anything on
 Build or Continue, and whenever **Check the programme** is pressed, the Studio
@@ -2412,6 +2412,33 @@ rearrange handbook text already written; the Studio links each lecture and
 handout to its topics itself and checks the result. A provider that uses
 Claude for the Studio needs a subscription whose usage window is not shared
 with other work, or builds stop more often at the limit.
+
+**The token clock (23 December 2026).** Pressing **Build** or **Continue** lets
+the Studio use that person's AI extension for that one programme until it is
+finished or somebody presses **Stop**, also after they sign out. When the
+subscription's allowance runs out, the Studio reads the time it opens again
+from the AI's own message, shows a countdown and carries on by itself two
+minutes after it. Where the message gives no time it tries again every hour.
+It carries on by itself after a server restart as well. **Try now** does not
+wait; **Stop** keeps everything written. It stops and waits for a person when
+the token no longer works, the person's studio access is withdrawn or a piece
+fails again after the automatic retry. Every automatic restart and every Stop
+is in the audit trail. The deployment needs `DATABASE_ADMIN_URL` for the
+clock to run.
+
+**What the programme requires, research and design (23 December 2026).** The
+programme's page sets out the purpose, the entry requirements, the outcomes,
+the hours by component and what the provider must have, read from the
+regulator's documents by rules. "Purpose", "Minimum entry requirements",
+"Occupational Tasks", "Physical Requirements", "Human Resource Requirements"
+and "Legal Requirements" are the headings it looks for. Before it writes a
+study unit, the Studio works out how the unit is best taught. With Claude it
+searches the web; every page it cites is opened and checked, and a fact whose
+page does not hold is not used. The development notes list both. The order of
+writing is: learning designs, handbook, workbooks, summatives, facilitation
+plans, handouts, FISA or Mock EISA. A piece that misses a criterion is
+corrected with one more activity or question; after two tries it is kept and
+named in the check, for a person to put right.
 
 **One logo on a first page (19 December 2026).** Roland: a first page never
 shows two logos. Where the cover carries the logo or seal itself (the handbook,

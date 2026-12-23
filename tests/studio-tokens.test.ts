@@ -18,7 +18,9 @@ describe("the Studio's requests carry no agent around them", () => {
     expect(read("lib/studio/projects.ts")).toMatch(/maxOutputTokens: STUDIO_MAX_OUTPUT, plain: true/);
     const provider = read("lib/extensions/claude-code.ts");
     expect(provider).toContain('"--system-prompt"');
-    expect(provider).toContain('"--tools", ""');
+    // No tool at all, except the web and nothing else for the one request that researches (23 December 2026).
+    expect(provider).toContain('const tools = input.research ? "WebSearch,WebFetch" : "";');
+    expect(provider).toContain('"--tools", tools');
   });
 
   it("falls back to the usual form only when the plain form itself was refused", () => {

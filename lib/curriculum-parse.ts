@@ -59,6 +59,14 @@ export type ParsedModule = {
   credits: number | null;
   nqfLevel: number | null;
   topics: ParsedTopic[];
+  /**
+   * The document gives this module one list of criteria for all its topics
+   * together, not one under each. They are held by the topic the list's own
+   * codes name; the module's other topics are not missing theirs.
+   */
+  criteriaForWholeModule?: boolean;
+  /** Other codes the document's lists give this same module. */
+  alsoListedAs?: string[];
 };
 
 /**
@@ -133,7 +141,8 @@ const MODULE_HEADER =
  * one that happened to spell the word out - and a qualification worth 120
  * credits recorded five.
  */
-const LEVEL_ANYWHERE = /\bNQF\s*Level[:\s\-]*(\d{1,2})\b/i;
+// "NQF 4, Credits 3" without the word is SP-250805's.
+const LEVEL_ANYWHERE = /\bNQF\s*(?:Level)?[:\s\-]*(\d{1,2})\b/i;
 /*
  * The second form, "NQF Level 7, 10 Credits", is how the QCTO's 2021 skills
  * programme template writes its module list (SP-260508, 17 November 2026).
@@ -145,7 +154,7 @@ const CREDITS_ANYWHERE =
 
 /** Where a title stops and the header's other fields begin. */
 const TITLE_ENDS_AT =
-  /[,.]?\s*(?:NQF\s*Level|Credits?(?:\s*Value)?|Cr\b)/i;
+  /[,.;]?\s*(?:NQF\s*(?:Level|\d)|Credits?(?:\s*Value)?|Cr\b)/i;
 
 /**
  * The front-matter table every curriculum document opens with:
@@ -521,14 +530,18 @@ export function parseQualificationDetails(lines: string[]): ParsedQualification 
     if (at !== -1 && !result.title) {
       const parts = [cover[at].replace(/^SP-?\s?\d{5,}\s+/, "")];
       for (let next = at + 1; next < Math.min(at + 5, cover.length); next++) {
-        const figures = /^(\d{1,2})\s+(\d{1,4})$/.exec(cover[next]);
-        if (figures) {
-          result.nqfLevel ??= Number(figures[1]);
-          result.totalCredits ??= Number(figures[2]);
-          break;
-        }
         if (/^CURRICULUM\s+CODE/i.test(cover[next])) break;
         parts.push(cover[next]);
+      }
+      // The level and credits end the title's last line, or have one of their
+      // own: "Moderator 6 60" (SP-260321), "discipline 05 43" (SP-250708).
+      const end = parts.findIndex((part) => /(?:^|\s)\d{1,2}\s+\d{1,4}$/.test(part));
+      if (end !== -1) {
+        const figures = /(?:^|\s)(\d{1,2})\s+(\d{1,4})$/.exec(parts[end])!;
+        result.nqfLevel ??= Number(figures[1]);
+        result.totalCredits ??= Number(figures[2]);
+        parts[end] = parts[end].slice(0, figures.index);
+        parts.length = end + 1;
       }
       const title = parts.join(" ").replace(/\s{2,}/g, " ").replace(COVER_CONTACTS, "").replace(/\s+NQF\s+Level$/i, "").trim();
       if (title.length >= 3) result.title = title;
@@ -596,10 +609,132 @@ function criteriaBullets(): (line: string) => string {
   };
 }
 
+/**
+ * Codes written with stray spaces or a dropped hyphen, put in the one form the
+ * rest of the document uses: "KM-03- KT01" (125144), "KM06-KT04" beside
+ * "KM-06-KT04" (118766), "KM-06KT01" (118115), "IAC 0103" (118740). Read as
+ * they stand, the first three are taken for a module heading or a second
+ * topic, and the last for a run-on of the criterion before it. A document that
+ * never writes the hyphenated form keeps its own.
+ */
+function mendCodes(hyphenated: boolean): (line: string) => string {
+  return (line) => {
+    const mended = line.replace(/^((?:\u2022 )?)(IAC|KT|PA|AK|WA|WK|SE)\s+(\d{4})\b/, "$1$2$3")
+      // "PA-15-02" (104989).
+      .replace(/^((?:\u2022 )?)(IAC|KT|PA|AK|WA|WK|SE)-(\d{2})-(\d{2})\b/, "$1$2$3$4");
+    if (!hyphenated) return mended;
+    return mended.replace(
+      /^((?:\u2022 )?(?:\d+(?:\.\d+)*\.?\s+)?)(KM|PM|WM)\s*-?\s*(\d{2})\s*-?\s*(KT|PS|WE)\s*-?\s*(\d{2})(?!\d)/,
+      "$1$2-$3-$4$5",
+    );
+  };
+}
+
+/** The line printed at the top of every page, over the QCTO's copyright line: "SP Managing Workplace Discipline 5 43". */
+function runningHeads(lines: string[]): Set<string> {
+  const count = new Map<string, number>();
+  lines.forEach((line, i) => {
+    if (line && /^©\s*Copyright/i.test(lines[i + 1] ?? "")) count.set(line, (count.get(line) ?? 0) + 1);
+  });
+  return new Set([...count].filter(([, times]) => times > 2).map(([line]) => line));
+}
+
+/** One reading of the modules: every heading of each code tried, the richest kept. */
+function readModules(lines: string[], placed: Set<string>) {
+  const candidates = findModuleHeaders(lines);
+  const notes: string[] = [];
+  reassignMisnumbered(candidates, lines, placed, notes);
+
+  const boundaries = candidates.map((candidate) => candidate.index);
+
+  // A module code appears several times: in the contents, in the summary list,
+  // in the details, and — for work experience — again in the statement at the
+  // back. The occurrence that matters is the one followed by actual content,
+  // so each is tried and the richest kept, rather than assuming a position.
+  const byCode = new Map<string, ParsedModule>();
+
+  candidates.forEach((candidate, position) => {
+    const from = candidate.index + 1;
+    const to =
+      position + 1 < boundaries.length ? boundaries[position + 1] : lines.length;
+
+    const topics = parseTopics(
+      lines.slice(from, to),
+      candidate.entry.component,
+      candidate.entry.code.slice(2),
+      placed,
+    );
+    const parsed = { ...candidate.entry, topics };
+    const existing = byCode.get(parsed.code);
+
+    if (!existing) {
+      byCode.set(parsed.code, parsed);
+      return;
+    }
+
+    // The occurrences of a module carry different things. The one in the
+    // contents states its credits and level and has no content beneath it;
+    // the one in the body has every topic and often repeats neither. Choosing
+    // one reading whole therefore threw away whatever the other one knew —
+    // which is why a document could yield fifteen complete modules and three
+    // sets of credits. Each field is taken from whichever reading has it.
+    const richer = weight(parsed) > weight(existing) ? parsed : existing;
+    const thinner = richer === parsed ? existing : parsed;
+    // A topic only listed in the fuller reading and set out in the other
+    // (SP-250710 sets PM-05-PS01 out above its module's own table).
+    richer.topics = richer.topics.map((topic) => {
+      const other = topic.elements.length + topic.criteria.length === 0 ? thinner.topics.find((one) => one.code === topic.code) : undefined;
+      return other && other.elements.length + other.criteria.length > 0 ? { ...other, weightPercent: other.weightPercent ?? topic.weightPercent } : topic;
+    });
+
+    // The occurrence that heads the specification wins on credits and level,
+    // and only falls back to the other when it states neither.
+    //
+    // These documents contradict themselves. In 121150 the two summary lists
+    // give KM01 four credits and the header of its actual specification gives
+    // twelve. The specification is the authority - a summary is a table of
+    // contents that somebody forgot to update - so the reading with the
+    // content beneath it is preferred. The fallback still matters, because
+    // 121151 does the opposite: its summary states credits its body header
+    // omits.
+    // Two headings under one code that name different modules: the one with
+    // the content is the module, and the other a slip in a list (118740 lists
+    // "Internal controls", KM-03, as a second KM-02).
+    const begins = (a: string, b: string) => b.toLowerCase().startsWith(a.toLowerCase());
+    const named =
+      weight(richer) === 0 ||
+      !/[a-z]{3}/i.test(richer.title) ||
+      sameTitle(parsed.title, existing.title) ||
+      begins(parsed.title, existing.title) ||
+      begins(existing.title, parsed.title);
+    byCode.set(parsed.code, {
+      ...richer,
+      credits: richer.credits || thinner.credits,
+      nqfLevel: richer.nqfLevel || thinner.nqfLevel,
+      // A title truncated by a line break is a shorter title, not a better one.
+      title: !named
+        ? richer.title
+        : parsed.title.length > existing.title.length
+          ? parsed.title
+          : existing.title,
+    });
+  });
+
+  return { candidates, byCode, notes };
+}
+
 export function parseCurriculumText(text: string): ParsedCurriculum {
-  const lines = text
-    .split("\n")
-    .map((line) => line.replace(/\s+/g, " ").trim())
+  const raw = text.split("\n").map((line) => line.replace(/\s+/g, " ").trim());
+  const heads = runningHeads(raw);
+  // A narrow table column cuts a module's code: "900465-000-00-KM-" over "02"
+  // (SP-250804, whose KM-02 to KM-04 were read as part of KM-01).
+  raw.forEach((line, i) => {
+    if (!/\d-(?:KM|PM|WM)-?$/i.test(line) || !/^\d{2}$/.test(raw[i + 1] ?? "")) return;
+    raw[i] = `${line}${raw[i + 1]}`;
+    raw[i + 1] = "";
+  });
+  const lines = raw
+    .filter((line) => !heads.has(line))
     // Bullets come off before anything is matched.
     //
     // Every pattern in this file is anchored to the start of a line, and a
@@ -627,7 +762,12 @@ export function parseCurriculumText(text: string): ParsedCurriculum {
     // 118774 prints one topic's weight in front of the next topic's heading,
     // "(Weight 100%)KM-01-KT03: ...", which hid the heading.
     .map((line) => line.replace(/\(\s*weight[:\s]*\d{1,3}\s*%\s*\)\s*(?=(?:KM|PM|WM)-?\d{2}-)/i, ""))
-    .map((line) => line.replace(/^\d{5,6}-\d{3}-\d{2}(?:-\d{2})?-(?=(?:KM|PM|WM)-?\d{2}\b)/i, ""))
+    // Before a hyphen, a space or a comma: "900449-000-00-00 KM-01 Foundations
+    // ..., Credits 3" ends in a figure and was thrown out as a page header, so
+    // SP-250708 and SP-250804 lost most of their modules; 104989 writes
+    // "242203000, WM-09, File statutory returns".
+    .map((line) => line.replace(/^((?:\d{1,2}\.\s+)?)(?:\d{5,6}-\d{3}-\d{2}(?:-\d{2})?|\d{9}(?=,))[\s,\-]+(?=(?:KM|PM|WM)-?\d{2}\b)/i, "$1"))
+    .map(mendCodes(/\b(?:KM|PM|WM)-\d{2}-(?:KT|PS|WE)\d{2}\b/.test(text)))
     .filter(
       (line) =>
         line.length > 0 &&
@@ -639,9 +779,7 @@ export function parseCurriculumText(text: string): ParsedCurriculum {
         !/^©\s*Copyright/i.test(line),
     );
 
-  const candidates = findModuleHeaders(lines);
-  const notes: string[] = [];
-  reassignMisnumbered(candidates, notes);
+  let { candidates, byCode, notes } = readModules(lines, new Set());
 
   if (candidates.length === 0) {
     return {
@@ -653,63 +791,14 @@ export function parseCurriculumText(text: string): ParsedCurriculum {
     };
   }
 
-  const boundaries = candidates.map((candidate) => candidate.index);
+  // A second reading, only where topics the document names twice came out
+  // empty: they may stand on another module's pages.
+  const placed = topicsWithoutContent(byCode, lines);
+  if (placed.size > 0) {
+    ({ candidates, byCode, notes } = readModules(lines, placed));
+    recoverTopics(byCode, lines, placed);
+  }
   const modules: ParsedModule[] = [];
-
-  // A module code appears several times: in the contents, in the summary list,
-  // in the details, and — for work experience — again in the statement at the
-  // back. The occurrence that matters is the one followed by actual content,
-  // so each is tried and the richest kept, rather than assuming a position.
-  const byCode = new Map<string, ParsedModule>();
-
-  candidates.forEach((candidate, position) => {
-    const from = candidate.index + 1;
-    const to =
-      position + 1 < boundaries.length ? boundaries[position + 1] : lines.length;
-
-    const topics = parseTopics(
-      lines.slice(from, to),
-      candidate.entry.component,
-      candidate.entry.code.slice(2),
-    );
-    const parsed = { ...candidate.entry, topics };
-    const existing = byCode.get(parsed.code);
-
-    if (!existing) {
-      byCode.set(parsed.code, parsed);
-      return;
-    }
-
-    // The occurrences of a module carry different things. The one in the
-    // contents states its credits and level and has no content beneath it;
-    // the one in the body has every topic and often repeats neither. Choosing
-    // one reading whole therefore threw away whatever the other one knew —
-    // which is why a document could yield fifteen complete modules and three
-    // sets of credits. Each field is taken from whichever reading has it.
-    const richer = weight(parsed) > weight(existing) ? parsed : existing;
-    const thinner = richer === parsed ? existing : parsed;
-
-    // The occurrence that heads the specification wins on credits and level,
-    // and only falls back to the other when it states neither.
-    //
-    // These documents contradict themselves. In 121150 the two summary lists
-    // give KM01 four credits and the header of its actual specification gives
-    // twelve. The specification is the authority - a summary is a table of
-    // contents that somebody forgot to update - so the reading with the
-    // content beneath it is preferred. The fallback still matters, because
-    // 121151 does the opposite: its summary states credits its body header
-    // omits.
-    byCode.set(parsed.code, {
-      ...richer,
-      credits: richer.credits || thinner.credits,
-      nqfLevel: richer.nqfLevel || thinner.nqfLevel,
-      // A title truncated by a line break is a shorter title, not a better one.
-      title:
-        parsed.title.length > existing.title.length
-          ? parsed.title
-          : existing.title,
-    });
-  });
 
   // Matching a module code no longer requires the header to state a level and
   // credits, which is what lets an unfamiliar house style still be read. The
@@ -727,10 +816,39 @@ export function parseCurriculumText(text: string): ParsedCurriculum {
     }
   }
 
+  // A code a list gives, with nothing under it anywhere, whose title is another
+  // module's: 91671 lists seven work experience modules and specifies six,
+  // because one row repeats a title and pushes the rest on by one.
+  for (const entry of byCode.values()) {
+    if (weight(entry) > 0 || !entry.title) continue;
+    const real = [...byCode.values()].find(
+      (other) => other !== entry && other.component === entry.component && weight(other) > 0 && sameTitle(other.title, entry.title),
+    );
+    if (!real) continue;
+    byCode.delete(entry.code);
+    // A row of bare figures gives no level or credits in words: SP-260508 also
+    // calls Conduct RPL another qualification's "242401-003-00-PM-07".
+    if (!candidates.some((one) => one.entry.code === entry.code && one.stated)) continue;
+    real.alsoListedAs = [...(real.alsoListedAs ?? []), entry.code];
+    notes.push(`${entry.code}: the curriculum lists "${entry.title}" under this code and specifies it as ${real.code}. It is read as ${real.code}. Check the document.`);
+  }
+
+  // Every other code a list gives a module, kept so that a programme whose own
+  // document uses the list's codes still finds it (SP-250710 lists Project
+  // scope management as KM-03 and specifies it as KM-02).
+  for (const entry of byCode.values()) {
+    if (weight(entry) === 0) continue;
+    const others = candidates
+      .filter((one) => one.entry.code !== entry.code && one.entry.component === entry.component && sameTitle(one.entry.title, entry.title))
+      .map((one) => one.entry.code);
+    if (others.length) entry.alsoListedAs = [...new Set([...(entry.alsoListedAs ?? []), ...others])];
+  }
+
   modules.push(...byCode.values());
   modules.sort((a, b) => a.code.localeCompare(b.code));
 
   notes.push(...creditsFromStructureTable(lines, modules));
+  notes.push(...shareOutCriteria(modules));
   notes.push(...keepRepeatedCodes(modules));
   notes.push(...review(modules));
 
@@ -779,6 +897,57 @@ function creditsFromStructureTable(lines: string[], modules: ParsedModule[]): st
   return notes;
 }
 
+/**
+ * Criteria the document lists once, after all of a module's topics.
+ *
+ * The QCTO's 2021 skills programme template puts them in one section, "(d)
+ * Internal Assessment Criteria (IAC) and Weight", so every one of them was
+ * read as the last topic's and the topics before it had none (10 of
+ * SP-260321's 14). Their codes say whose they are: IAC0201 is topic KT02's.
+ * Where the list has one number throughout, the document gives the criteria
+ * for the module as a whole, and that is recorded rather than reported as a
+ * gap.
+ */
+function shareOutCriteria(modules: ParsedModule[]): string[] {
+  const notes: string[] = [];
+  const topicNumber = (code: string) => /(\d{2})$/.exec(code)?.[1];
+  const group = (code: string) => /^IAC(\d{2})\d{2}$/i.exec(code)?.[1];
+  for (const entry of modules) {
+    if (entry.component === "workplace" || entry.topics.length < 2) continue;
+    // Elements printed under the next topic, whose own code names an empty one
+    // (118768 prints KT1001 to KT1004 under KM-01-KT11).
+    for (const empty of entry.topics.filter((topic) => topic.elements.length === 0)) {
+      const number = topicNumber(empty.code);
+      for (const topic of entry.topics) {
+        const theirs = topic.elements.filter((element) => /^(?:KT|PA|AK)(\d{2})\d{2}$/.exec(element.code)?.[1] === number);
+        if (topic === empty || theirs.length === 0 || theirs.length === topic.elements.length) continue;
+        empty.elements.push(...theirs);
+        topic.elements = topic.elements.filter((element) => !theirs.includes(element));
+      }
+    }
+    const holding = entry.topics.filter((topic) => topic.criteria.length > 0);
+    if (holding.length !== 1 || holding[0] !== entry.topics[entry.topics.length - 1]) continue;
+    const [last] = holding;
+    const groups = new Set(last.criteria.map((criterion) => group(criterion.code)));
+    const known = (number: string | undefined) => entry.topics.find((topic) => topicNumber(topic.code) === number);
+    if (groups.size > 1) {
+      const all = last.criteria;
+      last.criteria = [];
+      for (const criterion of all) (known(group(criterion.code)) ?? last).criteria.push(criterion);
+      continue;
+    }
+    if (entry.topics.some((topic) => topic !== last && topic.criteriaAnnounced)) continue;
+    const owner = known([...groups][0]) ?? last;
+    if (owner !== last) {
+      owner.criteria = last.criteria;
+      last.criteria = [];
+    }
+    entry.criteriaForWholeModule = true;
+    notes.push(`${entry.code}: the curriculum gives one list of assessment criteria for the whole module, not one for each topic. It is recorded under ${owner.code} and applies to all ${entry.topics.length} topics.`);
+  }
+  return notes;
+}
+
 /** How much content a reading of a module found, for choosing between readings. */
 function weight(entry: ParsedModule): number {
   return entry.topics.reduce(
@@ -788,16 +957,22 @@ function weight(entry: ParsedModule): number {
 }
 
 function findModuleHeaders(lines: string[]) {
-  const found: { index: number; entry: ParsedModule }[] = [];
+  /** stated: its level or credits are given in words, as a module list gives them. */
+  const found: { index: number; stated: boolean; entry: ParsedModule }[] = [];
 
   lines.forEach((line, index) => {
     // Headers wrap: the title runs on and NQF Level lands on the next line, or
     // the one after. Joining is cheaper than a multi-line grammar.
-    const candidates = [
-      line,
-      `${line} ${lines[index + 1] ?? ""}`,
-      `${line} ${lines[index + 1] ?? ""} ${lines[index + 2] ?? ""}`,
-    ];
+    // It stops at the next module's own row, which is not this one's title.
+    const next = lines.slice(index + 1, index + 5);
+    const numberless = (text: string) => text.replace(/^\d{1,2}[.)]?\s+(?=(?:KM|PM|WM)-?\d{2}\b)/, "");
+    // or at a new list item or heading; past two lines, only while the title
+    // plainly runs on (118115's WM-02 takes four).
+    const ends = next.findIndex(
+      (text, at) => MODULE_HEADER.test(numberless(text)) || (at > 1 && (/^(?:\u2022|\d+(?:\.\d+)+\s)/.test(text) || /\.$/.test(next[at - 1]))),
+    );
+    const rest = ends === -1 ? next : next.slice(0, ends);
+    const candidates = [line, ...rest.map((_, count) => [line, ...rest.slice(0, count + 1)].join(" "))];
 
     // The shortest candidate that matches is not the most informative one.
     // A header's code and title sit on the first line and its level and
@@ -835,8 +1010,10 @@ function findModuleHeaders(lines: string[]) {
 
     if (!best) return;
 
-    const level = LEVEL_ANYWHERE.exec(best.candidate);
-    const credits = CREDITS_ANYWHERE.exec(best.candidate);
+    // The 2021 template's module table: "Project scope management. 6 8 Blended".
+    const cells = /\s(\d{1,2})\s+(\d{1,3})\s+(?:Blended|Face|Online|Contact|Distance|Mixed)\b/i.exec(best.candidate);
+    const level = LEVEL_ANYWHERE.exec(best.candidate) ?? cells;
+    const credits = CREDITS_ANYWHERE.exec(best.candidate) ?? (cells ? [cells[0], cells[2]] : null);
 
     // The title runs until the first of the other fields, whichever that is.
     const end = best.rawTitle.search(TITLE_ENDS_AT);
@@ -846,6 +1023,7 @@ function findModuleHeaders(lines: string[]) {
 
     found.push({
       index,
+      stated: LEVEL_ANYWHERE.test(best.candidate) || CREDITS_ANYWHERE.test(best.candidate),
       entry: {
         code: `${best.prefix.toUpperCase()}${best.number}`,
         component: COMPONENT_BY_PREFIX[best.prefix.toUpperCase()],
@@ -865,6 +1043,7 @@ function parseTopics(
   lines: string[],
   component: Component,
   moduleNumber: string,
+  placed: Set<string>,
 ): ParsedTopic[] {
   const plan = PLANS[component];
 
@@ -918,6 +1097,18 @@ function parseTopics(
   // So the requirement is tried first and abandoned if it finds nothing
   // anywhere. Where the numbering is per-module it is a strong filter; where
   // it is not, it costs nothing.
+  // A module copied from the one before it keeps that module's numbers in its
+  // topic headings: 121152 heads KM-02's two topics KM0101 and KM0102. Looked
+  // for only when no heading carries this module's number, and before its
+  // elements (KT0201) are taken for topics.
+  const copied = (): ParsedTopic[] => {
+    if (!plan.topic || begin === -1) return [];
+    const found = collectTopics(body, component, plan.topic, moduleNumber, placed);
+    const numbers = new Set(found.map((topic) => /^KM(\d{2})\d{2}$/.exec(topic.code)?.[1]));
+    if (found.length === 0 || numbers.size !== 1 || numbers.has(undefined)) return [];
+    return found.map((topic) => ({ ...topic, code: `KM${moduleNumber}${topic.code.slice(-2)}` }));
+  };
+
   for (const requireOwnNumber of [true, false]) {
     for (const region of regions) {
       // Most specific first. The percentage marks a knowledge topic exactly;
@@ -934,7 +1125,11 @@ function parseTopics(
       ].filter((pattern): pattern is RegExp => Boolean(pattern));
 
       for (const pattern of attempts) {
-        const found = collectTopics(region, component, pattern, moduleNumber);
+        if (pattern === ownNumber && requireOwnNumber) {
+          const renumbered = copied();
+          if (renumbered.length > 0) return renumbered;
+        }
+        const found = collectTopics(region, component, pattern, moduleNumber, placed);
         const topics = requireOwnNumber
           ? found.filter((topic) => belongsHere(topic.code, moduleNumber))
           : found;
@@ -963,6 +1158,21 @@ function parseTopics(
  */
 function mergeRepeatedTopics(topics: ParsedTopic[]): ParsedTopic[] {
   const byCode = new Map<string, ParsedTopic>();
+  const full = (entry: ParsedTopic) => entry.elements.length + entry.criteria.length > 0;
+
+  // A topic set out under its neighbour's code: SP-250804 lists KM-02-KT02
+  // Taxable income and heads it KM-02-KT01, which is Gross pay calculation.
+  // The module's own list says which it is. The same where a listed topic is
+  // set out under a code the list never gives (118251's PM-06-PS03).
+  for (const topic of topics) {
+    if (!full(topic)) continue;
+    const others = topics.filter((one) => one !== topic && one.code === topic.code);
+    if (others.some((one) => sameTitle(one.title, topic.title))) continue;
+    if (others.length === 0 && !topics.some((one) => !full(one))) continue;
+    const listedAs = [...new Set(topics.filter((one) => one.code !== topic.code && !full(one) && sameTitle(one.title, topic.title)).map((one) => one.code))];
+    if (listedAs.length !== 1 || topics.some((one) => one.code === listedAs[0] && full(one))) continue;
+    topic.code = listedAs[0];
+  }
 
   for (const topic of topics) {
     const existing = byCode.get(topic.code);
@@ -1018,7 +1228,10 @@ function mergeRepeatedTopics(topics: ParsedTopic[]): ParsedTopic[] {
  * topics instead, which produced thirteen topics where the document has four.
  */
 const PREFIXED_TOPIC =
-  /^(?:\d+(?:\.\d+)*\.?\s+)?([A-Z]{2}-?\d{2}-[A-Z]{2}\d{2})[:.]?\s+(.+?)(?:\s*\((\d{1,3})\s*%\))?\s*$/;
+  /^(?:\d+(?:\.\d+)*\.?\s+)?([A-Z]{2}-?\d{2}-[A-Z]{2}\d{2})[:.]?\s+(.+?)(?:[\s,]*\(?(?<![\d.])(\d{1,3})\s*\(?%\)?\)?[.:]?)?\s*$/;
+
+/** The rest of a topic heading that wrapped before its percentage: "Proceedings 50 %". */
+const WEIGHTED_REST = /^(?!\u2022|%|[A-Z]{2,3}-?\d{2})([A-Za-z(].{0,90}?|)[\s,]*\(?(?<![\d.])(\d{1,3})\s*\(?%\)?\)?[.:]?$/;
 
 /**
  * Whether a topic code can belong to this module.
@@ -1086,6 +1299,7 @@ function collectTopics(
   component: Component,
   pattern: RegExp,
   moduleNumber: string,
+  placed: Set<string>,
 ): ParsedTopic[] {
   const plan = PLANS[component];
   const allowed = ELEMENT_KINDS_BY_COMPONENT[component] ?? [];
@@ -1118,6 +1332,23 @@ function collectTopics(
           consumed = extra;
           break;
         }
+      }
+    }
+
+    // Another module's own topic, set out here because its module has no heading
+    // of its own. It ends what was being read; recoverTopics takes it up.
+    if (topic && !belongsHere(topic[1], moduleNumber) && placed.has(topic[1])) {
+      current = null;
+      collecting = null;
+      continue;
+    }
+
+    if (topic && pattern === PREFIXED_TOPIC && !topic[3] && consumed === 0) {
+      const rest = WEIGHTED_REST.exec(bare(body[index + 1] ?? ""));
+      if (rest) {
+        topic[2] = `${topic[2]} ${rest[1]}`.trim();
+        topic[3] = rest[2];
+        consumed = 1;
       }
     }
 
@@ -1245,6 +1476,17 @@ function collectTopics(
       if (fallback) collecting = fallback.collect;
     }
 
+    // A two-column page can print a topic's elements beneath its criteria
+    // (118768 KM-05-KT02). Their own code says they are not criteria.
+    if (collecting === "criteria" && coded) {
+      const kind = ({ KT: "knowledge_topic", PA: "practical_activity", AK: "applied_knowledge" } as Record<string, ElementKind>)[coded[1].slice(0, 2)];
+      if (kind && allowed.includes(kind) && coded[2]) {
+        collecting = kind;
+        current.elements.push({ code: coded[1], kind, description: coded[2].trim() });
+        continue;
+      }
+    }
+
     if (!collecting) continue;
 
     if (coded) {
@@ -1276,14 +1518,73 @@ function collectTopics(
    * "Definition and purpose of RPL. 15". It is a weight, not wording.
    */
   if (body.some((line) => /%\s*OF\s+TIME/i.test(line))) {
-    const unweighted = (text: string) => text.replace(/\s+\d{1,3}$/, "").trim();
+    const unweighted = (text: string) => text.replace(/\s+\d{1,3}\s*%?$/, "").trim();
     for (const topic of topics) {
       for (const element of topic.elements) element.description = unweighted(element.description);
       for (const criterion of topic.criteria) criterion.description = unweighted(criterion.description);
     }
   }
 
-  return mergeRepeatedTopics(topics);
+  return mergeRepeatedTopics(
+    // The 2021 template prints an empty logbook under a practical module that
+    // has no workplace part: "WM-01-WE01 SCOPE WORK EXPERIENCE DATE SIGNATURE".
+    topics.filter((topic) => !/^SCOPE\s+WORK\s+EXPERIENCE\b/i.test(topic.title)),
+  );
+}
+
+/**
+ * Topics their own module lists, or its code names, that came out empty although
+ * the document gives their code and title at least twice.
+ */
+function topicsWithoutContent(byCode: Map<string, ParsedModule>, lines: string[]): Set<string> {
+  const titles = new Map<string, string[]>();
+  for (const line of lines) {
+    const topic = PREFIXED_TOPIC.exec(bare(line));
+    if (topic) titles.set(topic[1], [...(titles.get(topic[1]) ?? []), topic[2]]);
+  }
+  const empty = (code: string) => {
+    const entry = [...byCode.values()].find((one) => code.startsWith(one.code.slice(0, 2)) && belongsHere(code, one.code.slice(2)));
+    if (!entry) return false;
+    const held = entry.topics.find((topic) => topic.code === code);
+    return held ? held.elements.length + held.criteria.length === 0 : entry.topics.length === 0;
+  };
+  return new Set(
+    [...titles].filter(([code, given]) => given.some((one, i) => given.some((other, j) => j > i && sameTitle(one, other))) && empty(code)).map(([code]) => code),
+  );
+}
+
+/**
+ * Topics set out where their module has no heading: SP-250805 goes from PM-01
+ * straight to PM-02-PS01. Each module still without a topic's content is
+ * looked for by the topic's own code.
+ */
+function recoverTopics(byCode: Map<string, ParsedModule>, lines: string[], placed: Set<string>) {
+  const starts = lines.flatMap((line, index) => {
+    const topic = PREFIXED_TOPIC.exec(bare(line));
+    return topic && placed.has(topic[1]) ? [{ index, code: topic[1] }] : [];
+  });
+  const full = (topic: ParsedTopic) => topic.elements.length + topic.criteria.length > 0;
+  for (const entry of byCode.values()) {
+    const number = entry.code.slice(2);
+    for (const code of new Set(starts.map((start) => start.code))) {
+      if (!code.startsWith(entry.code.slice(0, 2)) || !belongsHere(code, number)) continue;
+      const held = entry.topics.find((topic) => topic.code === code);
+      if (held && full(held)) continue;
+      const readings = starts
+        .filter((start) => start.code === code)
+        .map((start) => {
+          const after = lines.findIndex((line, at) => at > start.index && (MODULE_HEADER.test(line) || (PREFIXED_TOPIC.exec(bare(line))?.[1] ?? code) !== code));
+          return collectTopics(lines.slice(start.index, after === -1 ? undefined : after), entry.component, PREFIXED_TOPIC, number, placed);
+        })
+        .flat()
+        .filter((topic) => topic.code === code);
+      const [best] = readings.sort((a, b) => b.elements.length + b.criteria.length - a.elements.length - a.criteria.length);
+      if (!best || (held && !full(best))) continue;
+      if (held) Object.assign(held, { elements: best.elements, criteria: best.criteria, criteriaAnnounced: best.criteriaAnnounced });
+      else if (full(best)) entry.topics.push(best);
+    }
+    entry.topics.sort((a, b) => (/^(?:KM|PM|WM)-/.test(a.code) && /^(?:KM|PM|WM)-/.test(b.code) ? a.code.localeCompare(b.code) : 0));
+  }
 }
 
 /** What a person should look at before accepting any of this. */
@@ -1311,7 +1612,7 @@ function review(modules: ParsedModule[]): string[] {
       if (topic.elements.length === 0) {
         notes.push(`${entry.code} / ${topic.code}: nothing to teach was read.`);
       }
-      if (entry.component !== "workplace" && topic.criteria.length === 0) {
+      if (entry.component !== "workplace" && topic.criteria.length === 0 && !entry.criteriaForWholeModule) {
         notes.push(
           topic.criteriaAnnounced
             ? `${entry.code} / ${topic.code}: no assessment criteria were read, though the document has a heading for them.`
@@ -1346,9 +1647,9 @@ function topicPatternFor(body: string[]): RegExp | null {
  * The second one is not part of the title.
  */
 function stripRepeatedCode(title: string, code: string): string {
-  return title.startsWith(code)
-    ? title.slice(code.length).replace(/^[:.\s]+/, "")
-    : title;
+  const rest = title.startsWith(code) ? title.slice(code.length).replace(/^[:.\s]+/, "") : title;
+  // 118740 leaves another module's code in front: "KM-02-KT01: KM-08-KT01 Principles".
+  return rest.replace(/^(?:KM|PM|WM)-\d{2}-[A-Z]{2}\d{2}[:.\s]+(?=\S)/, "");
 }
 
 /**
@@ -1451,7 +1752,13 @@ function cleanTitle(value: string): string {
       // The level, credits and mode of delivery that follow a title in the
       // 2021 template's module tables: "RPL implementation practices 7 10
       // Blended Learning".
-      .replace(/\s+\d{1,2}\s+\d{1,3}(?:\s+(?:Blended|Face|Online|Contact|Distance|Work|Mixed)\b.*)?$/i, "")
+      .replace(/\s+\d{1,2}\s+\d{1,3}(?:\s+(?:Blended|Face|Online|Contact|Distance|Work|Mixed)\b.*|\s+\d{1,3}\b.*)?$/i, "")
+      // "... social and economic realities of South Africa, NQF" over "Level 5".
+      .replace(/[,\s]+NQF$/i, "")
+      // A bracket left open by a percentage on the next line, and the colon
+      // 118768 puts between a code and its title.
+      .replace(/[\s:]*\((?:\s*weight)?\s*$/i, "")
+      .replace(/^[:\s]+/, "")
       .replace(/[.,;:]+$/, "")
       .trim()
   );
@@ -1471,6 +1778,11 @@ function sameTitle(a: string, b: string): boolean {
 /**
  * A module specified under another module's code.
  *
+ * Only where that code also heads another module's specification. Until 23
+ * December 2026 any heading whose title matched another code was moved, and
+ * lists that number their modules differently from the specifications emptied
+ * eight modules across 104989, 118740, 121152, 121276 and 91671.
+ *
  * SP-260508's curriculum lists "PM-02, Conduct RPL, NQF Level 7, 20 credits",
  * then heads that module's specification "900537-000-00-PM-01 Conduct RPL 7
  * 20" and codes its topics PM-01-PS01. Read by code, Conduct RPL's content
@@ -1480,25 +1792,38 @@ function sameTitle(a: string, b: string): boolean {
  * code and matches exactly one other code's: then the document has said
  * twice which module this is, and once otherwise. The move is reported.
  */
-function reassignMisnumbered(found: { index: number; entry: ParsedModule }[], notes: string[]) {
+function reassignMisnumbered(found: { index: number; stated: boolean; entry: ParsedModule }[], lines: string[], placed: Set<string>, notes: string[]) {
+  const content = new Map(
+    found.map((candidate, position) => [
+      candidate,
+      weight({
+        ...candidate.entry,
+        topics: parseTopics(lines.slice(candidate.index + 1, found[position + 1]?.index ?? lines.length), candidate.entry.component, candidate.entry.code.slice(2), placed),
+      }),
+    ]),
+  );
   const named = (title: string) => /[a-z]{3}/i.test(title);
   const titlesByCode = new Map<string, string[]>();
   /** Codes the document lists with a level or credits: its own module list. */
   const listed = new Set<string>();
-  for (const { entry } of found) {
+  for (const { entry, stated } of found) {
     if (entry.title && named(entry.title)) titlesByCode.set(entry.code, [...(titlesByCode.get(entry.code) ?? []), entry.title]);
-    if ((entry.credits ?? 0) > 0 || (entry.nqfLevel ?? 0) > 0) listed.add(entry.code);
+    if (stated) listed.add(entry.code);
   }
   const reported = new Set<string>();
   for (const candidate of found) {
     const { code, title } = candidate.entry;
     if (!title || !named(title)) continue;
     const own = (titlesByCode.get(code) ?? []).filter((other) => other !== title);
-    if (own.length === 0 || own.some((other) => sameTitle(other, title))) continue;
+    if (own.length === 0) continue;
+    const contested = found.some(
+      (other) => other !== candidate && other.entry.code === code && content.get(other)! > 0 && !sameTitle(other.entry.title, title),
+    );
+    if (!content.get(candidate) || !contested) continue;
     // A code the module list never gives (SP-260508 also calls Conduct RPL
     // "242401-003-00-PM-07", another qualification's) is not a candidate.
     const elsewhere = [...titlesByCode.entries()].filter(
-      ([other, titles]) => other !== code && listed.has(other) && titles.some((one) => sameTitle(one, title)),
+      ([other, titles]) => other !== code && other.slice(0, 2) === code.slice(0, 2) && listed.has(other) && titles.some((one) => sameTitle(one, title)),
     );
     if (elsewhere.length !== 1) continue;
     const [target] = elsewhere[0];
