@@ -667,14 +667,19 @@ async function work(session: AuthenticatedSession, id: string, stage: "units" | 
       }
       // Every answer the build needs, counted when it is in hand, so the page
       // never says "all done" while work remains (19 December 2026).
-      const expected = new Set(expectedAnswers(input.source, plan, input.rules, await store.keys!()));
+      const heldNow = await store.keys!();
+      const expected = new Set(expectedAnswers(input.source, plan, input.rules, heldNow));
       const total = expected.size;
-      const answered = new Set<string>();
-      await setStatus(session, id, { status: "building", done: 0, total, message: null });
+      // Everything already written counts from the start, whatever its place in
+      // the order (97154, 23 December 2026: "55 of 99" with 90 written).
+      const answered = new Set([...expected].filter((key) => (heldNow.has(key) || heldNow.has(`${key}.checked`)) && !again.has(key)));
+      const passed = new Set<string>();
+      await setStatus(session, id, { status: "building", done: answered.size, total, message: null });
       const out = await buildProgramme({
         ...input,
         kept: (key) => {
-          if (!expected.has(key) || answered.has(key)) return;
+          if (!expected.has(key) || passed.has(key)) return;
+          passed.add(key);
           answered.add(key);
           if (tries.get(id)?.has(key)) {
             again.delete(key);
