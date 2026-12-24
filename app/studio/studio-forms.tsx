@@ -41,7 +41,7 @@ export function NewProjectForm({ prefix }: { prefix: string }) {
   return (
     <form action={act} className="grid gap-4 sm:grid-cols-2">
       <div className="sm:col-span-2">
-        <Field label="The regulator's documents" hint="The qualification document, the curriculum document and the assessment specification (EISA), as PDFs; a part qualification's the same. For a skills programme, its Skills Programme Document and its curriculum: it ends in a FISA, not an EISA.">
+        <Field label="The regulator's documents" hint="The qualification document, the curriculum document and the assessment specification (EISA), as PDFs; a part qualification's the same. For a skills programme, its Skills Programme Document and its curriculum: it ends in a FISA, not an EISA. A scanned document is read too: switch on your AI extension first.">
           <input type="file" name="documents" multiple required accept=".pdf,.docx" className={input} />
         </Field>
       </div>
@@ -98,6 +98,7 @@ export function NewProjectForm({ prefix }: { prefix: string }) {
         <button type="submit" disabled={pending} className={button} style={{ background: "var(--brand-primary)" }}>
           {pending ? "Reading the documents..." : "Read the documents"}
         </button>
+        {pending ? <span className="inline-flex items-center gap-2 text-sm text-[var(--muted)]"><Spinner />A scanned document takes up to two or three minutes.</span> : null}
         <Said state={state} />
       </div>
     </form>

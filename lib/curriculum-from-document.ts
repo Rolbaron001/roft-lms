@@ -96,7 +96,7 @@ export async function proposalForQualification(
         modules: [],
         notes: [],
         blocked:
-          "The curriculum document is stored, but no text could be read from it. Scanned documents cannot be read. Upload a digital copy.",
+          "The curriculum document is stored, but no text could be read from it. If it is a scan, switch on your AI extension at the top of the page and upload it again.",
       };
     }
 

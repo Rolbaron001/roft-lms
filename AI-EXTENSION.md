@@ -91,6 +91,13 @@ command, and additionally rejects `sk-ant-api…` by name — an Anthropic **API
 key** is a different product from a Claude Code **token**, and somebody holding
 one needs to be told which they have, not to check their typing.
 
+**`pictures` (24 December 2026).** The pages of a scanned document, as PNGs of
+1,568 pixels on the long edge, the largest every current Claude model takes
+without shrinking. Claude Code gets them as files in a directory of their own
+and is allowed its file reader, in that directory only, and nothing else; Gemini and OpenAI get them in
+the request. `lib/document-scans.ts` asks for four pages at a time, accepts only
+an answer for exactly those pages and keeps each batch as it arrives.
+
 **`availability(tenantId)`.** Answers "can this run *here*", asked at read time
 rather than remembered, because the answer changes without the platform
 changing — somebody signs in, a container is rebuilt, a desktop app moves its

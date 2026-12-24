@@ -118,7 +118,7 @@ const CURRICULUM_CODE =
  * were not read, so the part took its parent's whole curriculum.
  */
 const RULE_MODULE =
-  /^([0-9]{4,8}-[0-9]{2,4}-[0-9]{2,4}|[0-9]{9})-+\s*(KM|PM|WM)-?\s*([0-9])\s*([0-9])?/i;
+  /^([0-9]{4,8}-[0-9]{2,4}-[0-9]{2,4}|[0-9]{8,9})-+\s*(KM|PM|WM)-?\s*([0-9])\s*([0-9])?/i;
 
 /** The type sits under "FIELD SUBFIELD" and is the first thing on its line. */
 const PART_TYPE = /^Part-?Qualification\b/i;
@@ -391,4 +391,80 @@ export function parseQualificationDocument(
   }
 
   return result;
+}
+
+/**
+ * Each module's credits as the qualification document lists them.
+ *
+ * Read by code where the rules print one ("242203000-KM-01, Introduction to
+ * Financial Accounting, Level 5, 18 Credits."). An older registration lists
+ * titles only (91671: "Compliance Principles, 12 Credits."); there a component
+ * is read in order, and only when its list has as many modules as the
+ * curriculum and adds up to the total printed under it.
+ */
+export function listedModuleCredits(text: string, moduleCodes: string[]): Map<string, number> {
+  const flat = text.replace(/\s+/g, " ");
+  const found = new Map<string, number>();
+  const wanted = new Set(moduleCodes.map(moduleKey));
+
+  const codes = [...flat.matchAll(/(?:[0-9]{4,8}-[0-9]{2,4}-[0-9]{2,4}|[0-9]{8,9})-+\s*(KM|PM|WM)-?\s*([0-9])\s*([0-9])?/gi)];
+  codes.forEach((match, index) => {
+    const key = `${match[1].toUpperCase()}${`${match[2]}${match[3] ?? ""}`.padStart(2, "0")}`;
+    if (!wanted.has(key) || found.has(key)) return;
+    const from = match.index + match[0].length;
+    const entry = flat.slice(from, Math.min(codes[index + 1]?.index ?? flat.length, from + 300));
+    const credits = /([0-9]{1,3})\s*Credits?\b|\bCredits?\s*:?\s*([0-9]{1,3})\b/i.exec(entry);
+    if (credits) found.set(key, Number(credits[1] ?? credits[2]));
+  });
+
+  const rules = flat.slice(Math.max(0, flat.search(/QUALIFICATION RULES/i)));
+  let from = 0;
+  for (const total of rules.matchAll(/Total number of credits for (Knowledge|Practical|Work)[^:.]{0,40}:\s*([0-9]{1,3})/gi)) {
+    const prefix = { knowledge: "KM", practical: "PM", work: "WM" }[total[1].toLowerCase()]!;
+    const list = [...rules.slice(from, total.index).matchAll(/([0-9]{1,3})\s*Credits?\b/gi)].map((m) => Number(m[1]));
+    from = total.index + total[0].length;
+    const keys = [...wanted].filter((key) => key.startsWith(prefix)).sort();
+    if (keys.length === 0 || keys.every((key) => found.has(key))) continue;
+    if (list.length === keys.length && list.reduce((a, b) => a + b, 0) === Number(total[2])) {
+      keys.forEach((key, index) => found.set(key, list[index]));
+    }
+  }
+  return found;
+}
+
+/**
+ * The credits to use, and what to say about it.
+ *
+ * Heidi, 24 December 2026: "Regardless of credits in curriculum docs that do
+ * not add up: use the credits in the qualification documents." The published
+ * documents bear her out: in every one whose curriculum disagrees, the
+ * qualification document's own list adds up to its total. A curriculum that
+ * already agrees with the total is left alone.
+ */
+export function settleModuleCredits(
+  text: string,
+  modules: { code: string; credits: number | null }[],
+  total: number | null,
+): { credits: Map<string, number>; note: string | null } {
+  const sum = modules.reduce((a, m) => a + (m.credits ?? 0), 0);
+  if (!total || sum === total || modules.length === 0) return { credits: new Map(), note: null };
+
+  const listed = listedModuleCredits(text, modules.map((m) => m.code));
+  const credits = new Map<string, number>();
+  const changed: string[] = [];
+  for (const m of modules) {
+    const own = listed.get(moduleKey(m.code));
+    if (own === undefined || own === m.credits) continue;
+    credits.set(m.code, own);
+    changed.push(`${m.code} ${own} (curriculum ${m.credits ?? "none"})`);
+  }
+  const settled = modules.reduce((a, m) => a + (credits.get(m.code) ?? m.credits ?? 0), 0);
+  const unlisted = settled === total ? [] : modules.filter((m) => !listed.has(moduleKey(m.code))).map((m) => m.code);
+  return {
+    credits,
+    note:
+      `The curriculum's module credits add up to ${sum}; the qualification document's ${total} are used` +
+      `${changed.length ? `: ${changed.join(", ")}` : ""}.` +
+      `${settled === total ? "" : ` The modules still add up to ${settled}${unlisted.length ? `: the qualification document does not list ${unlisted.join(", ")}` : ""}.`}`,
+  };
 }

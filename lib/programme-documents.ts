@@ -13,6 +13,7 @@ import { buildStorageKey, getObject, putObject } from "./storage";
 import { inProviderFonts } from "./document-fonts";
 import { documentLine } from "./document-style";
 import { inProviderStyle } from "./document-look";
+import { describeScan, readScans } from "./document-scans";
 import {
   readDocxText,
   readPdfText,
@@ -218,15 +219,7 @@ async function extractText(
     if (mimeType.includes("pdf")) {
       const pdf = await readPdfText(bytes);
 
-      if (pdf.looksScanned) {
-        return {
-          text: pdf.text.length > 0 ? pdf.text.slice(0, 500_000) : null,
-          notice:
-            `This looks like a scan: ${pdf.pages} pages with almost no text. It is stored and can be downloaded, but cannot be read. Upload a digital copy if you have one.`,
-        };
-      }
-
-      return { text: pdf.text.slice(0, 500_000) };
+      return { text: pdf.text.length > 0 ? pdf.text.slice(0, 500_000) : null };
     }
   } catch (error) {
     if (!(error instanceof OfficeReadError)) throw error;
@@ -292,10 +285,14 @@ export async function uploadProgrammeDocument(
 
   // Read before storing. An alignment matrix that cannot be understood should
   // fail the upload rather than land in the library looking imported.
-  const { text: extractedText, notice } = await extractText(
+  // A scan is transcribed first (24 December 2026). One that could not be is
+  // filed all the same and the notice says what to do about it.
+  const [scan] = await readScans(session, [file]);
+  const { text: extractedText, notice: unreadable } = await extractText(
     file.bytes,
     detected.mimeType,
   );
+  const notice = scan ? describeScan(scan) : unreadable;
 
   /*
    * What the file is, decided by what is in it rather than by the dropdown.

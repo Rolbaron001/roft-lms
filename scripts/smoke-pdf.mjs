@@ -80,7 +80,16 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`PDF reading works. ${document.numPages} page, text extracted.`);
+  // Drawing a page: how a scan is read (lib/office.ts pdfPagePictures).
+  const viewport = page.getViewport({ scale: 1 });
+  const made = document.canvasFactory.create(viewport.width, viewport.height);
+  await page.render({ canvas: made.canvas, viewport }).promise;
+  if (made.canvas.toBuffer("image/png").length < 100) {
+    console.error("Text can be read, but a page cannot be drawn, so scans cannot be read here.");
+    process.exit(1);
+  }
+
+  console.log(`PDF reading works. ${document.numPages} page, text extracted, page drawn.`);
 }
 
 main().catch((error) => {

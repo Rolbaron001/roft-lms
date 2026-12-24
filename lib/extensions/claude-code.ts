@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AiProvider, Availability, ExtensionResult } from "./base";
@@ -284,6 +284,13 @@ export function refusesPlain(error?: string): boolean {
 
 type Run = AiProvider["run"];
 
+/**
+ * Reading, in the request's own directory and nowhere else. A bare "Read"
+ * opens any file the server process can, so words planted in a scanned page
+ * could ask for the server's settings (tried and confirmed, 24 December 2026).
+ */
+const OWN_DIRECTORY = "Read(./**)";
+
 export const claudeCodeProvider: AiProvider & { runOnce(input: Parameters<Run>[0], plain: boolean): Promise<ExtensionResult> } = {
   name: "claude_code",
   label: "Claude Code (subscription)",
@@ -384,10 +391,15 @@ export const claudeCodeProvider: AiProvider & { runOnce(input: Parameters<Run>[0
       // The caller's prompt in place of the agent's, no tools, no MCP
       // servers and nothing saved: one question, one answer.
       // Research may use the web and nothing else: no files, no commands.
-      const tools = input.research ? "WebSearch,WebFetch" : "";
+      // Pictures are opened with its file reader, in a directory of their own.
+      const tools = input.pictures?.length ? "Read" : input.research ? "WebSearch,WebFetch" : "";
+      if (input.pictures?.length) args.push("--allowedTools", OWN_DIRECTORY);
       if (input.research) args.push("--allowedTools", "WebSearch,WebFetch");
       args.push("--system-prompt", input.system ?? "Answer the request exactly as asked.", "--tools", tools, "--strict-mcp-config", "--no-session-persistence");
-    } else if (input.system) args.push("--append-system-prompt", input.system);
+    } else {
+      if (input.system) args.push("--append-system-prompt", input.system);
+      if (input.pictures?.length && !input.workdir) args.push("--allowedTools", OWN_DIRECTORY);
+    }
 
     // A workspace is only useful if it may actually be read and written, and
     // in headless mode every tool is denied unless it is named. Read and Write
@@ -414,6 +426,10 @@ export const claudeCodeProvider: AiProvider & { runOnce(input: Parameters<Run>[0
     const started = Date.now();
 
     try {
+      for (const picture of input.pictures ?? []) await writeFile(join(workdir, picture.name), picture.bytes);
+      const prompt = input.pictures?.length
+        ? `The pictures are files in this directory: ${input.pictures.map((p) => p.name).join(", ")}. Open every one of them with the Read tool before answering.\n\n${input.prompt}`
+        : input.prompt;
       const output = await new Promise<{
         code: number | null;
         stdout: string;
@@ -469,7 +485,7 @@ export const claudeCodeProvider: AiProvider & { runOnce(input: Parameters<Run>[0
           resolve({ code, stdout, stderr });
         });
 
-        child.stdin.write(input.prompt);
+        child.stdin.write(prompt);
         child.stdin.end();
       });
 

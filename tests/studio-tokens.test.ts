@@ -19,8 +19,13 @@ describe("the Studio's requests carry no agent around them", () => {
     const provider = read("lib/extensions/claude-code.ts");
     expect(provider).toContain('"--system-prompt"');
     // No tool at all, except the web and nothing else for the one request that researches (23 December 2026).
-    expect(provider).toContain('const tools = input.research ? "WebSearch,WebFetch" : "";');
+    // A scanned page is opened with the file reader (24 December 2026); the Studio's writing sends no pictures.
+    expect(provider).toContain('const tools = input.pictures?.length ? "Read" : input.research ? "WebSearch,WebFetch" : "";');
+    expect(read("lib/studio/projects.ts")).not.toContain("pictures:");
     expect(provider).toContain('"--tools", tools');
+    // Confined to its own directory: a bare Read opens the server's own files.
+    expect(provider).toContain('const OWN_DIRECTORY = "Read(./**)";');
+    expect(provider).not.toContain('"--allowedTools", "Read")');
   });
 
   it("falls back to the usual form only when the plain form itself was refused", () => {

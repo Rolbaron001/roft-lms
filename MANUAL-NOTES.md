@@ -45,11 +45,29 @@ happens without it**. Where a provider can change a rule, it says where.
 ### 1.3 Documents the platform can read
 
 - **Needed:** Word files as `.docx` and Excel files as `.xlsx` (not the older
-  `.doc` or `.xls`); PDFs that are digital, not scans; nothing
-  password-protected.
+  `.doc` or `.xls`); PDFs; nothing password-protected.
 - **Without it:** the file is stored and can be downloaded, but nothing is
-  read from it. A scan is reported as a scan; an old Word file is reported
-  with how to resave it.
+  read from it. An old Word file is reported with how to resave it.
+- **Scanned PDFs (D166, 24 December 2026):** a scan holds pictures of words.
+  Upload it as any other PDF, with your AI extension switched on: every page is
+  transcribed word for word, sideways pages included, and the document is then
+  read like any other. This applies to a new programme in the Studio, adding a
+  qualification from its documents, a folder upload, a programme document and
+  the Regulator documents shelf. Eight pages took about half a minute in
+  testing. A long scan carries on after the page answers: the message says how
+  many pages are done; upload the document again and it continues from there. A
+  page is transcribed once for each provider and kept.
+- **With the extension off:** the Studio and "From its documents" stop and say
+  to switch it on. Elsewhere the file is stored and the message says the same.
+- **Always:** compare a transcribed document's codes, credits and criteria with
+  the original. A word that cannot be made out is shown as `[illegible]`.
+
+### 1.3a Whose credits count
+
+Where a curriculum's module credits do not add up, the **qualification
+document's** credits are used, module by module (Heidi, 24 December 2026). The
+notes name each module changed and the curriculum's figure. A curriculum whose
+credits already add up to the qualification's total is left as it is.
 
 ### 1.4 The alignment document
 
@@ -1990,7 +2008,9 @@ shelves:
 - **Search** looks inside PDFs, Word documents, PowerPoint decks and text
   files, as well as at titles, and quotes the passage it found. A scanned PDF
   has pictures of words, not words, so it is found by its title only: file a
-  text PDF where one exists.
+  text PDF where one exists. On the Regulator documents shelf a scan uploaded
+  with the AI extension on is transcribed and can be searched. The provider's
+  own records are never sent to the extension.
 - A learner sees the Learner shelf and nothing else; a search never finds a
   document a person may not open.
 - A PDF or Word document opens as its pages on screen; a picture shows as it

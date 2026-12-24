@@ -19,6 +19,7 @@ import type { AuthenticatedSession } from "../session";
 import { afterCriteria, buildProgramme, expectedAnswers, measureGaps, readMissing, StudioNoAiError, StudioPausedError, studyUnitsFor, type Ask, type BuildInput, type Store } from "./build";
 import { correctFromDocuments, criteriaBlock, runCheck, writingStatus, type StudioCheck } from "./check";
 import { readProgrammeSources } from "./sources";
+import { describeScan, readScans } from "../document-scans";
 import { REPLY_ONLY, RESEARCH_REPLY, STUDIO_MAX_OUTPUT } from "./ask";
 import { minutesLeft, RETRY_FAULT, USUAL_SECONDS } from "./clock";
 import { checkStudyUnits } from "./plan";
@@ -149,7 +150,13 @@ export async function getProject(session: AuthenticatedSession, id: string) {
 /** A new project: the regulator documents stored and read by rules. No model yet. */
 export async function createProject(session: AuthenticatedSession, uploads: { filename: string; bytes: Uint8Array }[], settings: StudioSettings): Promise<string> {
   assertStudio(session);
+  // A scanned document is transcribed first; one that could not be read yet
+  // stops here, saying what to do, rather than building without it.
+  const scans = await readScans(session, uploads);
+  const unreadable = scans.filter((scan) => scan.problem);
+  if (unreadable.length > 0) throw new StudioError(unreadable.map(describeScan).join(" "));
   const source = await readProgrammeSources(uploads);
+  source.notes.push(...scans.map(describeScan));
   return withTenant(session.organisationId, async (tx) => {
     const [project] = await tx
       .insert(studioProjects)

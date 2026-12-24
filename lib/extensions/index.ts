@@ -435,6 +435,8 @@ export async function runExtension(
     plain?: boolean;
     /** With `plain`: may search and read the web, where the provider can. */
     research?: boolean;
+    /** PNG pictures the question is about, such as the pages of a scan. */
+    pictures?: { name: string; bytes: Uint8Array }[];
     /**
      * Writing that only rearranges content already written by the person's
      * own model and checked: asked of the provider's lighter model where it
@@ -528,6 +530,7 @@ export async function runExtension(
     workdir: input.workdir,
     plain: input.plain,
     research: input.research,
+    pictures: input.pictures,
     tenantId: session.organisationId,
     token,
   });

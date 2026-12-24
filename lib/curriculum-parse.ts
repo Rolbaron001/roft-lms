@@ -786,7 +786,7 @@ export function parseCurriculumText(text: string): ParsedCurriculum {
       qualification: parseQualificationDetails(lines),
       modules: [],
       notes: [
-        "No module headers were found. Either this is not a curriculum document, or its text could not be read. If it is a scan, the platform cannot read it.",
+        "No module headers were found. Either this is not a curriculum document, or its text could not be read. If it is a scan, compare it with the original.",
       ],
     };
   }

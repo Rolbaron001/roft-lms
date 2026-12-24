@@ -371,7 +371,25 @@ export type PdfText = {
    * it is the only one who can go and find a digital copy.
    */
   looksScanned: boolean;
+  /**
+   * The pages with next to no text of their own, by number, that nobody has
+   * transcribed: every such page of a scan. lib/document-scans.ts reads them.
+   */
+  unread: number[];
 };
+
+/**
+ * What a scan says, once lib/document-scans.ts has had it transcribed.
+ *
+ * Held against the very bytes that were read rather than in any list, so
+ * every reader below finds it wherever those bytes go next, and it is gone
+ * when the upload is.
+ */
+const transcripts = new WeakMap<Uint8Array, Map<number, string>>();
+
+export function rememberTranscript(bytes: Uint8Array, pages: Map<number, string>): void {
+  transcripts.set(bytes, pages);
+}
 
 /**
  * Pulls the text out of a PDF.
@@ -387,7 +405,7 @@ export type PdfText = {
  *
  * The import is dynamic because pdf.js is large and most uploads are not PDFs.
  */
-export async function readPdfText(bytes: Uint8Array): Promise<PdfText> {
+async function openPdf(bytes: Uint8Array) {
   // Loading the reader is a separate failure from failing to read a document,
   // and it was previously outside the guard below — so when the module threw
   // on import the error escaped as a bare ReferenceError, was caught by a
@@ -417,6 +435,8 @@ export async function readPdfText(bytes: Uint8Array): Promise<PdfText> {
       // the JavaScript a PDF may carry — only a viewer does that.
       useSystemFonts: false,
       useWorkerFetch: false,
+      // The decoders for the picture formats scanners use (JBIG2, JPEG 2000).
+      wasmUrl: packageFolder("wasm"),
     }).promise;
   } catch (error) {
     const reason =
@@ -436,13 +456,53 @@ export async function readPdfText(bytes: Uint8Array): Promise<PdfText> {
     throw new OfficeReadError(`This PDF could not be read${detail}`);
   }
 
-  const pages = document.numPages;
-  if (pages > MAX_PDF_PAGES) {
+  if (document.numPages > MAX_PDF_PAGES) {
+    const pages = document.numPages;
+    await document.destroy();
     throw new OfficeReadError(
       `This PDF has ${pages} pages, which is more than can be read.`,
     );
   }
+  return document;
+}
 
+/** Below this a page holds a page number or a stamp, not its text. */
+const PAGE_WITHOUT_TEXT = 200;
+
+/**
+ * Pages of a PDF as pictures, for a reader that can see.
+ *
+ * `longEdge` in pixels. 1,568 is the largest every current Claude model takes
+ * without shrinking the picture first, and puts an A4 page at 134 dots to the
+ * inch, which keeps the small print of a table legible.
+ */
+export async function pdfPagePictures(bytes: Uint8Array, numbers: number[], longEdge = 1568): Promise<Uint8Array[]> {
+  const document = await openPdf(bytes);
+  try {
+    const pictures: Uint8Array[] = [];
+    for (const number of numbers) {
+      const page = await document.getPage(number);
+      const size = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: longEdge / Math.max(size.width, size.height) });
+      // pdf.js makes its own canvas in Node (@napi-rs/canvas, which the
+      // Dockerfile already copies in beside it).
+      const factory = document.canvasFactory as { create(w: number, h: number): { canvas: unknown }; destroy(made: unknown): void };
+      const made = factory.create(Math.ceil(viewport.width), Math.ceil(viewport.height));
+      await page.render({ canvas: made.canvas as HTMLCanvasElement, viewport, background: "#ffffff" }).promise;
+      pictures.push(new Uint8Array((made.canvas as { toBuffer(type: "image/png"): Buffer }).toBuffer("image/png")));
+      factory.destroy(made);
+      page.cleanup();
+    }
+    return pictures;
+  } finally {
+    await document.destroy();
+  }
+}
+
+export async function readPdfText(bytes: Uint8Array): Promise<PdfText> {
+  const document = await openPdf(bytes);
+  const pages = document.numPages;
+  const transcribed = transcripts.get(bytes);
   const parts: string[] = [];
 
   try {
@@ -470,17 +530,23 @@ export async function readPdfText(bytes: Uint8Array): Promise<PdfText> {
     await document.destroy();
   }
 
+  const ownLength = parts.join("\n\n").trim().length;
+  // Roughly a short paragraph a page. A text PDF clears this by an order of
+  // magnitude; a scan produces almost nothing at all.
+  const scan = ownLength < pages * PAGE_WITHOUT_TEXT;
+  const unread: number[] = [];
+  parts.forEach((part, index) => {
+    if (part.trim().length >= PAGE_WITHOUT_TEXT) return;
+    const said = transcribed?.get(index + 1);
+    if (said !== undefined) parts[index] = said;
+    else if (scan) unread.push(index + 1);
+  });
+
   const text = normaliseSymbolBullets(
     parts.join("\n\n").replace(/\u0000/g, ""),
   ).trim();
 
-  return {
-    text,
-    pages,
-    // Roughly a short paragraph a page. A text PDF clears this by an order of
-    // magnitude; a scan produces almost nothing at all.
-    looksScanned: text.length < pages * 200,
-  };
+  return { text, pages, looksScanned: scan && unread.length > 0, unread };
 }
 
 /**
@@ -545,6 +611,10 @@ function asFactoryUrl(directory: string): string {
 }
 
 function standardFontsPath(): string | undefined {
+  return packageFolder("standard_fonts");
+}
+
+function packageFolder(name: "standard_fonts" | "wasm"): string | undefined {
   const candidates: string[] = [];
 
   // Under a bundler, require.resolve hands back a virtual path such as
@@ -555,14 +625,14 @@ function standardFontsPath(): string | undefined {
   try {
     const resolved = require.resolve("pdfjs-dist/package.json");
     if (!resolved.includes("[") && isAbsolute(resolved)) {
-      candidates.push(resolved.replace(/package\.json$/, "standard_fonts"));
+      candidates.push(resolved.replace(/package\.json$/, name));
     }
   } catch {
     // Nothing to add; the cwd candidate below still applies.
   }
 
   candidates.push(
-    join(process.cwd(), "node_modules", "pdfjs-dist", "standard_fonts"),
+    join(process.cwd(), "node_modules", "pdfjs-dist", name),
   );
 
   for (const candidate of candidates) {

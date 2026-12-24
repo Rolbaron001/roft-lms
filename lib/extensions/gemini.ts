@@ -302,7 +302,18 @@ export const geminiProvider: AiProvider = {
             "x-goog-api-key": input.token,
           },
           body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  ...(input.pictures ?? []).flatMap((picture) => [
+                    { text: `${picture.name}:` },
+                    { inlineData: { mimeType: "image/png", data: Buffer.from(picture.bytes).toString("base64") } },
+                  ]),
+                  { text: prompt },
+                ],
+              },
+            ],
             ...(input.system
               ? { systemInstruction: { parts: [{ text: input.system }] } }
               : {}),

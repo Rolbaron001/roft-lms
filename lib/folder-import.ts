@@ -26,6 +26,7 @@ import {
   type UploadedFile,
 } from "./folder-upload";
 import { extensionState, readJson, runExtension } from "./extensions";
+import { describeScan, readScans } from "./document-scans";
 import { readOfficeText } from "./office";
 import { parseCurriculumText } from "./curriculum-parse";
 import { qualificationWithSaqaId, readQualificationSources } from "./qualification-from-document";
@@ -220,7 +221,10 @@ export async function ingestUpload(
       staged[file.path] = key;
     }
 
-    const plan = await buildPlan(session, shaped.files, shaped.warnings, mode, folderName);
+    // Scans are transcribed before the folder is read; one that could not be
+    // is still filed, and the plan says why its words are missing.
+    const scans = await readScans(session, shaped.files.filter((file) => file.kind === "convert"));
+    const plan = await buildPlan(session, shaped.files, [...shaped.warnings, ...scans.map(describeScan)], mode, folderName);
     // What this provider has corrected before, applied first (D60 stage 5).
     const learned = applyLessons(plan, await lessonsOf(session));
     if (learned > 0) {
@@ -422,7 +426,7 @@ async function planFromBaseDocuments(session: AuthenticatedSession, files: Uploa
           component: entry.component,
           code: entry.code,
           title: entry.title,
-          credits: entry.credits ?? null,
+          credits: reading.moduleCredits[entry.code] ?? entry.credits ?? null,
           topics: entry.topics.map((topic) => ({
             code: topic.code,
             title: topic.title,

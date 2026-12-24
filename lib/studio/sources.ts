@@ -1,6 +1,6 @@
 import { readOfficeText } from "../office";
 import { parseCurriculumText } from "../curriculum-parse";
-import { parseQualificationDocument } from "../qualification-document-parse";
+import { parseQualificationDocument, settleModuleCredits } from "../qualification-document-parse";
 import { isSkillsProgrammeDocument, parseSkillsProgrammeDocument } from "../skills-programme-parse";
 import { fisaSection } from "./fisa";
 import type { ProgrammeSource, SourceModule } from "./model";
@@ -216,9 +216,13 @@ export async function readProgrammeSources(files: SourceFile[]): Promise<Program
   }
 
   // Credits: the module specifications against the qualification's total.
-  const sum = modules.reduce((a, m) => a + (m.credits ?? 0), 0);
+  // The qualification document's credits are the ones that count (Heidi, 24 December 2026).
   const total = qualification.totalCredits ?? curriculum.qualification.totalCredits;
-  if (total && sum !== total) notes.push(`The modules' credits add up to ${sum}; the documents give the ${qualification.kind === "skills_programme" ? "skills programme" : "qualification"} ${total} credits.`);
+  const settled = settleModuleCredits(qualificationText, modules, qualification.totalCredits);
+  for (const m of modules) m.credits = settled.credits.get(m.code) ?? m.credits;
+  const sum = modules.reduce((a, m) => a + (m.credits ?? 0), 0);
+  if (settled.note) notes.push(settled.note);
+  else if (total && sum !== total) notes.push(`The modules' credits add up to ${sum}; the documents give the ${qualification.kind === "skills_programme" ? "skills programme" : "qualification"} ${total} credits.`);
   for (const n of curriculum.notes ?? []) {
     const line = typeof n === "string" ? n : JSON.stringify(n);
     // A slip in a module this programme leaves out is not this programme's to check.

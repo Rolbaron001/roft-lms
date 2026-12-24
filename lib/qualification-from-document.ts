@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { withTenant } from "@/db/client";
 import { curriculumModules, qualifications } from "@/db/schema";
 import { readPdfText, readDocxText, OfficeReadError } from "./office";
+import { describeScan, readScans } from "./document-scans";
 import {
   parseCurriculumText,
   type ParsedCurriculum,
@@ -10,6 +11,7 @@ import {
 import {
   moduleKey,
   parseQualificationDocument,
+  settleModuleCredits,
   type ParsedExitLevelOutcome,
   type ParsedQualificationDocument,
 } from "./qualification-document-parse";
@@ -128,6 +130,8 @@ export type DocumentReading = {
     modules: { code: string; found: boolean }[];
   } | null;
   modules: ModuleSummary[];
+  /** Credits taken from the qualification document where the curriculum's differ, by module code. */
+  moduleCredits: Record<string, number>;
   exitLevelOutcomes: ParsedExitLevelOutcome[];
   notes: string[];
   totals: {
@@ -153,14 +157,7 @@ export type DocumentReading = {
 async function textFrom(file: SourceFile): Promise<string> {
   if (/\.docx?$/i.test(file.filename)) return readDocxText(file.bytes);
 
-  const result = await readPdfText(file.bytes);
-  if (result.looksScanned) {
-    throw new QualificationImportError(
-      `"${file.filename}" looks like a scan: ${result.pages} pages with almost no text. It cannot be read. Upload a digital copy.`,
-      "unreadable",
-    );
-  }
-  return result.text;
+  return (await readPdfText(file.bytes)).text;
 }
 
 async function readOrExplain(file: SourceFile): Promise<string> {
@@ -204,6 +201,18 @@ export async function readQualificationSources(
   documents: SourceDocuments,
 ): Promise<DocumentReading> {
   assertSessionCan(session, "qualification:manage");
+
+  // A scan is transcribed before anything is read from it (24 December 2026).
+  const scans = await readScans(session, [
+    documents.curriculum,
+    documents.qualification,
+    documents.assessmentSpecification,
+    documents.skillsProgramme,
+  ]);
+  const unreadable = scans.filter((scan) => scan.problem);
+  if (unreadable.length > 0) {
+    throw new QualificationImportError(unreadable.map(describeScan).join(" "), "unreadable");
+  }
 
   const curriculum = parseCurriculumText(
     await readOrExplain(documents.curriculum),
@@ -296,7 +305,17 @@ export async function readQualificationSources(
       registration?.totalCredits ?? curriculum.qualification.totalCredits,
   };
 
-  const notes = [...curriculum.notes, ...(registration?.notes ?? [])];
+  const notes = [...curriculum.notes, ...(registration?.notes ?? []), ...scans.map(describeScan)];
+
+  // The qualification document's credits are the ones that count, whatever the
+  // curriculum's add up to (Heidi, 24 December 2026). A part's curriculum is
+  // its parent's, whose modules keep the credits its own document gives.
+  const settled =
+    registrationText && registration?.kind !== "part"
+      ? settleModuleCredits(registrationText, curriculum.modules, registration?.totalCredits ?? null)
+      : { credits: new Map<string, number>(), note: null };
+  for (const entry of curriculum.modules) entry.credits = settled.credits.get(entry.code) ?? entry.credits;
+  if (settled.note) notes.push(settled.note);
 
   if (programme) {
     // Two documents found a skills programme; there is no assessment
@@ -447,6 +466,7 @@ export async function readQualificationSources(
     details,
     part,
     modules: curriculum.modules.map(summarise),
+    moduleCredits: Object.fromEntries(settled.credits),
     exitLevelOutcomes: outcomes,
     notes,
     totals: {
@@ -703,7 +723,7 @@ export async function createQualificationFromDocuments(
         component: module.component,
         code: module.code,
         title: module.title,
-        credits: module.credits ?? undefined,
+        credits: reading.moduleCredits[module.code] ?? module.credits ?? undefined,
         nqfLevel: module.nqfLevel ?? undefined,
         topics: module.topics.map((topic) => {
           const seenElements = new Set<string>();

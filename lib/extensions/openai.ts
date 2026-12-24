@@ -211,7 +211,18 @@ export const openAiProvider: AiProvider = {
             ...(input.system
               ? [{ role: "system", content: input.system }]
               : []),
-            { role: "user", content: prompt },
+            {
+              role: "user",
+              content: input.pictures?.length
+                ? [
+                    ...input.pictures.flatMap((picture) => [
+                      { type: "text", text: `${picture.name}:` },
+                      { type: "image_url", image_url: { url: `data:image/png;base64,${Buffer.from(picture.bytes).toString("base64")}` } },
+                    ]),
+                    { type: "text", text: prompt },
+                  ]
+                : prompt,
+            },
           ],
           // Every caller here parses JSON out of the answer.
           response_format: { type: "json_object" },

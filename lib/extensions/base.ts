@@ -161,6 +161,11 @@ export type AiProvider = {
      * 2026). A provider that cannot answers from what it knows.
      */
     research?: boolean;
+    /**
+     * Pictures the question is about, in order: the pages of a scanned
+     * document (24 December 2026). Each is named in the prompt by the caller.
+     */
+    pictures?: { name: string; bytes: Uint8Array }[];
     /** Whose working directory to use. Each tenant has its own. */
     tenantId?: string;
     /**

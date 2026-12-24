@@ -12,6 +12,7 @@ import {
   type RegulatorKind,
 } from "./regulator-catalogue";
 import { assertSessionCan, type AuthenticatedSession } from "./session";
+import { readScans } from "./document-scans";
 import { searchableText } from "./document-text";
 import { getObject, hashBytes, putObject } from "./storage";
 
@@ -210,6 +211,8 @@ export async function addRegulatorDocuments(
 ): Promise<RegulatorLoadResult[]> {
   assertSessionCan(session, "platform:manage_tenants");
   const results: RegulatorLoadResult[] = [];
+  // A scan is transcribed so it can be searched; one that is not is filed all the same.
+  await readScans(session, uploads);
   for (const upload of uploads) {
     results.push(
       await storeRegulatorDocument(upload, {
