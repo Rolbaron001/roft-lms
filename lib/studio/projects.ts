@@ -18,12 +18,12 @@ import { documentLook } from "../document-look";
 import type { AuthenticatedSession } from "../session";
 import { afterCriteria, buildProgramme, expectedAnswers, measureGaps, readMissing, StudioNoAiError, StudioPausedError, studyUnitsFor, type Ask, type BuildInput, type Store } from "./build";
 import { correctFromDocuments, criteriaBlock, runCheck, writingStatus, type StudioCheck } from "./check";
-import { readProgrammeSources } from "./sources";
+import { readProgrammeSources, type PartChoice } from "./sources";
 import { describeScan, readScans } from "../document-scans";
 import { REPLY_ONLY, RESEARCH_REPLY, STUDIO_MAX_OUTPUT } from "./ask";
 import { minutesLeft, RETRY_FAULT, USUAL_SECONDS } from "./clock";
 import { checkStudyUnits } from "./plan";
-import { studyUnitsSchema, type ProgrammeSource, type StudyUnitPlan } from "./model";
+import { needsPartChoice, studyUnitsSchema, type ProgrammeSource, type StudyUnitPlan } from "./model";
 import type { Look } from "./ooxml";
 import { LOCKED, signedOff } from "./signoff";
 
@@ -176,6 +176,36 @@ export async function createProject(session: AuthenticatedSession, uploads: { fi
       await tx.insert(studioFiles).values({ organisationId: session.organisationId, projectId: project.id, kind: "source", path: upload.filename, storageKey: key, sizeBytes: stored.sizeBytes });
     }
     return project.id;
+  });
+}
+
+/**
+ * Which programme the documents are for: the whole qualification or one of the
+ * part qualifications they set out (D165). The documents are read again for
+ * the choice. Only before the study units are proposed: everything after
+ * follows from it.
+ */
+export async function choosePart(session: AuthenticatedSession, id: string, choice: PartChoice | "whole"): Promise<void> {
+  assertStudio(session);
+  const found = await getProject(session, id);
+  if (!found) throw new StudioError("That project was not found.");
+  if (found.plan || found.project.approvedAt || running.has(id)) throw new StudioError("The study units have been proposed already. To build another programme from these documents, start a new one.");
+  const held = found.project.source as ProgrammeSource;
+  if (!held.parts?.length && held.partChoice === undefined) throw new StudioError("These documents set out no part qualification.");
+  const uploads = await Promise.all(found.files.filter((f) => f.kind === "source").map(async (f) => ({ filename: f.path, bytes: await getObject(f.storageKey) })));
+  // A scan is found as it was read the first time, at no cost.
+  const scans = await readScans(session, uploads);
+  let source: ProgrammeSource;
+  if (choice === "whole") source = { ...(await readProgrammeSources(uploads)), partChoice: "whole" };
+  else {
+    if (!/^\d{5,6}$/.test(choice.saqaId)) throw new StudioError("Enter the part qualification's own SAQA ID: five or six digits. It is not printed in these documents.");
+    source = await readProgrammeSources(uploads, choice);
+    if (source.parent?.saqaId === choice.saqaId) throw new StudioError(`${choice.saqaId} is the whole qualification's SAQA ID. Enter the part qualification's own.`);
+  }
+  source.notes.push(...scans.map(describeScan));
+  await withTenant(session.organisationId, async (tx) => {
+    await tx.update(studioProjects).set({ source, title: source.title || found.project.title, saqaId: source.saqaId || null, updatedAt: new Date() }).where(eq(studioProjects.id, id));
+    await recordAudit(tx, { organisationId: session.organisationId, actorId: session.userId, actorRole: session.roles[0], action: "studio.part_chosen", entityType: "studio_project", entityId: id, after: { choice: source.partChoice, saqaId: source.saqaId, title: source.title } });
   });
 }
 
@@ -479,6 +509,7 @@ export async function startStudio(session: AuthenticatedSession, id: string, sta
   }
   // Nothing written or proposed again once it is approved for the LMS: the LMS would upload a different programme from the one signed off.
   if (signedOff(found.project)) throw new StudioError(LOCKED);
+  if (needsPartChoice(found.project.source as ProgrammeSource)) throw new StudioError("Say first which programme to build: the whole qualification or one of its part qualifications.");
   if (stage === "build" && !found.project.approvedAt) throw new StudioError("Approve the study units first.");
   // Writing a document again would not replace one corrected by hand (the build keeps corrections), so say so rather than seem to do it.
   if (stage === "build" && guidance) {
@@ -1073,7 +1104,10 @@ export async function sendToLms(session: AuthenticatedSession, projectId: string
     if (f.path.startsWith("_") || /Development Notes/i.test(f.path)) continue;
     incoming.push({ path: `${root}/${f.kind === "source" ? `Programme Documents/${f.path}` : f.path}`, bytes: await getObject(f.storageKey) });
   }
-  const job = await ingestUpload(session, incoming, "qualification", root);
+  // A part built from its whole qualification's documents says so, or the LMS would file it as the whole.
+  const source = found.project.source as ProgrammeSource;
+  const part = typeof source.partChoice === "number" ? { number: source.partChoice, saqaId: source.saqaId, title: source.title } : undefined;
+  const job = await ingestUpload(session, incoming, "qualification", root, part ? { part } : {});
   await setStatus(session, projectId, { ingestJobId: job.id });
   return job.id;
 }

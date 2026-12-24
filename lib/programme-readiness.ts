@@ -147,7 +147,8 @@ export async function programmeReadiness(
     const units = await tx
       .select({ id: studyUnits.id })
       .from(studyUnits)
-      .where(eq(studyUnits.qualificationId, curriculumOwner));
+      // A part may have study units of its own, as one the Studio built does (D165).
+      .where(inArray(studyUnits.qualificationId, [curriculumOwner, qualificationId]));
 
     const gaps: ReadinessGap[] = [];
 

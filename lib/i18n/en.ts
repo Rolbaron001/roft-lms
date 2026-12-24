@@ -750,6 +750,7 @@ export const en = {
   "assess.waiting": "Waiting for an assessor to review it.",
   "assess.moderated": "Reviewed and moderated.",
   "assess.recorded": "Recorded.",
+  "assess.held": "Your work is handed in. Your result is released after moderation.",
   "assess.appealThis": "Appeal this result",
   "assess.feedback": "Feedback from your facilitator",
   "assess.marksOf": "{awarded} of {available} marks",

@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import {
   approveUnitsAction,
   briefAction,
   buildAction,
   checkAction,
+  choosePartAction,
   createProjectAction,
   proposeUnitsAction,
   recallAction,
@@ -41,7 +42,7 @@ export function NewProjectForm({ prefix }: { prefix: string }) {
   return (
     <form action={act} className="grid gap-4 sm:grid-cols-2">
       <div className="sm:col-span-2">
-        <Field label="The regulator's documents" hint="The qualification document, the curriculum document and the assessment specification (EISA), as PDFs; a part qualification's the same. For a skills programme, its Skills Programme Document and its curriculum: it ends in a FISA, not an EISA. A scanned document is read too: switch on your AI extension first.">
+        <Field label="The regulator's documents" hint="The qualification document, the curriculum document and the assessment specification (EISA), as PDFs; for a part qualification (half-qualification) its own, or its whole qualification's: the Studio then asks which to build. For a skills programme, its Skills Programme Document and its curriculum: it ends in a FISA, not an EISA. A scanned document is read too: switch on your AI extension first.">
           <input type="file" name="documents" multiple required accept=".pdf,.docx" className={input} />
         </Field>
       </div>
@@ -108,6 +109,55 @@ export function NewProjectForm({ prefix }: { prefix: string }) {
 /** A small turning circle, for a button that has been pressed and is waiting. */
 export function Spinner({ className = "h-4 w-4" }: { className?: string }) {
   return <span aria-hidden className={`inline-block animate-spin rounded-full border-2 border-current border-t-transparent ${className}`} />;
+}
+
+/** The documents set out part qualifications: which programme is this? */
+export function PartForm({ projectId, whole, parts }: { projectId: string; whole: string; parts: { number: number; title: string; summary: string }[] }) {
+  const [state, act, pending] = useActionState(choosePartAction, {});
+  const [chosen, setChosen] = useState("");
+  const option = "flex items-start gap-3 rounded-lg border border-[var(--border)] bg-white p-3 text-sm";
+  return (
+    <form
+      // Sent by hand: React clears a form once its action answers, and a refusal must keep what was chosen and typed.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(() => act(data));
+      }}
+      className="space-y-3"
+    >
+      <input type="hidden" name="projectId" value={projectId} />
+      <label className={option}>
+        <input type="radio" name="programme" value="whole" checked={chosen === "whole"} onChange={() => setChosen("whole")} className="mt-1" />
+        <span><span className="font-medium">The whole qualification</span><span className="block text-[var(--muted)]">{whole}</span></span>
+      </label>
+      {parts.map((p) => (
+        <div key={p.number} className={option}>
+          <input id={`part-${p.number}`} type="radio" name="programme" value={p.number} checked={chosen === String(p.number)} onChange={() => setChosen(String(p.number))} className="mt-1" />
+          <div className="min-w-0 flex-1">
+            <label htmlFor={`part-${p.number}`} className="block"><span className="font-medium">Part qualification: {p.title}</span><span className="block text-[var(--muted)]">{p.summary}</span></label>
+            {chosen === String(p.number) ? (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <Field label="Its own SAQA ID" hint="Not printed in these documents; it differs from the whole qualification's.">
+                  <input name={`saqaId-${p.number}`} required inputMode="numeric" pattern="\d{5,6}" className={input} />
+                </Field>
+                <Field label="Its title as registered">
+                  <input name={`title-${p.number}`} defaultValue={p.title} className={input} />
+                </Field>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ))}
+      <div className="flex items-center gap-3">
+        <button type="submit" disabled={pending || !chosen} className={`${button} inline-flex items-center gap-2`} style={{ background: "var(--brand-primary)" }}>
+          {pending ? <Spinner /> : null}
+          {pending ? "Reading its sections..." : "Build this one"}
+        </button>
+        <Said state={state} />
+      </div>
+    </form>
+  );
 }
 
 export function ProposeForm({ projectId, again }: { projectId: string; again: boolean }) {

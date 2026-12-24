@@ -111,6 +111,8 @@ export type IngestionPlan = {
     curriculum: string;
     qualification: string | null;
     assessmentSpecification: string | null;
+    /** The part qualification these documents are for, where they are its whole qualification's (D165). */
+    part?: { number: number; saqaId: string; title: string };
   };
   qualification: {
     title: string;

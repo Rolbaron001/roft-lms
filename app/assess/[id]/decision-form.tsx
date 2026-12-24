@@ -120,7 +120,7 @@ export function DecisionForm({
         <label className="block space-y-1.5">
           <span className="block text-sm font-medium">
             {t("assessing.comments")}{" "}
-            <span className="font-normal text-[var(--muted)]">{t("assessing.keptWithRecord")}</span>
+            <span className="font-normal text-[var(--muted)]">{t("assessing.learnerReads")}</span>
           </span>
           <textarea name="comments" rows={4} className={inputClass} />
         </label>

@@ -1609,6 +1609,21 @@ function review(modules: ParsedModule[]): string[] {
     }
 
     for (const topic of entry.topics) {
+      // A code printed with nothing after it (118768's KT1206). One such line
+      // stopped the whole qualification from being created (24 December 2026).
+      const blank = [...topic.elements, ...topic.criteria].filter((line) => !line.description.trim()).map((line) => line.code);
+      if (blank.length) {
+        topic.elements = topic.elements.filter((line) => line.description.trim());
+        topic.criteria = topic.criteria.filter((line) => line.description.trim());
+        notes.push(`${entry.code} / ${topic.code}: the curriculum document prints ${blank.join(", ")} with nothing after ${blank.length === 1 ? "it, so it is" : "them, so they are"} left out.`);
+      }
+      // SP250710 prints each criterion's weight after it, and the module's list
+      // of equipment follows its last one: over 4,000 characters that no
+      // qualification could be created with. A criterion ends at its weight.
+      for (const criterion of topic.criteria) {
+        const ended = criterion.description.length > 1000 ? /^(.{20,}?)\s+\d{1,3}\s?%\s/.exec(criterion.description) : null;
+        if (ended) criterion.description = ended[1];
+      }
       if (topic.elements.length === 0) {
         notes.push(`${entry.code} / ${topic.code}: nothing to teach was read.`);
       }

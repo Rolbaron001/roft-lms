@@ -173,6 +173,7 @@ export async function commitPlan(
           curriculum,
           qualification: await fileAt(plan.baseDocuments.qualification),
           assessmentSpecification: await fileAt(plan.baseDocuments.assessmentSpecification),
+          part: plan.baseDocuments.part,
         },
         {
           title: plan.qualification.title.trim(),

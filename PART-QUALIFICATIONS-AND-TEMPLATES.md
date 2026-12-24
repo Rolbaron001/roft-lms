@@ -240,3 +240,47 @@ is its own body of work and they are cheaper to review one at a time.
   provider-moderated, with its own instrument, confidentiality agreements and
   moderator reports.
 - **Reconciling the Statement of Results** against the QCTO template.
+
+---
+
+## Part qualifications (half-qualifications): the findings of 24 December 2026
+
+Roland asked for this on 23 December (job sheet D164). Curiosa and Roland say
+"half-qualification"; every regulator document says **part qualification**. Each
+line names the document it comes from. The policies are in
+`Design/QCTO Docs and Pols/`; SAQA's policy is
+[on its website](https://www.saqa.org.za/wp-content/uploads/2023/06/Policy-and-Criteria-for-the-Registration-of-Qualifications-and-Part-qualificaitons-Amended-2022.pdf).
+
+| Question | What the documents say | Source |
+|---|---|---|
+| What is it? | An assessed unit of learning with a defined outcome, registered as part of a qualification on the NQF. | OQSF Policy 2021, p 8; SAQA Policy and Criteria 2022, definitions |
+| How does it relate to the whole? | The whole qualification is registered first and the part names the qualification it belongs to. One part may belong to more than one qualification. | SAQA, clause 14; OQSF 5.8.3 c and d |
+| What is in it? | Knowledge and application: a selection of the whole qualification's knowledge, practical and work experience modules. It has no curriculum of its own. | OQSF 5.8.3 a and b; 118768's curriculum, pages 7 and 8 |
+| How many credits? | OQSF: no more than 120. The QCTO's development policy: at least 30 and fewer than 120. | OQSF 5.8.3 e; development policy 4.6 and 4.7 |
+| How is it assessed at the end? | By an **EISA** at an accredited assessment centre, against the part's own outcomes. A Statement of Results is needed for entry. A FISA belongs to skills programmes. | OQSF definitions; Certification Policy, pp 5 and 6; SAQA 118710 |
+| Is it certificated? | Yes. The QCTO certificates part qualifications in their own right. | Certification Policy, pp 5 and 10 |
+| Does it count towards the whole? | It does not lead to the whole qualification by itself. Its modules are credited through recognition of prior learning and credit transfer. | Commercial Cleaner's assessment specification; SAQA 118710; OQSF, p 6 |
+| What must the provider have? | Accreditation for that part: it is given for each qualification, part qualification or skills programme. | Accreditation Policy, pp 5, 10 and 11 |
+
+**Where a part is set out.** In section 4 of the whole qualification's
+curriculum ("Part Qualification Curriculum Structure"): title, level, credits,
+purpose and modules. In section 1.3.3 of the assessment specification: its own
+outcomes and criteria. The part's own SAQA document adds its SAQA ID, entry
+requirements, recognition of prior learning and articulation; the curriculum
+leaves the SAQA ID blank.
+
+**Proof that the parent's documents are enough.** Commercial Cleaner's parts 1
+and 2, read only from the whole qualification's documents, come out the same as
+from their own SAQA documents (118710 and 118711): level, credits, modules and
+the number of outcomes and criteria. The test is
+`tests/part-qualification-from-parent.test.ts`.
+
+**What the documents leave open, for Heidi:**
+
+1. The Quality Assurer's registered entry requirements and articulation: they
+   are in SAQA 118769 itself, which Curiosa's folder does not hold.
+2. 120693's curriculum names a part of 34 credits without listing its modules.
+   It can only be built with the part's own SAQA document.
+3. 101321's curriculum gives its four parts' outcomes without associated
+   assessment criteria, one of them without outcomes. One of the four has 20
+   credits, fewer than the QCTO's minimum of 30.

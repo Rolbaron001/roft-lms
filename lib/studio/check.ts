@@ -16,7 +16,9 @@
  *      pieces were kept with problems the AI could not put right.
  */
 import { parseCurriculumText } from "../curriculum-parse";
+import { settleModuleCredits } from "../qualification-document-parse";
 import { checkStudyUnits } from "./plan";
+import { mendTitle, tidyTitle } from "./sources";
 import type { ProgrammeSource, StudyUnitPlan } from "./model";
 
 export type StudioCheck = {
@@ -53,6 +55,10 @@ export function correctFromDocuments(source: ProgrammeSource): { source: Program
   const text = source.text?.curriculum ?? "";
   if (!text.trim()) return { source, corrected, warnings: ["The curriculum document's text is not held, so its figures could not be checked."], criteriaAdded };
   const parsed = parseCurriculumText(text);
+  // The qualification document's credits stay where the curriculum's do not add up (Heidi, 24 December 2026).
+  const own = parsed.modules.filter((m) => source.modules.some((held) => shortKey(held.code) === shortKey(m.code)));
+  const settled = settleModuleCredits(source.text?.qualification ?? "", own, source.totalCredits);
+  for (const m of own) m.credits = settled.credits.get(m.code) ?? m.credits;
   const read = new Map(parsed.modules.map((m) => [shortKey(m.code), m]));
   const modules = source.modules.map((m) => {
     const fresh = read.get(shortKey(m.code));
@@ -60,10 +66,13 @@ export function correctFromDocuments(source: ProgrammeSource): { source: Program
     const next = { ...m };
     // Names and weights a better reading settles (23 December 2026: titles
     // that had run on into the next line of a list, weights not read).
-    if (fresh.title && fresh.title !== m.title) next.title = fresh.title;
+    // The first reading may have mended a title the document cuts in half, so a
+    // raw reading never replaces a longer one (24 December 2026).
+    const freshTitle = tidyTitle(fresh.title ?? "");
+    if (freshTitle && !m.title.startsWith(freshTitle) && !/\d{6}-\d{3}|\b\d\.\s/.test(freshTitle)) next.title = freshTitle;
     if (fresh.criteriaForWholeModule && !m.criteriaForWholeModule) next.criteriaForWholeModule = true;
     if (fresh.credits && fresh.credits !== m.credits) {
-      corrected.push(`${m.code}: ${m.credits ?? 0} credits corrected to ${fresh.credits}, as the curriculum gives them.`);
+      corrected.push(`${m.code}: ${m.credits ?? 0} credits corrected to ${fresh.credits}, as the ${settled.note ? "qualification document gives" : "curriculum gives"} them.`);
       next.credits = fresh.credits;
     }
     if (fresh.nqfLevel && !m.nqfLevel) {
@@ -79,7 +88,7 @@ export function correctFromDocuments(source: ProgrammeSource): { source: Program
       const missing = again?.elements.filter((e) => !held.elements.some((h) => h.code === e.code)) ?? [];
       const t = {
         ...held,
-        title: again?.title || held.title,
+        title: again?.title ? tidyTitle(mendTitle(again.title, held.code, text)) : held.title,
         weightPercent: held.weightPercent ?? again?.weightPercent ?? null,
         elements: missing.length ? [...held.elements, ...missing.map((e) => ({ code: e.code, kind: e.kind, description: e.description }))] : held.elements,
       };

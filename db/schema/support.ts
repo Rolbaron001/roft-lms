@@ -2139,6 +2139,8 @@ export const aiImportJobs = pgTable(
         qualificationId?: string;
         courseId?: string;
         learningPathId?: string;
+        /** The part qualification the folder's documents are for (D165). */
+        part?: { number: number; saqaId: string; title: string };
       }>()
       .notNull()
       .default({ mode: "qualification" }),

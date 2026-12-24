@@ -49,6 +49,15 @@ export type ProgrammeSource = {
   modules: SourceModule[];
   /** Disagreements between the documents, recorded rather than resolved. */
   notes: string[];
+  /**
+   * The part qualifications the whole qualification's documents set out, kept
+   * until somebody says which programme to build (D165, 24 December 2026).
+   */
+  parts?: { number: number; title: string; nqfLevel: number | null; credits: number | null; modules: string[] }[];
+  /** "whole", or the number of the part chosen. */
+  partChoice?: "whole" | number;
+  /** A part's whole qualification. */
+  parent?: { saqaId: string; title: string; nqfLevel: number | null; credits: number | null };
   /** The documents' own words, handed to a model as reference. */
   text: { curriculum: string; qualification: string; assessment: string };
 };
@@ -60,6 +69,11 @@ export type ProgrammeSource = {
  */
 export function programmeId(source: Pick<ProgrammeSource, "kind" | "saqaId">): string {
   return source.kind === "skills_programme" ? source.saqaId : `SAQA ID ${source.saqaId}`;
+}
+
+/** The documents set out part qualifications and nobody has said yet whether to build the whole or one of them. */
+export function needsPartChoice(source: Pick<ProgrammeSource, "parts" | "partChoice">): boolean {
+  return !!source.parts?.length && source.partChoice === undefined;
 }
 
 /** "qualification", "part qualification" or "skills programme", for sentences. */

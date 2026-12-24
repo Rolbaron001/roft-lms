@@ -20,7 +20,7 @@
 
 import { signedOff } from "@/lib/studio/signoff";
 
-export type StudioStepKey ="documents" | "propose" | "approve" | "build" | "check" | "lms";
+export type StudioStepKey = "documents" | "choose" | "propose" | "approve" | "build" | "check" | "lms";
 
 export type StudioStep = {
   key: StudioStepKey;
@@ -95,6 +95,9 @@ export function studioSteps(
     firstDocumentId?: string | null;
     /** Documents ticked for editing and not yet brought back. */
     markedCount?: number;
+    /** The documents set out part qualifications, and whether somebody has still to say which to build (D165). */
+    hasChoice?: boolean;
+    needsChoice?: boolean;
   },
 ): StudioStep[] {
   const base = `/studio/${p.id}`;
@@ -136,6 +139,18 @@ export function studioSteps(
       href: base,
       button: "",
     },
+    ...(p.hasChoice
+      ? [
+          {
+            key: "choose" as const,
+            label: "Say which programme to build",
+            done: !p.needsChoice,
+            prompt: "These documents cover the whole qualification and its part qualifications. Choose one. A part qualification is built from its own modules and outcomes only.",
+            href: base,
+            button: "Choose the programme",
+          },
+        ]
+      : []),
     {
       key: "propose",
       label: "Have the study units proposed",

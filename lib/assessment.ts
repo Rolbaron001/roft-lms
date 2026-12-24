@@ -647,8 +647,13 @@ export async function getAssessmentForLearner(
     // Whatever was kept the last time the learner worked on this, so the form
     // opens where they left it rather than empty.
     const draft = attempts.find((attempt) => attempt.status === "draft");
+    // A cohort's summative result waits for its release after moderation
+    // (D136), on this page as on a paper's (D131, 24 December 2026).
+    const held = await resultHeld(tx, session.userId, assessmentId, assessment.purpose);
 
     return {
+      /** Decided or not, the learner may not see a result yet. */
+      held,
       assessment,
       items,
       attempts,

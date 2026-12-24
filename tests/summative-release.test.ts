@@ -21,6 +21,8 @@ import {
 } from "@/db/schema";
 import { permissionsFor, PermissionDeniedError, type Role } from "@/lib/rbac";
 import type { AuthenticatedSession } from "@/lib/session";
+import { getAssessmentForLearner } from "@/lib/assessment";
+import { getSitting } from "@/lib/papers";
 import { cohortReleaseList, MODERATION_DAYS, releaseResultsNow, releaseSweep, resultReleased } from "@/lib/summative-release";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -72,7 +74,7 @@ beforeAll(async () => {
         .values({ organisationId, assessmentId: ids.summative, userId: ids[learner], status, submittedAt: new Date() })
         .returning({ id: assessmentSubmissions.id });
       ids[`s_${learner}`] = submission.id;
-      await tx.insert(assessmentDecisions).values({ organisationId, submissionId: submission.id, assessorId: ids.assessor, outcome: "competent", signedAt: new Date() });
+      await tx.insert(assessmentDecisions).values({ organisationId, submissionId: submission.id, assessorId: ids.assessor, outcome: "competent", comments: `Well done, ${learner}.`, signedAt: new Date() });
     }
     await tx.insert(assessmentSubmissions).values({ organisationId, assessmentId: ids.second, userId: ids.anna, status: "finalised", submittedAt: new Date() });
   });
@@ -87,6 +89,18 @@ describe("holding a cohort's summative results", () => {
     expect(await released(ids.anna, ids.summative)).toBe(false);
     expect(await released(ids.anna, ids.workbook, "formative")).toBe(true);
     expect(await released(ids.cara, ids.summative)).toBe(true);
+  });
+
+  // D131, checked 24 December 2026: the quiz and evidence page told a learner
+  // "found competent" before the release, and the assessor's comments on a
+  // summative never reached the learner at all.
+  it("keeps the result off every page until then, and brings the assessor's comments with it", async () => {
+    await withTenant(organisationId, (tx) => tx.update(assessments).set({ status: "published" }).where(eq(assessments.id, ids.summative)));
+    const page = (who: string) => getAssessmentForLearner(sessionFor(["learner"], ids[who]), ids.summative);
+    expect((await page("anna")).held).toBe(true);
+    expect((await page("cara")).held).toBe(false);
+    expect((await getSitting(sessionFor(["learner"], ids.anna), ids.s_anna)).returned).toBeNull();
+    expect((await getSitting(sessionFor(["learner"], ids.cara), ids.s_cara)).returned).toMatchObject({ outcome: "competent", comments: "Well done, cara." });
   });
 
   it("shows the cohort what waits, and when it goes", async () => {

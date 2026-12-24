@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/request";
-import { approveStudyUnits, checkStudio, createProject, recallFromLms, sendToLms, signOffProgramme, startStudio, stopStudio, StudioAccessError, StudioError, updateBrief, type StudioSettings } from "@/lib/studio/projects";
+import { approveStudyUnits, checkStudio, choosePart, createProject, recallFromLms, sendToLms, signOffProgramme, startStudio, stopStudio, StudioAccessError, StudioError, updateBrief, type StudioSettings } from "@/lib/studio/projects";
 import { StudioSourceError } from "@/lib/studio/sources";
 import { IngestError } from "@/lib/folder-import";
 import { PermissionDeniedError } from "@/lib/rbac";
@@ -69,6 +69,20 @@ export async function createProjectAction(_: StudioActionState, formData: FormDa
     return failed(error);
   }
   redirect(`/studio/${id}`);
+}
+
+export async function choosePartAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const session = await requireSession();
+  const id = text(formData, "projectId");
+  const programme = text(formData, "programme");
+  if (!programme) return { error: "Choose the programme to build." };
+  try {
+    await choosePart(session, id, programme === "whole" ? "whole" : { number: Number(programme), saqaId: text(formData, `saqaId-${programme}`), title: text(formData, `title-${programme}`) || undefined });
+  } catch (error) {
+    return failed(error);
+  }
+  revalidatePath(`/studio/${id}`);
+  return { done: "Saved." };
 }
 
 export async function proposeUnitsAction(_: StudioActionState, formData: FormData): Promise<StudioActionState> {

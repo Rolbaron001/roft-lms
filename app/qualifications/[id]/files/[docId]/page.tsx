@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageT, requirePermission, requireTenant } from "@/lib/request";
-import { inOrder, type FilingFolder } from "@/lib/programme-filing";
+import { inOrder } from "@/lib/programme-filing";
 import { programmeFiles } from "@/lib/programme-files";
 import { AppShell } from "@/components/app-shell";
+import { FilingTree } from "@/components/filing-tree";
 import { PageReader } from "@/components/page-reader";
 import { HoldingFolder, MarkForEditing } from "@/components/holding-folder";
 
@@ -36,36 +37,6 @@ export default async function ProgrammeFilePage({ params }: { params: Promise<{ 
   const readable = asPdf || current.readable;
   const openKeys = new Set(current.folder.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/")));
 
-  const folderView = (folder: FilingFolder, depth: number) => (
-    <details key={folder.key} open={openKeys.has(folder.key)} className={depth ? "ml-2" : "mb-1"}>
-      <summary className={`flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2 py-1 hover:bg-[var(--border)]/40 ${depth ? "text-xs font-semibold text-[var(--muted)]" : "font-semibold"}`}>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="shrink-0 opacity-60">
-          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-        </svg>
-        <span className="truncate">{folder.title}</span>
-      </summary>
-      <ul className="ml-3 border-l border-[var(--border)]">
-        {folder.documents.map((d) => (
-          <li key={d.id}>
-            <Link
-              href={`/qualifications/${id}/files/${d.id}`}
-              aria-current={d.id === docId ? "page" : undefined}
-              className={`flex items-center gap-1.5 py-1 pl-3 pr-2 ${d.guide ? "pl-6 text-xs" : ""} ${
-                d.id === docId ? "-ml-px border-l-2 border-[var(--brand-primary)] font-semibold text-[var(--brand-primary)]" : "text-[var(--muted)] hover:text-[var(--brand-primary)]"
-              }`}
-            >
-              <span className="truncate">{d.guide ? t("files.guide") : d.label}</span>
-              {byId.get(d.id)?.markedAt ? <span title={t("files.marked")} className="ml-auto h-2 w-2 shrink-0 rounded-full bg-amber-400" /> : null}
-            </Link>
-          </li>
-        ))}
-        {folder.folders.map((f) => (
-          <li key={f.key}>{folderView(f, depth + 1)}</li>
-        ))}
-      </ul>
-    </details>
-  );
-
   return (
     <AppShell tenant={tenant} session={session} wide>
       <Link href={`/qualifications/${id}`} className="text-sm text-[var(--muted)] hover:underline">
@@ -78,7 +49,14 @@ export default async function ProgrammeFilePage({ params }: { params: Promise<{ 
             <div className="mb-2 truncate px-2 text-xs font-bold uppercase tracking-wide text-[var(--brand-primary)]" title={programme}>
               {programme}
             </div>
-            {found.tree.map((folder) => folderView(folder, 0))}
+            <FilingTree
+              tree={found.tree}
+              base={`/qualifications/${id}/files`}
+              open={openKeys}
+              current={docId}
+              marked={new Set(marked.map((d) => d.id))}
+              words={{ guide: t("files.guide"), marked: t("files.marked") }}
+            />
           </nav>
         </div>
 

@@ -942,6 +942,7 @@ async function returnedWork(
     .where(eq(formativeFeedback.submissionId, submission.id));
 
   let outcome: string | null = null;
+  let assessorSaid: string | null = null;
   if (purpose === "summative") {
     const decisions = await tx
       .select({
@@ -961,6 +962,9 @@ async function returnedWork(
       latest.moderationOutcome === "overridden" && latest.revisedOutcome
         ? latest.revisedOutcome
         : latest.outcome;
+    // What the assessor wrote for the learner with the decision (D131). Not
+    // where the moderator reached another outcome: it would contradict it.
+    if (outcome === latest.outcome) assessorSaid = latest.comments;
   } else if (!feedback) {
     return null;
   }
@@ -988,7 +992,7 @@ async function returnedWork(
     .where(eq(itemResponses.submissionId, submission.id));
 
   return {
-    comments: feedback?.comments ?? null,
+    comments: feedback?.comments ?? assessorSaid,
     marksAwarded: feedback
       ? Number(feedback.marksAwarded ?? 0)
       : marks.reduce((sum, row) => sum + Number(row.awarded ?? 0), 0),

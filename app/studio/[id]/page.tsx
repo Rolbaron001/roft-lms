@@ -6,10 +6,10 @@ import { Working } from "../working";
 import { TokenClock } from "../token-clock";
 import { requirementsOf } from "@/lib/studio/requirements";
 import { documentPlan, moduleByCode, type DocumentPlan } from "@/lib/studio/plan";
-import type { ProgrammeSource, SourceModule } from "@/lib/studio/model";
+import { needsPartChoice, type ProgrammeSource, type SourceModule } from "@/lib/studio/model";
 import { AppShell, Card } from "@/components/app-shell";
 import { fileTree } from "@/lib/programme-filing";
-import { ApproveForm, BriefForm, BuildForm, CheckForm, ProposeForm, RecallForm, RewriteForm, SignOffForm, StopForm } from "../studio-forms";
+import { ApproveForm, BriefForm, BuildForm, CheckForm, PartForm, ProposeForm, RecallForm, RewriteForm, SignOffForm, StopForm } from "../studio-forms";
 import type { StudioCheck } from "@/lib/studio/check";
 import { Refresh } from "../refresh";
 import { studioDocuments } from "../documents";
@@ -62,7 +62,9 @@ export default async function StudioProjectPage({ params, searchParams }: { para
   const locked = signedOff(facts) || !!found.qualificationId;
   const firstDocument = groups[0]?.documents[0] ?? null;
   const recall = canRecall(facts) ? <RecallForm projectId={project.id} uploadStarted={state === "uploading"} /> : null;
-  const steps = studioSteps({ ...facts, id: project.id, hasPlan: !!plan, unitCount: plan?.studyUnits.length ?? 0, firstDocumentId: firstDocument?.id ?? null, markedCount: marked.length });
+  // The documents set out part qualifications too: which programme this is comes first (D165).
+  const choose = !plan && needsPartChoice(source);
+  const steps = studioSteps({ ...facts, needsChoice: choose, hasChoice: !!source.parts?.length || typeof source.partChoice === "number", id: project.id, hasPlan: !!plan, unitCount: plan?.studyUnits.length ?? 0, firstDocumentId: firstDocument?.id ?? null, markedCount: marked.length });
   const signOff = (
     <div className="flex flex-wrap items-center gap-3">
       {firstDocument ? (
@@ -74,6 +76,13 @@ export default async function StudioProjectPage({ params, searchParams }: { para
     </div>
   );
   const last = steps[steps.length - 1];
+  const partForm = (
+    <PartForm
+      projectId={project.id}
+      whole={`${source.title}: NQF Level ${source.nqfLevel ?? "?"}, ${source.totalCredits ?? "?"} credits, ${source.modules.length} modules`}
+      parts={(source.parts ?? []).map((p) => ({ number: p.number, title: p.title, summary: `NQF Level ${p.nqfLevel ?? "?"}, ${p.credits ?? "?"} credits, ${p.modules.length} modules: ${p.modules.join(", ")}` }))}
+    />
+  );
   const rewritable = docs
     ? [
         { key: "hb-front", label: "Handbook: introduction and conclusion" },
@@ -92,6 +101,7 @@ export default async function StudioProjectPage({ params, searchParams }: { para
           {project.saqaId ? `${project.saqaId} ` : ""}
           {project.title}
         </h1>
+        {source.parent ? <p className="mt-1 text-sm">Part qualification of {source.parent.title}{source.parent.saqaId ? ` (${source.parent.saqaId})` : ""}</p> : null}
         <p className="mt-1 text-sm text-[var(--muted)]">
           {working
             ? "Working"
@@ -149,6 +159,8 @@ export default async function StudioProjectPage({ params, searchParams }: { para
         actions={
           working || waiting
             ? undefined
+            : choose
+            ? { choose: partForm }
             : !plan
             ? // The step's own button starts the work, rather than jumping to a button further down (19 December 2026).
               { propose: <ProposeForm projectId={project.id} again={false} /> }
@@ -246,6 +258,8 @@ export default async function StudioProjectPage({ params, searchParams }: { para
             </div>
           ) : working || waiting ? (
             <p className="text-sm text-[var(--muted)]">Proposing the study units...</p>
+          ) : choose ? (
+            <p className="text-sm text-[var(--muted)]">Choose the programme to build first, in the step above.</p>
           ) : (
             <ProposeForm projectId={project.id} again={false} />
           )}

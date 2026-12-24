@@ -82,7 +82,8 @@ export function requirementsOf(source: ProgrammeSource): Requirements {
   const tasks = bullets(under(curriculum, /^(?:\d+(?:\.\d+)*\.?\s+)?Occupational Tasks\b/i, /^(?:\d+(?:\.\d+)*\.?\s+)?(?:Occupational Task Details|Curriculum|SECTION)\b|^3\./i, 30));
   const entry =
     [/^(?:\d+(?:\.\d+)*\.?\s+)?(?:Minimum )?entry requirements(?: are)?\b/i]
-      .flatMap((h) => [under(own, h, /^(?:RECOGNI[SZ]|\d+\.|Exit Level|QUALIFICATION RULES|and Associated)/i, 5), under(curriculum, h, /^(?:\d+(?:\.\d+)*\.?\s+[A-Z]|SECTION)/, 5)])
+      .flatMap((h) => [under(own, h, /^(?:RECOGNI[SZ]|\d+\.|Exit Level|QUALIFICATION RULES|and Associated)/i, 5), // The curriculum's entry requirements are the whole qualification's, not a part's.
+        source.kind === "part" ? [] : under(curriculum, h, /^(?:\d+(?:\.\d+)*\.?\s+[A-Z]|SECTION)/, 5)])
       .find((f) => f.length) ?? [];
   const accreditation = (name: RegExp) => {
     // Repeated under every module: each different line once.
@@ -127,6 +128,7 @@ export function requirementsOf(source: ProgrammeSource): Requirements {
 export function requirementsBlock(source: ProgrammeSource): string[] {
   const r = requirementsOf(source);
   const out: string[] = [];
+  if (source.parent) out.push(`This programme is a part qualification of ${source.parent.title}. Write only towards its own modules and outcomes; the rest of that qualification is not taught or assessed here.`);
   if (r.purpose) out.push(`The programme's purpose, in the regulator's words: ${sentences(r.purpose, 700)}`);
   if (r.entry) out.push(`Learners enter with: ${r.entry}. Assume that and no more.`);
   return out;

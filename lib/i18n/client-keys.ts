@@ -132,6 +132,7 @@ export const CLIENT_KEYS: readonly string[] = [
   "assessing.comments",
   "assessing.judgement",
   "assessing.keptWithRecord",
+  "assessing.learnerReads",
   "assessing.outcomeFor",
   "assessing.overall",
   "assessing.perCriterion",

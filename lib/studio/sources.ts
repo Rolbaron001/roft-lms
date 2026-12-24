@@ -3,6 +3,7 @@ import { parseCurriculumText } from "../curriculum-parse";
 import { parseQualificationDocument, settleModuleCredits } from "../qualification-document-parse";
 import { isSkillsProgrammeDocument, parseSkillsProgrammeDocument } from "../skills-programme-parse";
 import { fisaSection } from "./fisa";
+import { assessmentForPart, partsOffered, partsOnlyNamed } from "../part-qualification-parse";
 import type { ProgrammeSource, SourceModule } from "./model";
 
 /**
@@ -15,7 +16,8 @@ import type { ProgrammeSource, SourceModule } from "./model";
  *   - a part qualification: the same three, but its curriculum is usually
  *     the whole qualification's, so only the modules its own document lists
  *     are kept (118710 is 9 of the curriculum's 22 modules, 47 of 120
- *     credits);
+ *     credits). Without its own document it is read from the section the
+ *     whole qualification's documents give it, once somebody chooses it;
  *   - a skills programme: its Skills Programme Document and its curriculum.
  *     The SP document stands where the qualification document does, and its
  *     FISA section where an assessment specification would. Until then it was
@@ -67,7 +69,7 @@ export function sortSources(files: SourceFile[], texts: string[]): { curriculum:
 const DANGLING = /\b(and|or|of|the|to|for|a|an|in|across|with|from|on|between|by|within|at|into|limited|manager)$/i;
 
 /** Joins a title cut by a line break, using the line that follows it in the document. */
-function mendTitle(title: string, code: string, text: string): string {
+export function mendTitle(title: string, code: string, text: string): string {
   const t = title.trim();
   if (!DANGLING.test(t)) return t;
   // The same title appears more than once (a list of skills, then the
@@ -89,7 +91,7 @@ function mendTitle(title: string, code: string, text: string): string {
 }
 
 /** Sentence case for titles the documents print in capitals. */
-function tidyTitle(title: string): string {
+export function tidyTitle(title: string): string {
   // A stray level or credit figure left at the end ("... Payments a 5").
   const t = title.replace(/\s+/g, " ").replace(/\s+[a-z]?\s*\d+$/i, "").replace(/[.,;:]+$/, "").trim();
   // One word in capitals is an acronym (PESTLE), not a shouted title.
@@ -149,20 +151,24 @@ export function listedModules(moduleCodes: string[], modules: SourceModule[], te
   return { own, notes, missing };
 }
 
-export async function readProgrammeSources(files: SourceFile[]): Promise<ProgrammeSource> {
+/** One of the parts the documents set out, with what only a person can give: its own SAQA ID, and its title as registered. */
+export type PartChoice = { number: number; saqaId: string; title?: string };
+
+export async function readProgrammeSources(files: SourceFile[], choice?: PartChoice): Promise<ProgrammeSource> {
   if (files.length < 2) throw new StudioSourceError("Upload the qualification document, the curriculum document and the assessment specification; for a skills programme, its Skills Programme Document and its curriculum.");
   const texts = await Promise.all(files.map((f) => readOfficeText(f.filename, f.bytes)));
   const which = sortSources(files, texts);
   const curriculumText = texts[which.curriculum] ?? "";
-  const qualificationText = which.qualification >= 0 ? texts[which.qualification] : "";
+  const wholeText = which.qualification >= 0 ? texts[which.qualification] : "";
+  let qualificationText = wholeText;
   const skills = qualificationText && isSkillsProgrammeDocument(qualificationText) ? parseSkillsProgrammeDocument(qualificationText) : null;
   // A skills programme's FISA section stands where an assessment specification would.
-  const assessmentText = which.assessment >= 0 ? texts[which.assessment] : skills ? fisaSection(qualificationText) : "";
+  let assessmentText = which.assessment >= 0 ? texts[which.assessment] : skills ? fisaSection(qualificationText) : "";
 
   const curriculum = parseCurriculumText(curriculumText);
   if (curriculum.modules.length === 0) throw new StudioSourceError("No modules could be read from the curriculum document. Check that it is the QCTO curriculum and not a scan.");
   const parsed = parseQualificationDocument(skills ? "" : qualificationText);
-  const qualification = skills
+  let qualification = skills
     ? {
         ...parsed,
         saqaId: skills.spId,
@@ -177,6 +183,40 @@ export async function readProgrammeSources(files: SourceFile[]): Promise<Program
 
   const notes: string[] = [];
   if (skills) notes.push(...skills.notes);
+
+  /*
+   * A part qualification (D164, D165). Its own SAQA document says what it is
+   * where there is one; the parent's documents set it out in full where there
+   * is not (118769 Quality Assurer, in 118768's).
+   */
+  const offered = skills ? [] : partsOffered(curriculumText, assessmentText, wholeText);
+  const whole = qualification;
+  let parent: ProgrammeSource["parent"];
+  if (choice) {
+    const part = offered.find((p) => p.number === choice.number);
+    if (!part || !part.moduleCodes.length) throw new StudioSourceError("That part qualification is not set out in these documents. Upload its own SAQA document with its curriculum and assessment specification.");
+    parent = { saqaId: whole.saqaId ?? "", title: whole.title ?? curriculum.qualification.title ?? "", nqfLevel: whole.nqfLevel, credits: whole.totalCredits };
+    qualification = {
+      ...whole,
+      saqaId: choice.saqaId,
+      title: choice.title?.trim() || part.title,
+      nqfLevel: part.nqfLevel,
+      totalCredits: part.credits,
+      kind: "part",
+      moduleCodes: part.moduleCodes,
+      exitLevelOutcomes: part.outcomes,
+    };
+    // Its section stands where its own SAQA document would, so nothing written for the part follows the whole qualification's purpose or rules.
+    qualificationText = [`${qualification.title}: part qualification of ${parent.title}`, part.purpose ? `Purpose: ${part.purpose}` : "", "Rationale", part.entry ? `Entry requirements: ${part.entry}` : "", "Qualification rules", part.text].filter(Boolean).join("\n");
+    notes.push(
+      `${qualification.title} is a part qualification of ${parent.title}${parent.saqaId ? ` (SAQA ID ${parent.saqaId})` : ""}. Its modules, credits and outcomes come from the part's own sections in the curriculum and the assessment specification. Its registered entry requirements, recognition of prior learning and articulation are in its own SAQA document only: compare them when you have it.`,
+    );
+    if (part.outcomes.length && part.outcomes.every((o) => !o.criteria.length)) notes.push("The documents give this part's outcomes without associated assessment criteria. The programme is written to its modules' internal assessment criteria; compare the outcomes with the part's own SAQA document.");
+  }
+  // The assessment specification covers the whole qualification and every part: a part keeps only its own section.
+  const mine = choice?.number ?? (qualification.kind === "part" ? offered.find((p) => p.moduleCodes.length > 0 && p.moduleCodes.length === qualification.moduleCodes.length && p.moduleCodes.every((c) => qualification.moduleCodes.some((full) => shortCode(full) === c)))?.number : undefined);
+  if (mine !== undefined) assessmentText = assessmentForPart(assessmentText, mine);
+  if (!skills && qualification.kind !== "part" && partsOnlyNamed(curriculumText, offered)) notes.push("The curriculum names a part qualification without listing its modules. To build that part, upload its own SAQA document with this curriculum.");
   if (skills && !assessmentText) notes.push("The Skills Programme Document's FISA section could not be found; the FISA follows the defaults. Check it against the document.");
   const prefix = curriculum.qualification.curriculumCode?.replace(/-00$/, "") ?? null;
 
@@ -234,7 +274,7 @@ export async function readProgrammeSources(files: SourceFile[]): Promise<Program
     for (const m of modules) if (!listed.has(m.code)) notes.push(`${m.code} is in the curriculum but not in the ${qualification.kind === "skills_programme" ? "Skills Programme Document" : "qualification document's rules"}.`);
   }
   if (which.assessment >= 0 && !assessmentText.trim()) {
-    notes.push(`The assessment specification (${files[which.assessment].filename}) has no text that can be read; it is probably a scan. The Mock EISA would be written without it. Upload a copy whose text can be selected.`);
+    notes.push(`The assessment specification (${files[which.assessment].filename}) has no text that can be read. The Mock EISA would be written without it. Upload a copy whose text can be selected.`);
   }
   for (const code of missing) notes.push(`${code} is listed in the ${qualification.kind === "skills_programme" ? "Skills Programme Document" : "qualification document"} but could not be read from the curriculum.`);
 
@@ -242,7 +282,10 @@ export async function readProgrammeSources(files: SourceFile[]): Promise<Program
   const title = qualification.title ?? (curriculum.qualification.title && curriculum.qualification.title.length < 90 ? curriculum.qualification.title : "") ?? "";
   if (!title) notes.push("The qualification's title could not be read; enter it before building.");
 
+  const buildable = qualification.kind === "part" || skills ? [] : offered.filter((p) => p.moduleCodes.length);
   return {
+    ...(buildable.length ? { parts: buildable.map((p) => ({ number: p.number, title: p.title, nqfLevel: p.nqfLevel, credits: p.credits, modules: p.moduleCodes })) } : {}),
+    ...(choice ? { partChoice: choice.number, parent } : {}),
     saqaId,
     title: title.replace(/\s+/g, " ").trim(),
     nqfLevel: qualification.nqfLevel ?? curriculum.qualification.nqfLevel ?? modules.find((m) => m.nqfLevel)?.nqfLevel ?? null,

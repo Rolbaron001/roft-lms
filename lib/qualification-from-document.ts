@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { withTenant } from "@/db/client";
-import { curriculumModules, qualifications } from "@/db/schema";
+import { curriculumModules, exitLevelOutcomeCriteria, exitLevelOutcomes, qualifications } from "@/db/schema";
 import { readPdfText, readDocxText, OfficeReadError } from "./office";
 import { describeScan, readScans } from "./document-scans";
+import { partsOffered } from "./part-qualification-parse";
 import {
   parseCurriculumText,
   type ParsedCurriculum,
@@ -72,6 +73,8 @@ export type SourceDocuments = {
   curriculum: SourceFile;
   qualification?: SourceFile | null;
   assessmentSpecification?: SourceFile | null;
+  /** The part qualification wanted, where the documents are its whole qualification's (D165). */
+  part?: { number: number; saqaId: string; title: string };
   /**
    * An occupational skills programme's registration document, in place of the
    * SAQA document and assessment specification (job sheet D39).
@@ -214,9 +217,8 @@ export async function readQualificationSources(
     throw new QualificationImportError(unreadable.map(describeScan).join(" "), "unreadable");
   }
 
-  const curriculum = parseCurriculumText(
-    await readOrExplain(documents.curriculum),
-  );
+  const curriculumText = await readOrExplain(documents.curriculum);
+  const curriculum = parseCurriculumText(curriculumText);
 
   // Judged on content rather than on headings. The registration document names
   // the same fifteen modules the curriculum does — that is what it is for — so
@@ -255,7 +257,7 @@ export async function readQualificationSources(
     );
   }
   const programme = programmeText ? parseSkillsProgrammeDocument(programmeText) : null;
-  const registration: ParsedQualificationDocument | null = programme
+  let registration: ParsedQualificationDocument | null = programme
     ? {
         saqaId: programme.spId,
         title: programme.title,
@@ -278,8 +280,28 @@ export async function readQualificationSources(
 
   // The specification is read so that it is indexed and searchable, and so a
   // scan is caught here rather than after the qualification exists.
-  if (documents.assessmentSpecification) {
-    await readOrExplain(documents.assessmentSpecification);
+  const assessmentText = documents.assessmentSpecification ? await readOrExplain(documents.assessmentSpecification) : "";
+
+  // One of the whole qualification's parts, read from the sections its own
+  // documents give it: 118769 Quality Assurer comes in 118768's (D165).
+  if (documents.part) {
+    const wanted = documents.part;
+    const found = partsOffered(curriculumText, assessmentText, registrationText ?? "").find((entry) => entry.number === wanted.number);
+    if (!found?.moduleCodes.length) {
+      throw new QualificationImportError("The part qualification is not set out in these documents. Use its own SAQA document.", "not_a_curriculum");
+    }
+    registration = {
+      saqaId: wanted.saqaId,
+      title: wanted.title,
+      nqfLevel: found.nqfLevel,
+      totalCredits: found.credits,
+      kind: "part",
+      moduleCodes: found.moduleCodes,
+      curriculumCode: curriculum.qualification.curriculumCode ?? registration?.curriculumCode ?? null,
+      parentCurriculumCode: curriculum.qualification.curriculumCode ?? registration?.curriculumCode ?? null,
+      exitLevelOutcomes: found.outcomes,
+      notes: [],
+    };
   }
 
   // The SAQA registration is the authority on the qualification's own details;
@@ -414,7 +436,11 @@ export async function readQualificationSources(
         })
       : existing;
 
-    if (!parent) {
+    if (!parent && documents.part && documents.qualification) {
+      notes.push(
+        "Its whole qualification is not on the platform yet. It is added first, in draft, from the same documents, because the part uses its curriculum.",
+      );
+    } else if (!parent) {
       notes.push(
         "This is a part qualification and its full qualification is not on the platform yet. Import the full qualification first.",
       );
@@ -584,9 +610,25 @@ async function createPartFromDocuments(
     await selectModules(session, created.id, ids);
   }
 
+  // The part's own outcomes: its assessment is set against these, not the parent's.
+  const outcomes = reading.exitLevelOutcomes;
+  await withTenant(session.organisationId, async (tx) => {
+    for (const [index, outcome] of outcomes.entries()) {
+      const [row] = await tx
+        .insert(exitLevelOutcomes)
+        .values({ organisationId: session.organisationId, qualificationId: created.id, number: outcome.number, description: outcome.description, sortOrder: index })
+        .returning({ id: exitLevelOutcomes.id });
+      if (outcome.criteria.length > 0) {
+        await tx.insert(exitLevelOutcomeCriteria).values(outcome.criteria.map((description, order) => ({ organisationId: session.organisationId, exitLevelOutcomeId: row.id, description, sortOrder: order })));
+      }
+    }
+  });
+
   const warnings: string[] = [...reading.notes];
 
-  if (documents.qualification) {
+  if (documents.part) {
+    warnings.push("Its own SAQA document is not among these files. Upload it here when you have it.");
+  } else if (documents.qualification) {
     try {
       await uploadProgrammeDocument(
         session,
@@ -609,7 +651,7 @@ async function createPartFromDocuments(
     summary: {
       qualificationId: created.id,
       created: true,
-      exitLevelOutcomes: 0,
+      exitLevelOutcomes: outcomes.length,
       studyUnits: 0,
       modules: ids.length,
       topics: 0,
@@ -642,7 +684,24 @@ export async function createQualificationFromDocuments(
   // Read again rather than trusting what came back from the browser. The
   // curriculum is what the file says, not what a form could be edited to
   // claim; only the handful of header fields are the person's to correct.
-  const reading = await readQualificationSources(session, documents);
+  let reading = await readQualificationSources(session, documents);
+
+  // A part built from its whole qualification's documents brings that
+  // qualification with it, where the platform does not hold it yet (D165).
+  if (documents.part && !reading.part && documents.qualification) {
+    const taken = await qualificationWithSaqaId(session, confirmed.saqaId || documents.part.saqaId);
+    if (taken) throw new QualificationImportError(`"${taken.title}" already has the ID ${confirmed.saqaId || documents.part.saqaId}. Open it and add the material there, or remove it first if this is to replace it.`, "already_exists");
+    const parentDocuments = { ...documents, part: undefined };
+    const parent = await readQualificationSources(session, parentDocuments);
+    await createQualificationFromDocuments(session, parentDocuments, {
+      title: parent.details.title ?? "",
+      curriculumCode: parent.details.curriculumCode ?? undefined,
+      saqaId: parent.details.saqaId ?? undefined,
+      nqfLevel: parent.details.nqfLevel ?? undefined,
+      totalCredits: parent.details.totalCredits ?? undefined,
+    });
+    reading = await readQualificationSources(session, documents);
+  }
 
   /**
    * A part qualification takes a different path entirely: nothing is imported.
@@ -655,6 +714,8 @@ export async function createQualificationFromDocuments(
    * parent's modules it takes.
    */
   if (reading.part) {
+    const taken = await qualificationWithSaqaId(session, confirmed.saqaId || null);
+    if (taken) throw new QualificationImportError(`"${taken.title}" already has the ID ${confirmed.saqaId}. Open it and add the material there, or remove it first if this is to replace it.`, "already_exists");
     return createPartFromDocuments(session, documents, confirmed, reading);
   }
 

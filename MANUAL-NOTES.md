@@ -2339,6 +2339,17 @@ regulator's own documents, and tells them apart by reading them:
   whole qualification and the assessment specification. Only the modules the
   part's own document lists are built (118710 takes 9 of the curriculum's 22);
   the development notes name those left out.
+  *Without its own document (D165, 24 December 2026):* upload the whole
+  qualification's three documents. Where they set out part qualifications, the
+  Studio asks which programme to build before it proposes any study units: the
+  whole qualification or one of the parts. For a part, type its own SAQA ID,
+  which those documents do not print, and correct its title if it is registered
+  differently. The choice cannot be changed once study units are proposed;
+  start a new programme for another part. Upload the part's own SAQA document
+  when you have it: only that document gives its entry requirements,
+  recognition of prior learning and articulation. On transfer the LMS files the
+  part under its whole qualification; if the platform does not hold the whole
+  qualification yet, it is added first, in draft, from the same documents.
 - *A skills programme:* its Skills Programme Document and its curriculum, two
   documents. There is no EISA. The programme ends in a **FISA** (final
   integrated supervised assessment) that the provider sets, conducts and
@@ -2614,3 +2625,17 @@ header's logo there.
   list without an Email column cannot create anyone; the platform says so.
 - **Without it:** nobody can be created from that sheet; the platform says
   which column it could not find.
+
+## Qualification documents as folders, held results and assessor comments (24 December 2026)
+
+- **Documents on a qualification's page (D142).** Whoever manages qualifications
+  sees them as the Studio's folder tree, with the number in each folder. A
+  document opens in the reader beside the same tree. Everyone else sees the list.
+- **A cohort's summative result (D131)** stays off every learner screen until the
+  cohort's results are released after moderation. Until then the learner reads
+  that the work is handed in.
+- **An assessor's comments on a summative reach the learner** with the result, on
+  the returned paper. If the moderator changes the outcome, the assessor's
+  comments are not shown. Assessors should write them for the learner.
+- **Codes with nothing after them** in a curriculum document are left out and
+  named in the notes. Check the document if a line is missing.

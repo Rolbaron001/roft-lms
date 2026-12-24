@@ -163,6 +163,8 @@ export async function ingestUpload(
     qualificationId?: string;
     courseId?: string;
     learningPathId?: string;
+    /** The part qualification these documents are for, where they are its whole qualification's (D165). */
+    part?: { number: number; saqaId: string; title: string };
   } = {},
 ) {
   assertSessionCan(session, "qualification:manage");
@@ -224,7 +226,7 @@ export async function ingestUpload(
     // Scans are transcribed before the folder is read; one that could not be
     // is still filed, and the plan says why its words are missing.
     const scans = await readScans(session, shaped.files.filter((file) => file.kind === "convert"));
-    const plan = await buildPlan(session, shaped.files, [...shaped.warnings, ...scans.map(describeScan)], mode, folderName);
+    const plan = await buildPlan(session, shaped.files, [...shaped.warnings, ...scans.map(describeScan)], mode, folderName, target.part);
     // What this provider has corrected before, applied first (D60 stage 5).
     const learned = applyLessons(plan, await lessonsOf(session));
     if (learned > 0) {
@@ -249,6 +251,7 @@ async function buildPlan(
   uploadWarnings: string[],
   mode: IngestMode,
   folderName: string,
+  part?: { number: number; saqaId: string; title: string },
 ): Promise<IngestionPlan> {
   const warnings: string[] = [...uploadWarnings];
 
@@ -267,7 +270,7 @@ async function buildPlan(
   // Then the qualification's own documents, if the folder holds them: read by
   // the platform's readers, as adding it from its documents does. A model is
   // only the last resort, for a folder with no curriculum document in it.
-  if (!plan) plan = await planFromBaseDocuments(session, files, folderName);
+  if (!plan) plan = await planFromBaseDocuments(session, files, folderName, part);
 
   if (!plan) {
     // Only here is a model needed, and only for the structure. Filing the
@@ -290,7 +293,7 @@ async function buildPlan(
     );
   }
 
-  const gathered = documentsFor(files, warnings);
+  const gathered = documentsFor(files, warnings, plan.baseDocuments);
   await warnAboutLibraryDuplicates(session, files, gathered.documents, warnings);
 
   return {
@@ -312,7 +315,7 @@ async function buildPlan(
  * reads itself on the "From its documents" screen; so a provider uploaded the
  * base documents, then the alignment document, then the folder, as three jobs.
  */
-async function planFromBaseDocuments(session: AuthenticatedSession, files: UploadedFile[], folderName: string): Promise<IngestionPlan | null> {
+async function planFromBaseDocuments(session: AuthenticatedSession, files: UploadedFile[], folderName: string, part?: { number: number; saqaId: string; title: string }): Promise<IngestionPlan | null> {
   const seen = new Set<string>();
   const found: Record<"curriculum_document" | "qualification_document" | "assessment_specification", UploadedFile | null> = {
     curriculum_document: null,
@@ -371,6 +374,7 @@ async function planFromBaseDocuments(session: AuthenticatedSession, files: Uploa
       curriculum: source(curriculumFile)!,
       qualification: source(found.qualification_document),
       assessmentSpecification: source(found.assessment_specification),
+      part,
     });
   } catch (error) {
     throw new IngestError(error instanceof Error ? error.message : "The qualification's documents could not be read.", "unreadable");
@@ -391,7 +395,7 @@ async function planFromBaseDocuments(session: AuthenticatedSession, files: Uploa
       `A part qualification of "${reading.part.parent.title}", taking ${taken} of its modules. It uses that qualification's curriculum, so no modules are listed below.${missingCodes.length ? ` Not found in it: ${missingCodes.join(", ")}.` : ""}`,
     );
   }
-  const sameId = reading.part ? null : await qualificationWithSaqaId(session, reading.details.saqaId);
+  const sameId = reading.part && !part ? null : await qualificationWithSaqaId(session, reading.details.saqaId);
   if (sameId) {
     warnings.unshift(
       `"${sameId.title}" is already on the platform with the ID ${reading.details.saqaId}, so committing will create nothing. To add this material to it, open it and upload the folder there; to replace it, remove it first.`,
@@ -408,6 +412,7 @@ async function planFromBaseDocuments(session: AuthenticatedSession, files: Uploa
       curriculum: curriculumFile.path,
       qualification: found.qualification_document?.path ?? null,
       assessmentSpecification: found.assessment_specification?.path ?? null,
+      ...(part ? { part } : {}),
     },
     qualification: {
       title,
@@ -420,7 +425,7 @@ async function planFromBaseDocuments(session: AuthenticatedSession, files: Uploa
     // Shown for checking; the commit writes the curriculum from the document
     // itself, so a part qualification lists the modules it takes and none of
     // its own.
-    modules: reading.part
+    modules: reading.part || part
       ? []
       : curriculum.modules.map((entry) => ({
           component: entry.component,
@@ -739,11 +744,19 @@ function emptyPlan(): IngestionPlan {
 function documentsFor(
   files: UploadedFile[],
   warnings: string[],
+  /** The base documents the qualification was read from: known, whatever they are called. */
+  base?: IngestionPlan["baseDocuments"],
 ): {
   documents: PlannedDocument[];
   studyUnits: { code: string; title: string }[];
 } {
   const register = readRegister(files);
+  const known = new Map<string, PlannedDocument["kind"]>();
+  if (base) {
+    known.set(base.curriculum, "curriculum_document");
+    if (base.qualification) known.set(base.qualification, "qualification_document");
+    if (base.assessmentSpecification) known.set(base.assessmentSpecification, "assessment_specification");
+  }
 
   const documents: PlannedDocument[] = [];
   for (const file of files) {
@@ -762,6 +775,14 @@ function documentsFor(
       file.bytes.byteLength,
     );
     const manifest = register.get(file.path);
+    // The qualification was just read from it, so nobody is asked what it is.
+    const role = known.get(file.path);
+    if (role && planned.kind !== role) {
+      planned.kind = role;
+      planned.target = "qualification";
+      planned.studyUnitCode = null;
+      planned.because = "The qualification is read from it.";
+    }
 
     if (manifest) {
       // The manifest is authoritative about the study unit and the version.

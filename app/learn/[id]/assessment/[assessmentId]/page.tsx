@@ -47,7 +47,8 @@ export default async function TakeAssessmentPage({
     ? view.assessment.maxAttempts - attemptsUsed
     : null;
 
-  const latest = view.attempts[0];
+  // Work saved and not handed in is not an attempt to report on.
+  const latest = view.attempts.find((attempt) => attempt.status !== "draft");
 
   /**
    * What the facilitator wrote back.
@@ -58,7 +59,7 @@ export default async function TakeAssessmentPage({
    * worse than none: the facilitator believes the learner has it.
    */
   const feedback = latest ? await getFeedback(session, latest.id) : null;
-  const sections = feedback ? await sectionComments(session, latest.id) : [];
+  const sections = feedback ? await sectionComments(session, latest!.id) : [];
 
   return (
     <AppShell tenant={tenant} session={session}>
@@ -95,15 +96,17 @@ export default async function TakeAssessmentPage({
             {t("assess.lastAttempt")}
           </h2>
           <p className="mt-2 text-sm">
-            {t("assess.scored", { score: latest.autoScore ?? 0, max: latest.maxScore ?? 0 })}{" "}
-            {latest.status === "submitted"
+            {view.held ? null : <>{t("assess.scored", { score: latest.autoScore ?? 0, max: latest.maxScore ?? 0 })}{" "}</>}
+            {view.held
+              ? t("assess.held")
+              : latest.status === "submitted"
               ? t("assess.waiting")
               : latest.status === "moderated"
                 ? t("assess.moderated")
                 : t("assess.recorded")}
           </p>
           {/* A decided summative can be appealed from here (12 October 2026). */}
-          {view.assessment.purpose === "summative" && latest.status !== "submitted" && latest.status !== "draft" && session.permissions.includes("appeal:lodge") ? (
+          {!view.held && view.assessment.purpose === "summative" && latest.status !== "submitted" && latest.status !== "draft" && session.permissions.includes("appeal:lodge") ? (
             <p className="mt-2 text-sm">
               <Link href={`/my-appeals?assessment=${view.assessment.id}`} className="font-medium text-[var(--brand-primary)] underline underline-offset-2">
                 {t("assess.appealThis")}
@@ -180,7 +183,7 @@ export default async function TakeAssessmentPage({
 
       {view.competent ? (
         <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
-          <p className="text-sm">{t("assess.competent")}</p>
+          <p className="text-sm">{view.held ? t("assess.held") : t("assess.competent")}</p>
         </section>
       ) : attemptsLeft !== null && attemptsLeft <= 0 ? (
         <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">

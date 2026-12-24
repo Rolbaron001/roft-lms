@@ -766,7 +766,15 @@ function minutesOf(time: string): number {
 /** The external assessment's pass mark and duration, where the specification states them. */
 export function eisaRules(source: ProgrammeSource): { passPercent: number; minutes: number } {
   const text = source.text.assessment ?? "";
-  const pass = /pass\s*mark[^.%]{0,60}?(\d{2})\s*%/i.exec(text) ?? /(\d{2})\s*%[^.]{0,40}pass/i.exec(text);
+  const pass =
+    /pass\s*mark[^.%]{0,60}?(\d{2})\s*%/i.exec(text) ??
+    /(\d{2})\s*%[^.]{0,40}pass/i.exec(text) ??
+    // "Candidates must attain a minimum of 80% for both knowledge and practical" (118709).
+    /attain\s+a\s+minimum\s+of\s+(\d{2})\s*%/i.exec(text);
+  const words = ["one", "two", "three", "four", "five", "six", "seven", "eight"];
+  // "The total assessment will be conducted over a minimum period of five hours" (121151).
+  const total = new RegExp(`assessment\\s+will\\s+be\\s+conducted\\s+over\\s+a\\s+(?:m\\w+\\s+)?period\\s+of\\s+(\\d|${words.join("|")})\\s+hours?`, "i").exec(text);
+  if (total) return { passPercent: pass ? Number(pass[1]) : 60, minutes: (Number(total[1]) || words.indexOf(total[1].toLowerCase()) + 1) * 60 };
   const hours = /written[^.]{0,120}?(\d(?:[.,]\d)?)\s*hours?/i.exec(text);
   return {
     passPercent: pass ? Number(pass[1]) : 60,

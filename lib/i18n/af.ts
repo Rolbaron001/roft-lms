@@ -274,6 +274,7 @@ export const af: Catalogue = {
   "assess.waiting": "Wag vir 'n assessor om dit na te gaan.",
   "assess.moderated": "Nagegaan en gemodereer.",
   "assess.recorded": "Aangeteken.",
+  "assess.held": "Jou werk is ingehandig. Jou uitslag word ná moderering bekend gemaak.",
   "assess.appealThis": "Appelleer teen hierdie uitslag",
   "assess.feedback": "Terugvoer van jou fasiliteerder",
   "assess.marksOf": "{awarded} uit {available} punte",

@@ -93,6 +93,7 @@ export const staff = {
   "assessing.overall": "Overall outcome",
   "assessing.comments": "Comments",
   "assessing.keptWithRecord": "(kept with the record)",
+  "assessing.learnerReads": "(the learner reads these with the result)",
   "assessing.recording": "Recording…",
   "assessing.sign": "Sign and record decision",
   "assessing.permanent":

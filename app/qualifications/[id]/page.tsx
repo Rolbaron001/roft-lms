@@ -16,6 +16,8 @@ import { extensionOffered, extensionState } from "@/lib/extensions";
 import { maybe } from "@/lib/i18n/maybe";
 import { AppShell, Card } from "@/components/app-shell";
 import { Rich } from "@/components/rich-text";
+import { FilingTree } from "@/components/filing-tree";
+import { programmeFiles } from "@/lib/programme-files";
 import { DocumentUploader } from "./documents/document-uploader";
 import { FolderPicker } from "@/components/folder-picker";
 import { DrivePicker } from "@/components/drive-picker";
@@ -118,12 +120,13 @@ export default async function QualificationPage({
 
   const outline = await curriculumOutline(session, id);
   const { qualification, modules, studyUnits, outcomes, unplacedModules } = outline;
-  const [documents, uploadTargets] = await Promise.all([
+  const [documents, uploadTargets, files] = await Promise.all([
     listProgrammeDocuments(session, id),
     // Only where something will be uploaded. It asserts the permission to
     // manage qualifications, so asking for it unconditionally turned the whole
     // page into a server error for the facilitators it was just opened to.
     canManage ? qualificationForDocumentUpload(session, id) : null,
+    canManage ? programmeFiles(session, id) : null,
   ]);
 
   /*
@@ -926,17 +929,29 @@ export default async function QualificationPage({
               {t("qualPage.recordWhy")}
             </p>
             {/* The programme's filing system, to read and correct its documents in folders (D138). */}
-            {canManage && documents.length > 0 ? (
+            {files?.tree.length ? (
               <Link
                 href={`/qualifications/${id}/files`}
                 className="mb-4 inline-flex items-center gap-2 rounded-md bg-[var(--brand-primary)] px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
               >
                 {t("files.open")}
-                <span className="font-normal opacity-80">· {t("files.openNote", { count: documents.length })}</span>
+                <span className="font-normal opacity-80">· {t("files.openNote", { count: files.files.length })}</span>
               </Link>
             ) : null}
 
-            {documents.length > 0 ? (
+            {files?.tree.length ? (
+              // The Documents section is the tree itself (D142); the list below is for whoever may read but not manage.
+              <nav aria-label={t("files.title")} className="max-w-3xl rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-sm">
+                <FilingTree
+                  tree={files.tree}
+                  base={`/qualifications/${id}/files`}
+                  open={new Set([files.tree[0].key])}
+                  marked={new Set(files.files.filter((f) => f.markedAt).map((f) => f.id))}
+                  words={{ guide: t("files.guide"), marked: t("files.marked") }}
+                  counts
+                />
+              </nav>
+            ) : documents.length > 0 ? (
               <div className="mt-4 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)]">
                 <table className="w-full text-sm">
                   <thead className="border-b border-[var(--border)] text-left text-xs uppercase tracking-wide text-[var(--muted)]">
